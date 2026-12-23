@@ -66,6 +66,9 @@ Plus, depending on what changed:
   with a real Web Worker)
 - `edt`, `checkMesh`, `triangulate` (its strips for many holes) or `rectUnion` → `CORE=1 npm run test:speed`: each is
   checked number by number against the old way (Session 28)
+- saving (`work`, `workPut`, `workGet`, `keepWork`, `saveLocal`, `saveAtLast`, `moveOldWork`, `savedWork`, `openProject`, `saveTrouble`), the undo
+  history's steps (`historyStep`, `applySnapshot`) or `loadProject` → `npm run check:save` (real Chromium, the only place with a browser database;
+  `OLD=` an older `index.html` to save with that release and open it with this one, `ONLY=` one visit) and `npm run test:project`
 - how the app starts (the `makerForge()` starter at the end of `src/app.html`, which loads the `prcore` script itself
   when a page's security policy blocks it, as the owner's website does) → `npm run check:browser`, and serve a copy
   the way the website does (Session 28 in `HANDOFF.md`); the styles' release stamp (`:root{--mf-styles:…}`, written by `build.py`)

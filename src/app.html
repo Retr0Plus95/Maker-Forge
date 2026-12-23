@@ -471,6 +471,7 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
    --ui, so a width breakpoint alone would not do): "wide" has everything side by side; "narrow" opens Start
    from as a drawer; "phone" puts the model on top and the settings, scrolling, below it. fitBar() folds the
    app bar's less-used buttons into the More menu when they do not fit. */
+.savewarn{color:var(--warn);border-color:var(--warn);font-weight:700;white-space:nowrap}
 .barmore{display:contents}
 .barmore .lbl,#moreBtn,#startBtn,.startsback{display:none}
 .appbar.tight #moreBtn{display:grid;font-size:18px}
@@ -546,6 +547,7 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
     <nav class="toptabs" role="tablist" id="tabs"></nav>
     <div class="grow"></div>
     <button class="btn" id="startBtn" aria-controls="starts" aria-expanded="false" title="Quick starts, examples and every object">Start from</button>
+    <button class="btn savewarn" id="saveWarn" hidden title="Your latest changes are not saved: what to do">⚠ Not saved</button>
     <button class="rail-icon" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
     <button class="rail-icon" id="moreBtn" title="More: redo, easy reading, light or dark, settings, the manual" aria-label="More" aria-expanded="false" aria-controls="barMore">⋯</button>
     <div class="barmore" id="barMore">
@@ -1252,9 +1254,10 @@ function modelDB(){
     rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error || new Error("IndexedDB"));
   });
 }
-const idbDone = tx => new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onerror = tx.onabort = () => rej(tx.error || new Error("IndexedDB")); });
+// a write that failed always ends in an abort, and only then does tx.error say why (QuotaExceededError when the browser is full)
+const idbDone = tx => new Promise((res, rej) => { tx.oncomplete = () => res(); tx.onabort = () => rej(tx.error || new Error("IndexedDB")); });
 async function keepModel(name, data, paint, colour){
-  if (!name || !data || (state.view && state.view.autosave === false)) return;
+  if (!name || !data || !prefs.autosave) return;
   try {
     const db = await modelDB(), tx = db.transaction(MODEL_DB.store, "readwrite"), st = tx.objectStore(MODEL_DB.store);
     st.put({ name, data, paint:paint || null, colour:colour || null, at:Date.now(), bytes:data.byteLength }, name);
@@ -1293,24 +1296,26 @@ function newItem(name, canvas, extra){
 const history = { past:[], future:[], timer:0 };
 const runtimeKeys = new Set(["src","thumb","solids","_img","_imgKey","_cm","_inlay","_raw","_srcCv","_srcSig","_frameW","_cut","_cutInfo","_bg","_iconSig","_qrSig"]);
 const serialize = () => JSON.stringify(state, (k,v)=> runtimeKeys.has(k) ? undefined : v);
-function pushHistory(){
-  clearTimeout(history.timer);
-  history.timer = setTimeout(()=>{
-    const snap = serialize();
-    if (history.past[history.past.length-1] === snap) return;
-    history.past.push(snap); if (history.past.length > 50) history.past.shift();
-    history.future.length = 0; updateHistoryButtons(); saveLocal();
-  }, 400);
+// a step keeps the project's text and the pictures it had (the same pictures, not copies): opening another project puts other
+// pictures under the same names, and Undo brought the artwork back without its picture (Session 97)
+const historyStep = () => ({ json:serialize(), pics:Object.assign({}, assets) });
+function recordHistory(anew){               // anew: another project, a step of its own even with the same settings (its pictures differ)
+  clearTimeout(history.timer); history.timer = 0;
+  const step = historyStep(), last = history.past[history.past.length-1];
+  if (!anew && last && last.json === step.json) return;
+  history.past.push(step); if (history.past.length > 50) history.past.shift();
+  history.future.length = 0; updateHistoryButtons(); saveLocal();
 }
-function applySnapshot(json){
-  state = JSON.parse(json);
+function pushHistory(){ clearTimeout(history.timer); history.timer = setTimeout(recordHistory, 400); }
+function applySnapshot(step){
+  state = JSON.parse(step.json); Object.assign(assets, step.pics);
   // an imported model is not in the snapshot: take the one it was made with, if this tab still has it
   const want = state.base.type === "stl" && state.base.stl ? state.base.stl.name : null;
   if (want && want !== stlName){ const m = openedModels.get(want); stlData = m ? m.data : null; stlPaint = m ? m.paint : null; stlColour = m ? m.colour : null; stlName = m ? want : null; stlCache = null; }
   state.items.forEach(it => { it.solids = null; it._imgKey = ""; it._srcSig = "";
     // the picture back from its asset, for everything that reads it straight from the item (Session 72)
     if (!it.src && it.asset && assets[it.asset] && assets[it.asset].canvas){ it.src = assets[it.asset].canvas; if (!it.thumb && assets[it.asset].thumb) it.thumb = assets[it.asset].thumb; } });
-  applyTheme(); renderTab(); rebuildAll(true);
+  applyTheme(); renderTab(); rebuildAll(true); saveLocal();
 }
 function undo(){ if (history.past.length < 2) return; history.future.push(history.past.pop()); applySnapshot(history.past[history.past.length-1]); updateHistoryButtons(); }
 function redo(){ if (!history.future.length) return; const j = history.future.pop(); history.past.push(j); applySnapshot(j); updateHistoryButtons(); }
@@ -1363,22 +1368,218 @@ async function readShareLink(){
     return data && data.state ? data : null;
   } catch (e){ notify("That share link could not be read."); return null; }
 }
+/* Saved work (Session 97): the project as you go (the autosave) and the last ones you had, in this browser's database (IndexedDB:
+   hundreds of MB) instead of its small storage (localStorage: about 5 million characters, shared by every app at the address, where
+   a project with a few photos did not fit and nothing said so). Three stores, written together or not at all:
+     heads     what is kept under each key: { name, when, pics:[picture keys] }; "now" is the autosave, "past:…" the recent list,
+               "last" a change made just before the page closed (saveAtLast)
+     bodies    the project's text, its pictures by key
+     pictures  each picture once, however many projects have it; one that no project has goes with the next save
+   A database of its own, not another store in "makerforge": an older copy of the app could not open that one after.
+   A browser without a database keeps the old way, with its limit. What does not get saved is said (saveTrouble). */
+const work = { db:null, open:null, late:false, note:"", name:"makerforge-work", keep:6, ready:false, off:false, busy:false, again:false, trouble:"", recent:[], aside:"", idle:Promise.resolve() };
+const WORK_STORES = ["heads", "bodies", "pictures"], OLD_WORK = "makerforge.project", OLD_RECENT = "makerforge.recent";
+const picKeys = new WeakMap();                       // a picture (its entry in assets) -> its key in the database
+const newKey = () => Date.now().toString(36) + "-" + Array.from({ length:3 }, () => Math.random().toString(36).slice(2, 8)).join("");
+const asPromise = rq => new Promise((res, rej) => { rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error || new Error("IndexedDB")); });
+function workDB(){
+  if (!work.db){
+    const p = work.db = new Promise((res, rej) => {
+      const rq = indexedDB.open(work.name, 1);       // no database, or one that is blocked, throws here: a refusal like the others
+      const late = setTimeout(() => { work.late = true; rej(new Error("The browser's database did not answer")); }, 5000);
+      rq.onupgradeneeded = () => WORK_STORES.forEach(n => rq.result.createObjectStore(n));
+      rq.onerror = () => { clearTimeout(late); rej(rq.error || new Error("IndexedDB")); };
+      rq.onsuccess = () => { clearTimeout(late); const db = rq.result, gone = () => { db.close(); if (work.db === p) work.db = work.open = null; };
+        db.onversionchange = db.onclose = gone; work.open = db; res(db); };
+    });
+    p.catch(() => { work.off = true; });
+  }
+  return work.db;
+}
+// a transaction on the open database; one the browser closed meanwhile (its data cleared) is opened again
+async function workTx(mode){
+  try { return (await workDB()).transaction(WORK_STORES, mode); }
+  catch (e){ if (!e || e.name !== "InvalidStateError") throw e; work.db = null; return (await workDB()).transaction(WORK_STORES, mode); }
+}
+// out of an open transaction: the recent projects past `keep`, and the pictures no project has any more
+function workTidy(tx, keep){
+  const [H, B, P] = WORK_STORES.map(n => tx.objectStore(n)), used = new Set(), past = [];
+  H.openCursor().onsuccess = e => { const c = e.target.result;
+    if (c){ if (String(c.key).startsWith("past:")) past.push([c.key, c.value]); else c.value.pics.forEach(k => used.add(k)); c.continue(); return; }
+    past.sort((a, b) => b[1].when - a[1].when).forEach(([k, h], i) => { if (i < keep) h.pics.forEach(q => used.add(q)); else { H.delete(k); B.delete(k); } });
+    P.getAllKeys().onsuccess = ev => ev.target.result.forEach(k => { if (!used.has(k)) P.delete(k); });
+  };
+}
+// write a project, and only the pictures the database does not have yet
+async function workPut(key, head, body, pics){
+  const tx = await workTx("readwrite"), done = idbDone(tx), H = tx.objectStore("heads"), B = tx.objectStore("bodies"), P = tx.objectStore("pictures");
+  B.put(body, key); H.put(Object.assign({}, head, { pics:[...pics.keys()] }), key);
+  if (key === "now"){ H.delete("last"); B.delete("last"); }
+  P.getAllKeys().onsuccess = e => {
+    const have = new Set(e.target.result);
+    pics.forEach((url, k) => { if (!have.has(k)) P.put(url, k); });
+    workTidy(tx, work.keep);
+  };
+  await done;
+}
+// read one back as a project file's data, with the pictures' keys; null when it is not there. All in one transaction: another tab's save
+// between two could take a picture away
+async function workGet(key){
+  const tx = await workTx("readonly"), [head, body] = await Promise.all([asPromise(tx.objectStore("heads").get(key)), asPromise(tx.objectStore("bodies").get(key))]);
+  if (!head || typeof body !== "string") return null;
+  let data = null; try { data = JSON.parse(body); } catch(e){}
+  if (!data || !data.state) return null;
+  const kept = data.pics || {}, ids = Object.keys(kept), P = tx.objectStore("pictures");
+  const urls = await Promise.all(ids.map(id => asPromise(P.get(kept[id]))));
+  delete data.pics; data.assets = {}; ids.forEach((id, i) => { if (typeof urls[i] === "string") data.assets[id] = urls[i]; });
+  return { data, kept, when:head.when, name:head.name, whole:urls.every(u => typeof u === "string") };
+}
+async function workRecent(){
+  if (work.off){ work.recent = oldRecent().map((r, i) => ({ key:i, name:r.name, when:r.when })); return; }
+  const tx = await workTx("readonly"), H = tx.objectStore("heads"), [keys, heads] = await Promise.all([asPromise(H.getAllKeys()), asPromise(H.getAll())]);
+  work.recent = keys.map((key, i) => ({ key, name:heads[i].name, when:heads[i].when })).filter(r => String(r.key).startsWith("past:")).sort((a, b) => b.when - a.when).slice(0, work.keep);
+}
+const workBody = (saved, json, ids) => `{"app":"Maker Forge","v":6,"saved":${JSON.stringify(saved)},"state":${json},"pics":${JSON.stringify(ids)}}`;
+const usedPicKeys = () => { const ids = {}; usedAssets().forEach(id => { const a = assets[id]; if (!a) return; if (!picKeys.has(a)) picKeys.set(a, newKey()); ids[id] = picKeys.get(a); }); return ids; };
+// the project as it is this moment (taken before anything waits), under a key
+function keepWork(key, name){
+  const when = Date.now(), head = { name, when };
+  if (work.off) return keepOldWay(key, name, when);
+  const ids = usedPicKeys(), pics = new Map(Object.entries(ids).map(([id, k]) => [k, assets[id].dataURL]));
+  return workPut(key, head, workBody(new Date(when).toISOString(), serialize(), ids), pics).catch(e => { if (work.off) return keepOldWay(key, name, when); throw e; });
+}
+// without a database: the small storage, as before 0.72, but a project that does not fit is a failure like any other
+async function keepOldWay(key, name, when){
+  const p = projectPayload(), full = () => Object.assign(new Error("Too big for this browser's small storage"), { name:"QuotaExceededError" });
+  if (key === "now"){ if (p.length >= 3.5e6) throw full(); localStorage.setItem(OLD_WORK, p); return; }
+  if (p.length > 3e6) throw full();
+  localStorage.setItem(OLD_RECENT, JSON.stringify([{ name, when, payload:p }, ...oldRecent()].slice(0, 3)));
+}
+function oldRecent(){ try { const l = JSON.parse(localStorage.getItem(OLD_RECENT) || "[]"); return Array.isArray(l) ? l.filter(r => r && typeof r === "object" && typeof r.payload === "string") : []; } catch(e){ return []; } }
 function saveLocal(){
-  if (state.view && state.view.autosave === false) return;
+  if (!work.ready || !prefs.autosave) return;
   // a picture still being written out in the background: save once it is ready, rather than write it out now
   const waiting = [...usedAssets()].map(k => assets[k] && assets[k].pending).filter(Boolean);
   if (waiting.length){ Promise.all(waiting).then(() => saveLocal()); return; }
-  try { const p = projectPayload(); if (p.length < 3.5e6) localStorage.setItem("makerforge.project", p); } catch(e){}
+  if (work.busy){ work.again = true; return; }       // one at a time; what changed meanwhile is saved after
+  work.busy = true;
+  work.idle = keepWork("now", modelName()).then(() => saveTrouble(""), saveTrouble).catch(e => console.error(e))
+    .then(() => { work.busy = false; if (work.again){ work.again = false; saveLocal(); } });
 }
-function pushRecent(name){
+// put the project on the recent list: one you saved or exported, or one another project is about to take the place of
+async function pushRecent(name){
+  if (!prefs.autosave) return true;
+  try { work.aside = serialize(); await keepWork("past:" + newKey(), name); await workRecent(); return true; }
+  catch(e){ work.aside = ""; logLine("The recent list could not keep this project: " + (e && e.name === "QuotaExceededError" ? "this browser is full" : "this browser refused")); return false; }
+}
+async function openRecent(r){
   try {
-    const list = JSON.parse(localStorage.getItem("makerforge.recent")||"[]");
-    const p = projectPayload(); if (p.length > 3e6) return;
-    list.unshift({ name, when:Date.now(), payload:p });
-    localStorage.setItem("makerforge.recent", JSON.stringify(list.slice(0,3)));
+    const got = work.off ? { data:JSON.parse(oldRecent()[r.key].payload) } : await workGet(r.key);
+    if (got && await openProject(got.data, got.kept)){ notify("Opened "+r.name+"."+work.note); return; }
+  } catch(e){}
+  notify("That project could not be opened.");
+}
+/* A save that did not work is said once, then stays in the header until one works, and the browser asks before the page closes.
+   It used to be swallowed: the work was simply gone the next time (Session 97). */
+const askBeforeLeaving = e => { e.preventDefault(); e.returnValue = ""; };
+function saveTrouble(err){
+  const had = work.trouble; work.trouble = !err ? "" : err.name === "QuotaExceededError" ? "full" : "refused";
+  const b = $("#saveWarn"); if (b.hidden === !!work.trouble){ b.hidden = !work.trouble; fitBar(); }
+  if (work.trouble && !had){
+    console.warn("Maker Forge: the autosave failed", err); window.addEventListener("beforeunload", askBeforeLeaving);
+    notify(`${work.trouble === "full" ? "This browser is full" : "This browser would not save your work"}: your latest changes are not saved. Press “Not saved” at the top to keep them in a file.`);
+  } else if (!work.trouble && had){ window.removeEventListener("beforeunload", askBeforeLeaving); notify("Your work is saved in this browser again."); }
+}
+function openSaveHelp(){
+  openModal("Your work is not being saved", b => {
+    note(b, work.trouble === "full" ? "This browser has no room left for your project. Everything is still here on the screen, but closing the page would lose what changed since the last save."
+      : "This browser refused to save your project (private windows and some privacy settings do that). Everything is still here on the screen, but closing the page would lose it.");
+    note(b, "<b>Save to a file</b> keeps all of it, pictures included. <b>Open project</b> on the Export tab brings it back.");
+    const close = () => { $("#modal").hidden = true; };
+    buttonRow(b, [["Save to a file", () => { close(); saveProjectFile(); }, "primary"], ["Try again", () => { close(); saveLocal(); }],
+      ...(work.trouble === "full" ? [["Make room: forget recent projects and models", async () => { close(); await forgetWork(true); saveLocal(); }]] : [])]);
+    if (work.trouble === "full") note(b, "Making room forgets the recent list and the imported models kept here, not the project on the screen. The browser can also be full because the computer's disk is.");
+  });
+}
+// forget what is kept here: everything, or all but the autosave
+async function forgetWork(butNow){
+  const lost = [];
+  try { if (!butNow) localStorage.removeItem(OLD_WORK); localStorage.removeItem(OLD_RECENT); } catch(e){ lost.push(e); }
+  await work.idle; await forgetModels(); work.aside = "";
+  if (!work.off) try {
+    const tx = await workTx("readwrite"), done = idbDone(tx);
+    if (butNow) workTidy(tx, 0); else WORK_STORES.forEach(n => tx.objectStore(n).clear());
+    await done;
+  } catch(e){ lost.push(e); }
+  await workRecent().catch(e => lost.push(e));
+  return !lost.length;
+}
+/* What was saved before 0.72 moves over once: copied, read back and compared, and only then taken out of the small storage. When
+   both places have a project (an older copy of the app was used after), the newest is opened and the other goes on the recent list. */
+async function moveOldWork(){
+  const urls = new Map(), parse = t => { try { const d = JSON.parse(t); return d && typeof d === "object" && d.state ? d : null; } catch(e){ return null; } };
+  const copy = async (key, name, when, d) => {
+    const ids = {}, pics = new Map();
+    Object.entries(d.assets || {}).forEach(([id, url]) => { if (typeof url !== "string") return; if (!urls.has(url)) urls.set(url, newKey()); ids[id] = urls.get(url); pics.set(ids[id], url); });
+    await workPut(key, { name, when }, workBody(d.saved || new Date(when).toISOString(), JSON.stringify(d.state), ids), pics);
+    const back = await workGet(key);
+    if (!back || JSON.stringify(back.data.state) !== JSON.stringify(d.state) || Object.keys(ids).some(id => back.data.assets[id] !== d.assets[id])) throw new Error("The copy did not read back the same");
+  };
+  const recent = oldRecent();
+  for (const [i, r] of recent.entries()){ const d = parse(r.payload), when = +r.when || 0; if (d) await copy("past:moved-" + when.toString(36) + "-" + i, String(r.name || "project").slice(0, 80), when, d); }
+  localStorage.removeItem(OLD_RECENT);
+  const raw = localStorage.getItem(OLD_WORK), old = raw && parse(raw);
+  if (old){
+    const now = await workGet("now"), when = Date.parse(old.saved) || 0;
+    if (now && now.when >= when) await copy("past:" + newKey(), "Earlier work", when, old);
+    else { if (now) await copy("past:" + newKey(), now.name, now.when, now.data); await copy("now", "project", when, old); }
+  }
+  if (raw) localStorage.removeItem(OLD_WORK);
+}
+// at the start: the work this browser has, or null. What could not be moved stays where it was, and is opened if it is the newest
+async function savedWork(){
+  let old = null, now = null;
+  try { if (localStorage.getItem(OLD_WORK) !== null || localStorage.getItem(OLD_RECENT) !== null) await moveOldWork(); }
+  catch(e){
+    if (!work.off) console.warn("Maker Forge: the work saved by an earlier version stays where it was", e);
+    try { old = JSON.parse(localStorage.getItem(OLD_WORK) || "null"); } catch(e2){}
+  }
+  try { if (!work.off){ now = await workGet("now"); const last = await workGet("last"); if (last && last.whole && (!now || last.when > now.when)) now = last; } }
+  catch(e){
+    // there may be work in it: nothing is written there this visit (the old way is used), so the next one finds it, and the newest of the two
+    if (work.open || work.late) setTimeout(() => notify("Your saved work could not be read just now. It is left as it is: reload the page to try again."), 600);
+    work.off = true; now = null;
+  }
+  await workRecent().catch(() => {});
+  return old && old.state && (!now || (Date.parse(old.saved) || 0) > now.when) ? { data:old } : now;
+}
+// open a project in the place of this one, which goes on the recent list first if it has changes that are not there yet
+async function openProject(data, kept){
+  if (!data || !data.state) return false;
+  if (history.timer) recordHistory();
+  const safe = work.aside === serialize() || await pushRecent(modelName());
+  if (!await loadProject(data, kept)) return false;
+  recordHistory(true); work.aside = serialize();
+  work.note = safe ? "" : " This browser had no room to keep the one you had: Undo brings it back.";        // for the caller's notice
+  return true;
+}
+// the last change is saved when the page goes out of sight, not 0.4 s later
+const saveNow = () => { if (history.timer) recordHistory(); };
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") saveNow(); });
+/* A page that closes gets no answers any more, and an unfinished save is undone. So the project's text alone (its pictures are in the
+   database already, or it is not used) goes under a key of its own in one step that needs none; the next start opens it when it is
+   newer than the autosave. */
+function saveAtLast(){
+  saveNow();
+  if (!work.busy || !work.open || work.off) return;
+  try {
+    const when = Date.now(), ids = usedPicKeys(), tx = work.open.transaction(["heads", "bodies"], "readwrite");
+    tx.objectStore("bodies").put(workBody(new Date(when).toISOString(), serialize(), ids), "last");
+    tx.objectStore("heads").put({ name:modelName(), when, pics:Object.values(ids) }, "last");
+    if (tx.commit) tx.commit();
   } catch(e){}
 }
-function getRecent(){ try { return JSON.parse(localStorage.getItem("makerforge.recent")||"[]"); } catch(e){ return []; } }
+window.addEventListener("pagehide", saveAtLast);
 
 /* ---------- 3. helpers ---------- */
 let noticeTimer = 0;
@@ -18858,10 +19059,7 @@ function tabExport(p){
         renderTab(); rebuildAll(true); pushHistory();
       }]
     ]);
-    const recent = getRecent();
-    if (recent.length) buttonRow(g2, recent.map(r=>[r.name+" · "+new Date(r.when).toLocaleDateString(), async ()=>{
-      try { await loadProject(JSON.parse(r.payload)); notify("Opened "+r.name+"."); } catch(e){ notify("That project could not be opened."); }
-    }]));
+    if (work.recent.length) buttonRow(g2, work.recent.map(r=>[r.name+" · "+new Date(r.when).toLocaleDateString(), ()=>openRecent(r)]));
   });
   group(p,"Slicer notes", g2 => {
     note(g2, `<b>PrusaSlicer, OrcaSlicer:</b> open <code>model-prusa-orca.3mf</code>, parts and extruders are assigned.<br>
@@ -19036,6 +19234,7 @@ function openModal(title, fill){
   $("#modalClose").focus();
 }
 $("#modalClose").onclick = ()=>{ $("#modal").hidden = true; };
+$("#saveWarn").onclick = openSaveHelp;
 $("#modal").onclick = e => { if (e.target.id === "modal") $("#modal").hidden = true; };
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#modal").hidden = true; });
 $("#settingsBtn").onclick = ()=>openModal("Settings", b => {
@@ -19044,11 +19243,11 @@ $("#settingsBtn").onclick = ()=>openModal("Settings", b => {
   lookFields(b);
   b.insertAdjacentHTML("beforeend", `<h2>Working</h2>`);
   selField(b, "Units", [["mm","Millimetres"],["in","Inches"]], ()=>state.view.units, v=>{ state.view.units = v; refreshScene(); renderTab(); });
-  checkField(b, "Save my work in this browser automatically", ()=>state.view.autosave !== false, v=>{ state.view.autosave = v; });
+  checkField(b, "Save my work in this browser automatically", ()=>prefs.autosave, v=>{ prefs.autosave = v; savePrefs(); if (v) saveLocal(); else saveTrouble(""); });
   aiSettings(b);
   numField(b, { label:"Maximum preview detail (cells)", min:200, max:900, step:50, get:()=>state.view.maxCells||700,
     set:v=>state.view.maxCells=v, onChange:()=>{ dirty(); }, sub:()=>"Lower it if the app feels slow on this computer." });
-  buttonRow(b, [["Clear saved work in this browser", ()=>{ try { localStorage.removeItem("makerforge.project"); localStorage.removeItem("makerforge.recent"); forgetModels(); notify("Saved work cleared."); } catch(e){} }]]);
+  buttonRow(b, [["Clear saved work in this browser", async ()=>notify(await forgetWork() ? "Saved work cleared." : "This browser would not clear all of it.")]]);
 });
 // the Look settings (Session 92): the colour scheme (Retr0+ is the owner's website), your own colour, what's behind the model and
 // Start from's tiles. They stay in this browser, for every project
@@ -19246,7 +19445,7 @@ const projInput = Object.assign(document.createElement("input"), { type:"file", 
 document.body.appendChild(projInput);
 projInput.onchange = async ()=>{
   const file = projInput.files[0]; projInput.value = ""; if (!file) return;
-  try { await loadProject(JSON.parse(await file.text())); notify("Project opened."); }
+  try { notify(await openProject(JSON.parse(await file.text())) ? "Project opened." + work.note : "That file could not be read as a project."); }
   catch (err){ notify("That file could not be read as a project."); }
 };
 /* A project file is untrusted input: someone may send you one. Colours end up inside style
@@ -19590,7 +19789,8 @@ function sanitizeProject(data){
     if (it.place) it.place.c = it.place.c.map(x => x/oldScale);
     for (const k of ["width","offU","offV","height","minH","maxH","embed"]) if (typeof it[k] === "number") it[k] /= oldScale;
   });
-  if (st.view){ if (!["auto","light","dark"].includes(st.view.theme)) st.view.theme = "auto"; if (st.view.units !== "in") st.view.units = "mm"; }
+  if (st.view){ if (!["auto","light","dark"].includes(st.view.theme)) st.view.theme = "auto"; if (st.view.units !== "in") st.view.units = "mm";
+    delete st.view.autosave; }      // before 0.72 the switch travelled with the project: someone else's file could stop your saving
   if (st.printer) st.printer = cleanPrinter(st.printer);
   st.paint = cleanPaint(st.paint);
   if (st.model && typeof st.model === "object"){
@@ -19825,7 +20025,7 @@ function sanitizeProject(data){
   }
   const assetsIn = {};
   for (const [id, url] of Object.entries(data.assets || {})){
-    if (typeof url === "string" && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(url) && url.length < 12e6)
+    if (typeof url === "string" && /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(url) && url.length < 24e6)    // the biggest picture the app makes, 2048 px square, is under that as PNG
       assetsIn[cleanStr(id, 40, "a")] = url;
   }
   // an imported model kept in a project file: little-endian float triangles (Y up), one paint byte each
@@ -19864,7 +20064,7 @@ function cleanModelColour(c, n, assetsIn){
     return { cc, uv, texOf, tex };
   } catch(e){ return null; }
 }
-async function loadProject(data){
+async function loadProject(data, kept){            // kept: the pictures' keys, for one from the browser's database
   if (!data || !data.state) return false;
   const cameWithModel = !!data.model;          // a model in the file, even one the cleaning refuses: not looked up below
   data = sanitizeProject(data);
@@ -19885,7 +20085,7 @@ async function loadProject(data){
   if (stlName) rememberModel(stlName, stlData, stlPaint, stlColour);
   Object.keys(assets).forEach(k=>delete assets[k]);
   for (const [id,url] of Object.entries(data.assets||{})){
-    try { assets[id] = { dataURL:url, canvas:await dataURLToCanvas(url) }; } catch(e){}
+    try { assets[id] = { dataURL:url, canvas:await dataURLToCanvas(url) }; if (kept && kept[id]) picKeys.set(assets[id], kept[id]); } catch(e){}
   }
   // opened without its model (the autosave, the recent list, a share link): the copy kept in this browser, if any.
   // Its pictures (a GLB's colours) come with the project; without them (a share link) it keeps its plain colours.
@@ -19899,7 +20099,8 @@ async function loadProject(data){
       openedModels.delete(stlName); openedModels.set(stlName, { data:m.data, paint:stlPaint, colour:stlColour });
     }
   }
-  uid = Math.max(1, ...state.items.map(i=>i.id||0)) + 1;
+  // past every artwork's and every picture's number, and never back: a new picture could take the name of one a paint step uses
+  uid = Math.max(uid, ...state.items.map(i=>i.id||0), ...Object.keys(assets).map(k => +(/^a(\d{1,9})$/.exec(k) || [])[1] || 0)) + 1;
   state.items.forEach(it=>{
     normalizeItem(it); it.solids = null; it._imgKey = ""; it._srcSig = "";
     if (it.asset && assets[it.asset]){ it.src = assets[it.asset].canvas; it.thumb = thumbURL(it.src); it.aspect = it.src.width/Math.max(1, it.src.height); }
@@ -20246,7 +20447,7 @@ function applyPreset(key){
 }
 
 /* ---- easy reading: kept in this browser for every project, not in project files ---- */
-const PREFS_DEFAULT = { ui:1, contrast:"normal", font:"normal", motion:"auto", notice:1, speak:false, patterns:false, scheme:"forge", accent:"#1f6f8b", backdrop:"soft", tiles:"big", recent:[] };
+const PREFS_DEFAULT = { ui:1, contrast:"normal", font:"normal", motion:"auto", notice:1, speak:false, patterns:false, scheme:"forge", accent:"#1f6f8b", backdrop:"soft", tiles:"big", recent:[], autosave:true };
 // colour schemes (Session 92): Maker Forge's own, the owner's website (forge.retr0plus.se), five more, and your own colour
 const SCHEMES = [["forge","Maker Forge","#1f6f8b"],["retro","Retr0+ (the website)","#a855f7"],["forest","Forest","#2e7d4f"],["sunset","Sunset","#b4501a"],
   ["rose","Rose","#a8325f"],["ocean","Ocean","#1f58b5"],["graphite","Graphite","#3d4550"],["custom","Your colour",null]];
@@ -20265,6 +20466,7 @@ try { const raw = JSON.parse(localStorage.getItem("makerforge.prefs") || "null")
     prefs.accent = typeof raw.accent === "string" && /^#[0-9a-f]{6}$/i.test(raw.accent) ? raw.accent.toLowerCase() : PREFS_DEFAULT.accent;
     prefs.backdrop = BACKDROPS.some(([k]) => k === raw.backdrop) ? raw.backdrop : "soft";
     prefs.tiles = raw.tiles === "small" ? "small" : "big";
+    prefs.autosave = raw.autosave !== false;
     prefs.recent = Array.isArray(raw.recent) ? raw.recent.filter(k => typeof k === "string" && /^(preset|object):[\w '\-]{1,40}$/.test(k)).slice(0, 6) : [];
   } } catch(e){}
 function savePrefs(){ try { localStorage.setItem("makerforge.prefs", JSON.stringify(prefs)); } catch(e){} }
@@ -20329,7 +20531,7 @@ function openEasyReading(){
     b.insertAdjacentHTML("beforeend", `<h2>Colours</h2>`);
     checkField(b, "A pattern on each filament, to tell them apart without colour", () => prefs.patterns, v => { prefs.patterns = v; savePrefs(); applyPrefs(); if (tab === "paint") renderTab(); });
     note(b, "The first filament stays plain; the others get stripes, lines, dots, cross-hatching or checks, on the model and on the colour swatches.");
-    buttonRow(b, [["🔊 Read this page aloud", () => { $("#modal").hidden = true; speakPage(); }], ["Back to normal", () => { const keep = { scheme:prefs.scheme, accent:prefs.accent, backdrop:prefs.backdrop, tiles:prefs.tiles, recent:prefs.recent }; prefs = Object.assign({}, PREFS_DEFAULT, keep); savePrefs(); applyPrefs(); openEasyReading(); }]]);
+    buttonRow(b, [["🔊 Read this page aloud", () => { $("#modal").hidden = true; speakPage(); }], ["Back to normal", () => { const keep = { scheme:prefs.scheme, accent:prefs.accent, backdrop:prefs.backdrop, tiles:prefs.tiles, recent:prefs.recent, autosave:prefs.autosave }; prefs = Object.assign({}, PREFS_DEFAULT, keep); savePrefs(); applyPrefs(); openEasyReading(); }]]);
     note(b, "Your browser's own zoom (Ctrl and +) makes everything bigger too, including the 3D view.");
   });
 }
@@ -20375,6 +20577,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", ()=>makeBe
 /* automation handle: used by tools-smoke-test.js, handy in the console too */
 window.MakerForge = {
   get state(){ return state; },
+  work: { get info(){ return { off:work.off, trouble:work.trouble, recent:work.recent.slice(), keep:work.keep }; }, get idle(){ return !work.busy && !history.timer && ![...usedAssets()].some(k => assets[k] && assets[k].pending); }, get: workGet, save: saveLocal, open: openProject },
   get parts(){ return modelParts; },
   get checks(){ return lastChecks; },
   floatingGroups,
@@ -20440,18 +20643,17 @@ window.MakerForge = {
   applyTheme(); renderTab(); renderStarts(); makeBed();
   logLine(`Maker Forge ${APP_VERSION} ready`);
   let restored = false;
-  try {
-    const raw = localStorage.getItem("makerforge.project");
-    if (raw) restored = await loadProject(JSON.parse(raw));
-  } catch(e){}
+  const saved = await savedWork();
+  try { if (saved) restored = await loadProject(saved.data, saved.kept); } catch(e){ console.error(e); }
   if (!restored){ applyPrinterPref(state); makeBed(); await rebuildAll(true); }
-  history.past.push(serialize()); updateHistoryButtons();
+  history.past.push(historyStep()); updateHistoryButtons();
+  if (!restored) work.aside = serialize();        // nothing of yours yet: nothing to put on the recent list
+  work.ready = true;
   // a share link opens on top of what was there, which Undo brings back
   const shared = await readShareLink();
-  if (shared && await loadProject(shared)){
-    history.past.push(serialize()); updateHistoryButtons(); saveLocal();
+  if (shared && await openProject(shared)){
     try { window.history.replaceState(null, "", location.pathname + location.search); } catch(e){}
-    notify("Opened a shared project. Undo takes you back to what you had before.");
+    notify("Opened a shared project. Undo takes you back to what you had before" + (restored && prefs.autosave && !work.note ? ", and it is on the recent list (Export, Project file)." : "."));
   }
 })();
 }

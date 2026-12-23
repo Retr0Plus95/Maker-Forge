@@ -91,9 +91,11 @@ Each gets: a plan view, a catalogue with pictures, recipes, a fit test, Fix what
 - **0.69 Looks and finding things** (done in 0.69.0, the owner's request, Session 91): the website's colours and background
   (forge.retr0plus.se's purple board) as a scheme, five more and your own colour, backgrounds behind the model, and Start from with
   a search, category chips (From the workshop among them), recent picks, New badges, small pictures and the objects regrouped.
+- **0.72 Saved work** (done in 0.72.0, Session 97; the suite design's first step): the autosave and the recent list in the browser's database,
+  failed saves said in words, and opening another project keeps the one you had.
 - **0.78 Mechanisms** (moved in Sessions 90 and 91): what the parts library leaves: gear trains worked out from a ratio, latches, a parts kit maker.
-- **0.71 Organisers** (moved in Session 90): Gridfinity-style bins and baseplates, drawer dividers, tool holders traced from a photo of the tool.
-- **0.72 Phone, tablet and controller cases and stands** (moved in Session 90), with a far larger device list and a "measure mine" wizard.
+- **0.79 Organisers** (moved in Sessions 90 and 97): Gridfinity-style bins and baseplates, drawer dividers, tool holders traced from a photo of the tool.
+- **0.82 Phone, tablet and controller cases and stands** (moved in Sessions 90 and 97), with a far larger device list and a "measure mine" wizard.
 - **0.73 Jigsaws, games and toys** (moved in Sessions 81 and 90): tile games, dice, tokens, board-game inserts worked out from the box's size.
 - **0.74 Home and garden** (moved in Session 90): hooks, brackets worked out from the load, planters with drainage, cable clips, wall plates.
 - **0.76 Wearables and gifts** (moved in Session 90): badges, medals, keychains in sets, ornaments, cookie cutters and stamps as kits.

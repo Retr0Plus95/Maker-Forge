@@ -3,6 +3,30 @@
 Every release of Maker Forge, newest first. The [README](README.md) describes the app as it is now, and the
 [user manual](MANUAL.md) explains how to use it. Developer notes for each release are in [HANDOFF.md](HANDOFF.md).
 
+## 0.72.0
+
+Your work is not lost any more.
+
+**New**
+- **Room for big projects.** Your work is saved in the browser's big storage (hundreds of MB) instead of its small one (about 5 MB, shared
+  by every app on the same website). What you had saved moves over by itself the first time.
+- **If a save doesn't work, Maker Forge says so.** **⚠ Not saved** stays at the top until saving works again; press it to save to a file,
+  try again, or make room. The browser also asks before you close the page.
+- **The recent list keeps your last six projects**, with their pictures, however big they are.
+- **Opening another project keeps the one you had.** Opening a file, a recent project or a share link first puts your own work on the
+  recent list (Export, Project file).
+
+**Fixed**
+- A project with more than a few photos was never saved in the browser, without a word: after a reload it was gone. The same happened to
+  any project when another app on the same website had filled the storage.
+- Opening a share link replaced your own saved work at once, and Undo brought the artwork back without its pictures.
+- Opening somebody's project file could switch off saving in your browser, if they had it off.
+- With **Save my work in this browser** off, saving was on again the next time you opened the app. It stays off now, and the recent list
+  respects it too.
+- A change made in the last half second before you closed the page was lost, and so was an Undo.
+- After reopening a project, a new picture could in rare cases take the place of one already in it.
+- Opening a file that isn't a project said "Project opened."
+
 ## 0.71.1
 
 Safer on its website, next to Maker Forge Bench.

@@ -37,10 +37,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check(root.style.getPropertyValue("--accent-ink") === "#ffffff", "and light text on a dark one");
     await openSettings(); all(".schemes button").find(b => b.dataset.scheme === "forest").click(); await sleep(30);
     check(root.getAttribute("data-scheme") === "forest" && !root.style.getPropertyValue("--accent"), "another scheme clears your colour from the page (it stays saved)", saved().accent);
+    // your own "Save my work" switch: this browser's, not the project's (Session 97)
+    await openSettings(); const sw = all("#modal label.check").find(l => /Save my work/.test(l.textContent)).querySelector("input");
+    sw.checked = false; sw.dispatchEvent(new win.Event("change")); await sleep(20);
+    check(saved().autosave === false && !("autosave" in MF.state.view), "Save my work off: kept in this browser, not put in the project"); closeModal();
     // Easy reading's "Back to normal" leaves the colours alone
     document.querySelector("#easyBtn").click(); await sleep(30);
     all("#modal button").find(b => /Back to normal/.test(b.textContent)).click(); await sleep(30);
     check(root.getAttribute("data-scheme") === "forest" && saved().scheme === "forest" && saved().backdrop === "dots", "Easy reading's Back to normal leaves the colours and the background alone");
+    check(saved().autosave === false, "and does not switch saving back on");
     closeModal();
   }
 

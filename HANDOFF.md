@@ -4148,6 +4148,59 @@ accident.
 
 **Still to check:** the site after the next forge-update (the owner's desktop runs the real import, with the depth model).
 
+## Session 97: saved work is not lost any more (v0.72.0)
+
+The first step of the suite's design (Retr0Plus95/Maker-Forge-Home, section 6), picked by the owner from four directions: "Stop losing work".
+
+**Found, each shown in Chromium on 0.71.1 before anything was changed:**
+- Ten photos (10 M characters) were never autosaved: `saveLocal` skipped a project over 3.5 M and swallowed the browser's error, so a reload
+  opened the last small thing that did fit. One photo was lost the same way with 5 M of another app's data at the address.
+- A share link replaced the autosave at once; its notice said Undo takes you back, but `loadProject` empties `assets`, so Undo's artwork came
+  back with no picture (and was then saved that way).
+- "Save my work in this browser" was `state.view.autosave`: part of the project. Turning it off was never itself saved (saving was off), so
+  the next visit had it on; and a project file made with it off switched it off for whoever opened it.
+- In the code only (it did not happen in the try-out): `uid` started after a load from the artworks' numbers alone, so a new picture's `a<n>`
+  could be the name of one a paint step or an AI cut-out used.
+
+**How saving works now** (`src/app.html`, the comment at `const work`):
+- A database of its own, `makerforge-work`, version 1: `heads` ({ name, when, pics }), `bodies` (the project's text, pictures by key) and
+  `pictures` (each data URL once). Not another store in `makerforge` (the kept models): raising its version would lock out an older copy of
+  the app, and every copy opened from disk shares one address in Chrome. The design called it `shaper`; the name was settled as Shape after.
+- `workPut` writes all three in one transaction or not at all: it asks which pictures are there, adds the missing ones, drops the recent
+  projects past six and the pictures no project has. So a change writes only the text, and two tabs cannot take each other's pictures away.
+  A picture's key hangs on its `assets` entry (`picKeys`, a WeakMap); `loadProject(data, kept)` gives them back.
+- Keys: `now` (the autosave), `past:…` (the recent list), `last`: a page that closes gets no answers any more and Chrome undoes an unfinished
+  transaction, so on `pagehide` `saveAtLast` puts the text alone under `last` in one step with `commit()`. The next start opens it when it is
+  newer than `now` and all its pictures are there. `visibilitychange` also saves without waiting for the 0.4 s.
+- `moveOldWork`: `makerforge.project` and `makerforge.recent` are copied, read back, compared, and only then removed. With both places holding
+  a project the newest is opened and the other goes on the recent list ("Earlier work"). If moving fails, the old one stays and is opened.
+- No database (blocked, or none after 5 s): the old way (`keepOldWay`), its limits now failures like any other.
+- `saveTrouble`: one notice, then `#saveWarn` in the header and a `beforeunload` question until a save works. `openSaveHelp`: to a file, try
+  again, make room (`forgetWork(true)`: recent projects and kept models, their pictures at once through `workTidy`).
+- A database that opens but cannot be read, or does not answer in 5 s, is left alone for that visit (`work.off`: the old way is used) and the
+  page says so; starting empty and saving over it would have lost the work. The next visit opens the newest and keeps the other.
+- When there is no room to put aside the project another one replaces, the notice says so and that Undo brings it back (`work.note`).
+- `openProject` is the one way to open a project over another (a file, a recent one, a share link): what was there goes on the recent list
+  unless it is there already (`work.aside`), then the history and the autosave take the new one. Undo works across it: a history step is now
+  `{ json, pics }`, with the pictures it had (references, not copies).
+- `prefs.autosave` is the switch, for the recent list and kept models too; `sanitizeProject` drops `view.autosave`. Easy reading's Back to
+  normal leaves it alone.
+- `sanitizeProject` lets a picture be 24 M characters (it was 12 M): a noisy 2048 px PNG the app itself made could be dropped at the next visit.
+
+**Tested:** `tools-save-check.js` (new, `npm run check:save`, in `check:browser`), ten visitors in real Chromium: ten photos back exactly as they
+were, each stored once; another app filling the small storage; a change just before a reload and before the tab closed; what 0.71.1 itself
+saved (`OLD=`), opened by this one; a full browser through Chrome's own quota (said, shown, the file complete, the question at closing, the
+earlier save whole, saving again when there is room, the phone layout); making room; no database, and one that refuses; saved work that cannot be read; two tabs; opening files, recent
+projects and share links; the switch and Clear. `tools-project-test.js` and `tools-look-test.js` have the parts that need no database.
+All ten visits and `tools-look-test.js` pass. The other suites and `npm run check:browser` were still running when this was first committed.
+
+**Still to check:** Firefox and Safari (only Chromium here), above all the last change before closing. The move of the owner's own saved
+work on forge.retr0plus.se after the next forge-update.
+
+**Left for later:** two tabs still share one autosave (the last one changed wins; the other's project is not on the recent list). The rest of
+the design's section 6: `suite.prefs`, `suite.ai`, `suite.printer`, the projects list, the inbox and one backup file. `work` is written to move
+into the suite's kit (`storage.js`): it needs only `assets`, `usedAssets`, `serialize` and `notify` from the app.
+
 ## Next
 
 ### The new direction (Session 81, the owner): a mechanical parts library, then the blooming flower lamp

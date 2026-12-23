@@ -770,9 +770,11 @@ The view is only drawn again when something changes, so an open Maker Forge left
 
 ## 9. Saving, opening and sharing
 
-- Your work is **saved in this browser** as you go, and comes back when you open the app again. Settings can turn this off.
-- An **imported model** is kept in this browser too (the last four, up to 300 MB), so it comes back with your work, from the recent list and from a share link opened in the same browser. It never leaves your computer. **Clear saved work in this browser** in Settings forgets them.
-- **Ctrl+S** (or **Save project** on the Export tab) downloads a project file (`.json`) with everything in it, pictures and imported models included. **Open project** opens one again. The last three projects you saved or downloaded files for are listed there too, to open with one click.
+- Your work is **saved in this browser** as you go, pictures included, and comes back when you open the app again. **Save my work in this browser automatically** in Settings turns this off; the switch belongs to your browser, not to the project.
+- **⚠ Not saved** at the top (new in 0.72) means the browser would not keep your latest changes: it is full, or it refuses (some private windows do). Press it to **save to a file**, **try again**, or **make room** by forgetting the recent projects and models kept here. It goes away by itself when a save works.
+- With the app open in **two tabs**, the last one you change is what comes back next time.
+- An **imported model** is kept in this browser too (the last four, up to 300 MB), so it comes back with your work, from the recent list and from a share link opened in the same browser. It never leaves your computer. **Clear saved work in this browser** in Settings forgets them, your saved work and the recent list.
+- **Ctrl+S** (or **Save project** on the Export tab) downloads a project file (`.json`) with everything in it, pictures and imported models included. **Open project** opens one again. The last six projects you saved, downloaded files for, or replaced by opening another are listed there too, to open with one click.
 - **Share a link** puts your design in a link to send to someone. Pictures are left out of links; send the project file for those.
 - **Start over** clears everything for a new project.
 

@@ -244,6 +244,21 @@ async function settle() {
       a && `${a.width} mm wide at (${a.place.c.join(", ")}); version 6: ${b && b.width} mm at (${b && b.place.c.join(", ")})`);
   }
 
+  console.log("\nsaving (Session 97; this page has no browser database, so it saves the old way: the database is in tools-save-check.js)");
+  {
+    const d = JSON.parse(MF.projectPayload()); d.state.view.autosave = false; d.state.base.type = "hex"; await open(JSON.stringify(d)); await sleep(700);
+    const kept = () => JSON.parse(win.localStorage.getItem("makerforge.project") || "{}");
+    check(!("autosave" in MF.state.view) && kept().state && kept().state.base.type === "hex", "a project file cannot switch your saving off, and is itself saved as soon as it is open");
+    check(MF.work.info.off && MF.work.info.trouble === "" && document.querySelector("#saveWarn").hidden, "no warning while saving works");
+    check(MF.work.info.recent.length > 0 && MF.work.info.recent.length <= 3, "what was open before is on the recent list", MF.work.info.recent.map(r => r.name).join(", "));
+    const SP = win.Storage.prototype, real = SP.setItem; SP.setItem = () => { throw new win.DOMException("full", "QuotaExceededError"); };
+    MF.work.save(); await sleep(100);
+    check(MF.work.info.trouble === "full" && !document.querySelector("#saveWarn").hidden && /full.*not saved/i.test(document.querySelector("#notice").textContent), "a full browser: said, and shown in the header", document.querySelector("#notice").textContent);
+    SP.setItem = real; MF.work.save(); await sleep(100);
+    check(MF.work.info.trouble === "" && document.querySelector("#saveWarn").hidden && /saved in this browser again/.test(document.querySelector("#notice").textContent), "and gone once a save works");
+    const r0 = MF.rev; await open(JSON.stringify({ hello:1 })); check(MF.rev === r0 && /could not be read as a project/.test(document.querySelector("#notice").textContent), "a file that is not a project says so (it said Project opened)");
+  }
+
   const errs = env.errors.filter(e => !/navigation|Not implemented: HTMLMediaElement/.test(e));
   check(!errs.length, "no page errors", errs.slice(0, 2).join(" / "));
   console.log(fails ? `\n${fails} FAILED` : "\nall passed");

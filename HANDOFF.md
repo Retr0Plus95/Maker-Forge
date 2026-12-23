@@ -4192,7 +4192,11 @@ were, each stored once; another app filling the small storage; a change just bef
 saved (`OLD=`), opened by this one; a full browser through Chrome's own quota (said, shown, the file complete, the question at closing, the
 earlier save whole, saving again when there is room, the phone layout); making room; no database, and one that refuses; saved work that cannot be read; two tabs; opening files, recent
 projects and share links; the switch and Clear. `tools-project-test.js` and `tools-look-test.js` have the parts that need no database.
-All ten visits and `tools-look-test.js` pass. The other suites and `npm run check:browser` were still running when this was first committed.
+All ten visits (64 checks) pass, and so do: smoke, project, look, paint, art, photo, aimodel, relief, workshop, join, rough, sharp, frame, doctor,
+iconai, boxpro, boxplus, boxcal, the board's art audit, the fingerprints (no object changed), and the browser check from disk and with
+`CSP=site` (267 pictures each, no findings), with its paint-move and style checks. Click to colour in Chromium was skipped: its two model
+files are not in the repository. Two traps for whoever tests this next: Chrome remembers for a while how much room there was, so a
+test sets its quota before the first save; and Playwright's `waitForFunction` takes a returned promise for true.
 
 **Still to check:** Firefox and Safari (only Chromium here), above all the last change before closing. The move of the owner's own saved
 work on forge.retr0plus.se after the next forge-update.

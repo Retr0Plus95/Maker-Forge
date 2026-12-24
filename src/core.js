@@ -9535,6 +9535,7 @@
     cy:[1, 1, 10, 1, "Compartments deep", { kind:["bin", "drawer"] }, "Compartments"],
     scoop:{ bool:true, def:true, label:"A curved front, to scoop small parts out", when:{ kind:"bin" }, group:"Compartments" },
     ledge:{ bool:true, def:true, label:"A ledge for a label at the back", when:{ kind:"bin" }, group:"Compartments" },
+    names:{ text:true, def:"SCREWS, NUTS", max:240, label:"Names on the ledge, with commas between them", when:{ kind:"bin", ledge:true }, group:"Compartments" },
     wall:[1.2, 0.8, 3, 0.1, "Wall (mm)", { kind:["bin", "drawer"] }, "Walls and base"],
     lip:{ bool:true, def:true, label:"A lip, so another bin stacks on top", when:{ kind:"bin" }, group:"Walls and base" },
     play:[1, 0, 6, 0.5, "Room round the trays (mm)", { kind:"drawer" }, "Walls and base"],
@@ -9548,6 +9549,7 @@
       const own = Object.prototype.hasOwnProperty.call(r, k) ? r[k] : undefined;
       if (Array.isArray(sp)){ const v = own === "" || own == null || typeof own === "object" ? NaN : +own, [d, lo, hi, st] = sp; out[k] = Number.isFinite(v) ? +Math.min(hi, Math.max(lo, Math.round(v / st) * st)).toFixed(4) : d; }
       else if (sp.bool) out[k] = typeof own === "boolean" ? own : sp.def;
+      else if (sp.text) out[k] = typeof own === "string" ? own.toUpperCase().replace(HOME.chars, "").slice(0, sp.max) : sp.def;
       else out[k] = typeof own === "string" && sp.opts.includes(own) ? own : sp.def;
     }
     return out;
@@ -9560,6 +9562,13 @@
     for (let i = 1; i < cx; i++){ const x = x0 + i * w + (i - 1) * t; L.push(pBox(x, x + t, y0, y1, z0 - t * 0.5, z1 + t * 0.5)); }
     for (let i = 1; i < cy; i++){ const z = z0 + i * d + (i - 1) * t; L.push(pBox(x0 - t * 0.5, x1 + t * 0.5, y0, y1, z, z + t)); }
     return { list:L, w, d };
+  }
+  // the names for each bin: one each when there are no more names than bins, else one for every compartment, from the back left
+  function storeNames(s){
+    const all = s.names.split(",").map(q => q.replace(/\s+/g, " ").trim()); while (all.length && !all[all.length - 1]) all.pop();
+    if (!all.length) return [];
+    const each = all.length <= s.count ? 1 : s.cx * s.cy;
+    return Array.from({ length:s.count }, (_, n) => all.slice(n * each, (n + 1) * each));
   }
   function makeBin(s, warn){
     const { cell, gap, unit } = GRID, W = s.nx * cell - gap, D = s.ny * cell - gap, H = s.units * unit, t = s.wall, floor = 6.2, list = [];
@@ -9576,15 +9585,30 @@
     else lv.push([H, out, hole(t, 3.75 - t)]);
     list.push(stackLoops(lv), prismXZ(storeRing(W - t, D - t, 3.75 - t / 2), [], 5, floor));
     const x0 = -W / 2 + t, x1 = W / 2 - t, z0 = -D / 2 + t, z1 = D / 2 - t, lipIn = s.lip ? Math.max(0, GRID.lip[0][1] - t) : 0, top = H - (s.lip ? 0 : 0.01);
-    const C0 = storeWalls(x0, x1, z0, z1, s.cx, s.cy, t, floor - 0.2, top - (s.lip ? 0.3 : 0)); list.push(...C0.list);
+    // names on the ledge stand out 0.6 mm: under a lip the ledge then lies lower, so the bin on top clears them
+    const names = s.ledge ? storeNames(s) : [], sunk = !s.lip ? 0 : names.length ? 1.1 : 0.3;
+    const C0 = storeWalls(x0, x1, z0, z1, s.cx, s.cy, t, floor - 0.2, top - sunk); list.push(...C0.list);
     const room = top - floor; let ledge = 0, scoop = 0;
     // the ledge at the back (-z) of every row, its underside at 45°; the scoop at the front (+z)
     if (s.ledge){ ledge = Math.min(12 + lipIn, C0.d * 0.45, room - 6); if (ledge < lipIn + 6){ ledge = 0; warn.push("No room for the label's ledge: a taller bin or fewer rows leaves some."); } }
     if (s.scoop){ scoop = Math.min(14, room * 0.45, C0.d * 0.45); if (scoop < 3) scoop = 0; }
     for (let j = 0; j < s.cy; j++){ const a = z0 + j * (C0.d + t), b = a + C0.d;
-      if (ledge){ const y = top - (s.lip ? 0.3 : 0); list.push(prismZY([[a - t * 0.4, y], [a + ledge, y], [a + ledge, y - 1], [a - t * 0.4, y - 1 - (ledge + t * 0.4) * 1.05]], [], x0 - t * 0.4, x1 + t * 0.4)); }
+      if (ledge){ const y = top - sunk; list.push(prismZY([[a - t * 0.4, y], [a + ledge, y], [a + ledge, y - 1], [a - t * 0.4, y - 1 - (ledge + t * 0.4) * 1.05]], [], x0 - t * 0.4, x1 + t * 0.4)); }
       if (scoop){ const in2 = j === s.cy - 1 ? lipIn : 0, e = b - in2, L = [[b + t * 0.4, floor - 0.2], [b + t * 0.4, floor + scoop + (in2 ? 0 : 0)]]; L.push([e, floor + scoop]); for (let i = 1; i <= 12; i++){ const q = i / 12 * Math.PI / 2; L.push([e - scoop * (1 - Math.cos(q)), floor + scoop - scoop * Math.sin(q)]); } L.push([e - scoop, floor - 0.2]); list.push(prismZY(L, [], x0 - t * 0.4, x1 + t * 0.4)); } }
-    return { P:{ W, D, H:H + (s.lip ? 4.1 : 0), cw:C0.w, cd:C0.d, ch:room, ledge:ledge ? ledge - lipIn : 0, scoop, magnets:s.magnets ? 4 * s.nx * s.ny : 0 }, printed:[{ key:"bin", name:"Bin", solid:mergeSolids(list) }] };
+    // each bin's own letters, one name across the whole ledge or one for each compartment
+    const written = [], small = [];
+    if (ledge && names.length) for (let n = 0; n < s.count; n++){
+      const out = [], words = [], y = top - sunk;
+      names[n].forEach((nm, q) => { if (!nm) return;
+        const one = names[n].length === 1, i = q % s.cx, j = Math.floor(q / s.cx), w = (one ? x1 - x0 : C0.w) - 2, back = z0 + j * (C0.d + t) + (j ? 0 : lipIn), deep = ledge - (j ? 0 : lipIn) - 1.6;
+        const wide = strokeText(nm, 0, 0, 1, false).width; let h = Math.min(8, deep / 1.15), pen = Math.max(0.42, h * 0.075); if (h * wide + 2 * pen > w){ h = (w - 2 * pen) / wide; pen = Math.max(0.42, h * 0.075); }
+        if (h < 3.5){ small.push(nm); return; }
+        const txt = strokeText(nm, one ? 0 : x0 + i * (C0.w + t) + C0.w / 2, -(back + 0.8 + deep / 2), h, false); if (!txt.segs.length) return;
+        out.push(extrudePolysAt(strokePolys(txt.segs, pen, Math.max(0.05, pen / 5)), y - 0.02, y + 0.6)); words.push(nm); });
+      written.push(out.length ? { solid:mergeSolids(out), words:words.join(", ") } : null);
+    }
+    if (small.length) warn.push(`${small.slice(0, 3).join(", ")}${small.length > 3 ? " and others" : ""}: too long to read on the ledge. A shorter name or fewer compartments helps.`);
+    return { P:{ W, D, H:H + (s.lip ? 4.1 : 0), written, cw:C0.w, cd:C0.d, ch:room, ledge:ledge ? ledge - lipIn : 0, scoop, magnets:s.magnets ? 4 * s.nx * s.ny : 0 }, printed:[{ key:"bin", name:"Bin", solid:mergeSolids(list) }] };
   }
   // how many of n fit `most` at a time, shared out evenly
   const storeShare = (n, most) => { const k = Math.ceil(n / Math.max(1, most)), L = []; for (let i = 0; i < k; i++) L.push(Math.floor(n / k) + (i < n % k ? 1 : 0)); return L; };
@@ -9619,7 +9643,9 @@
     if (P.cw){ ok("A finger gets in", Math.min(P.cw, P.cd) >= 16, `each compartment is ${f1(P.cw)} × ${f1(P.cd)} mm inside, ${f1(P.ch)} mm deep`); if (Math.min(P.cw, P.cd) < 16) warn.push("The compartments are narrower than a finger: fewer of them is handier."); }
     if (s.kind === "bin"){
       notes.push(`Fits any baseplate with the 42 mm grid (Gridfinity, by Zack Freedman). ${s.lip ? "Another bin stacks on its lip." : "Without the lip, bins don't stack."}`, "Prints standing, with no supports. Two walls are plenty for screws and small parts.");
-      if (P.ledge) notes.push(`The ledge at the back takes a label ${f1(P.ledge)} mm deep.`);
+      const named = P.written.some(Boolean), left = s.names.split(",").filter(q => q.trim()).length - s.count * s.cx * s.cy;
+      if (P.ledge) notes.push(named ? "The names stand 0.6 mm out of the ledge, in the second filament: one for each bin, or one for each compartment, from the back left." : `The ledge at the back takes a label ${f1(P.ledge)} mm deep.`);
+      if (P.ledge && left > 0) warn.push(`${left} name${left > 1 ? "s" : ""} left over: there are only ${s.count * s.cx * s.cy} compartments.`);
     } else if (s.kind === "base"){
       notes.push(`${s.gx} × ${s.gy} squares, ${f1(P.W)} × ${f1(P.D)} mm.${P.pieces > 1 ? ` In ${P.pieces} pieces for your bed: lay them side by side.` : ""}`, "For a drawer, divide its inside by 42 and round down. Bins sit in it by their own weight; magnets hold them when it moves.", "Prints flat, with no supports.");
     } else notes.push(`${P.cx} × ${P.cy} compartments${P.pieces > 1 ? `, in ${P.pieces} trays that fit your bed and stand side by side` : " in one tray"}.`, `Leaves ${s.play} mm round the edge. Drawers are seldom square: measure at the front and at the back, and use the smaller.`, "Prints standing, with no supports.");

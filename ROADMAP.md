@@ -94,8 +94,8 @@ Each gets: a plan view, a catalogue with pictures, recipes, a fit test, Fix what
 - **0.72 Saved work** (done in 0.72.0, Session 97; the suite design's first step): the autosave and the recent list in the browser's database,
   failed saves said in words, and opening another project keeps the one you had.
 - **0.78 Mechanisms** (moved in Sessions 90 and 91): what the parts library leaves: gear trains worked out from a ratio, latches, a parts kit maker.
-- **0.79 Organisers** (moved in Sessions 90 and 97; its first half done in 0.74.0): Gridfinity bins and baseplates, and trays that fill a drawer, are in.
-  Left: tool holders traced from a photo of the tool, a name on the bin's ledge in a second colour, and numbers 33 to 37, 42, 45 and 47 of the 100 below.
+- **0.79 Organisers** (moved in Sessions 90 and 97; its first half done in 0.74.0): Gridfinity bins and baseplates, with names on the ledge
+  in a second colour, and trays that fill a drawer, are in. Left: tool holders traced from a photo of the tool, and numbers 33 to 37, 42, 45 and 47 of the 100 below.
 - **0.82 Phone, tablet and controller cases and stands** (moved in Sessions 90 and 97), with a far larger device list and a "measure mine" wizard.
 - **0.73 The painter sees what you mean** (done in 0.73.0, the owner's request, Session 98): the Part tool, suggestions, what a click costs, Parts of the model,
   the brush that stays inside a part, the tools on the view, sharper edges, far fewer triangles, hidden sides of a photo by parts.

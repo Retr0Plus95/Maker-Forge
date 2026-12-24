@@ -4298,7 +4298,7 @@ buckling (three times over). The test works them out again another way. Tape is 
 **Still to check:** Firefox and Safari; a phone in the hand; and prints: no hook, bracket, pot, bin or tray has been printed yet. Print the hook and hang more than its load on it
 over something soft, and one bin in a baseplate beside a real Gridfinity one.
 
-**Left for later:** a bracket's or hook's strength is for a solid part, not for infill; a tool holder traced from a photo and a name on a bin's ledge (0.79).
+**Left for later:** a bracket's or hook's strength is for a solid part, not for infill; a tool holder traced from a photo (0.79).
 
 ## Session 100: painted as it stands (v0.73.1)
 

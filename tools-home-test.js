@@ -121,8 +121,11 @@ async function nestTest(C){
     // every setting in the panel changes the model
     const text = D.querySelector('#panel input.txt'); text.value = "åkerbär, vitlök"; text.dispatchEvent(new W.Event("input")); await sleep(400); await settle();
     check(MF.parts.map(p => p.name).join() === "Label ÅKERBÄR,Letters ÅKERBÄR,Label VITLÖK,Letters VITLÖK", "names typed in the panel become labels, Å and Ö too", MF.parts.map(p => p.name).join(", "));
-    const saved = MF.serialize ? MF.serialize() : null;
-    if (saved){ MF.state.base.home.set.names = "X"; await MF.loadProject(saved); await settle(); check(MF.state.base.home.set.names === "ÅKERBÄR, VITLÖK", "a saved project keeps them"); }
+    const inp = D.querySelector("#projInput"), open = async t => { const f = new W.File([t], "p.json", { type:"application/json" }), r0 = MF.rev;
+      Object.defineProperty(inp, "files", { value:[f], configurable:true }); inp.dispatchEvent(new W.Event("change")); for (let i = 0; i < 100 && MF.rev === r0; i++) await sleep(30); await settle(); };
+    const saved = MF.projectPayload(true); MF.state.base.home.set.names = "X"; await open(saved); check(MF.state.base.home.set.names === "ÅKERBÄR, VITLÖK" && MF.parts.length === 4, "a saved project keeps them");
+    const st = JSON.parse(MF.projectPayload()).state; st.base.home = { set:{ kind:"hook", load:1e9, reach:"<img src=x>", material:"__proto__", count:1e9 }, secondSlot:-4 }; await open(JSON.stringify({ app:"Maker Forge", v:6, state:st }));
+    { const S = MF.state.base.home; check(S.set.load === 25 && S.set.reach === 35 && S.set.material === "petg" && S.set.count === 12 && S.secondSlot === 0 && MF.parts.length === 12, "a hostile project: markup and huge numbers are cleaned, and it builds"); }
     check(env.errors.length === 0, "no page errors", env.errors.join(" | "));
   }
   console.log(fails ? `\n${fails} FAILED` : "\nall passed");

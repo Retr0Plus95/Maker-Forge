@@ -52,7 +52,7 @@ const figureKit = () => { globalThis.earcut = globalThis.earcut || require("earc
   };
   // the Art tab's How it prints section (Raised, Engraved, Inlaid)
   const howItPrints = async page => { await page.evaluate(() => MakerForge.ui.open("How it prints")); await page.waitForTimeout(500); };
-  const quiet = page => page.evaluate(() => document.querySelector("#notice").classList.remove("show"));
+  const quiet = page => page.evaluate(() => { document.querySelector("#notice").classList.remove("show"); const a = document.activeElement; if (a && a.blur) a.blur(); });
   const shot = async (page, file, clip) => { await quiet(page); await page.waitForTimeout(200); await page.screenshot({ path: file, type: "jpeg", quality: 84, clip }); console.log("  " + path.relative(__dirname, file)); };
 
   const scenes = {
@@ -74,13 +74,13 @@ const figureKit = () => { globalThis.earcut = globalThis.earcut || require("earc
     },
     // the whole app on the Make tab, the iron-on patch example
     async overview() { const { ctx, page } = await open(); await preset(page, "Iron-on patch"); await shot(page, path.join(MANUAL, "overview.jpg")); await ctx.close(); },
-    // the Start from sidebar with its pictures, and the app on the phone case
+    // the Start from window with its pictures, and the app on the phone case
     async sidebar() {
       const { ctx, page } = await open(1440, 1000); await preset(page, "Phone case");
+      await shot(page, path.join(IMAGES, "phone-case-example.jpg")); await page.evaluate(() => MakerForge.ui.starts(true)); await page.waitForTimeout(600);
       await page.evaluate(() => { const b = document.querySelector("#startsBody"); if (b) b.scrollTop = 0; });   // from the top: the Find box and the chips
       const box = await (await page.$("#starts")).boundingBox();
-      await shot(page, path.join(MANUAL, "start-sidebar.jpg"), { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 1000 - box.y) });
-      await shot(page, path.join(IMAGES, "phone-case-example.jpg")); await ctx.close();
+      await shot(page, path.join(MANUAL, "start-sidebar.jpg"), { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 1000 - box.y) }); await ctx.close();
     },
     // Session 99: things from the home and storage libraries, side by side on a plain ground
     async home() {
@@ -91,7 +91,8 @@ const figureKit = () => { globalThis.earcut = globalThis.earcut || require("earc
         const box = new THREE.Box3(), put = (sol, col, at, turn) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(sol.pos), 3)); g.setIndex([...sol.idx]);
           const flat = g.toNonIndexed(); flat.computeVertexNormals(); const m = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ color:new THREE.Color(col).convertSRGBToLinear(), roughness:0.7, side:THREE.DoubleSide }));
           m.rotation.set(...(turn || [0, 0, 0])); m.updateMatrixWorld(); const b = new THREE.Box3().setFromObject(m); m.position.set(at[0], at[1] - b.min.y, at[2]); scene.add(m); m.updateMatrixWorld(); box.expandByObject(m); };
-        for (const q of list) { const r = C[q.lib].make(q.set).printed; const p = r[q.part || 0]; put(p.solid, q.col, q.at, q.turn); if (p.letters) put(p.letters, q.ink, [q.at[0], q.at[1] + (q.lift || 0), q.at[2]], q.turn); }
+        for (const q of list) { const r = C[q.lib].make(q.set).printed; const p = r[q.part || 0]; put(p.solid, q.col, q.at, q.turn); if (p.letters) put(p.letters, q.ink, [q.at[0], q.at[1] + (q.lift || 0), q.at[2]], q.turn);
+          const w = C[q.lib].make(q.set).plan.written; if (w && w[0]) put(w[0].solid, q.ink, [q.at[0], q.at[1] + C.solidBounds(w[0].solid).mn[1], q.at[2]]); }
         const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length(), view = new THREE.PerspectiveCamera(26, 1300 / 560, 1, 5000);
         view.position.set(c.x + cam[0] * size, c.y + cam[1] * size, c.z + cam[2] * size); view.lookAt(c);
         const R = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true }); R.setPixelRatio(1); R.setSize(1300, 560); R.outputEncoding = THREE.sRGBEncoding; R.render(scene, view); return R.domElement.toDataURL("image/jpeg", 0.86);
@@ -100,8 +101,8 @@ const figureKit = () => { globalThis.earcut = globalThis.earcut || require("earc
       await lay([{ lib:"home", set:{ kind:"planter", shape:"ribs", twist:30 }, part:0, col:clay, at:[0, 8, 0] }, { lib:"home", set:{ kind:"planter", shape:"ribs", twist:30 }, part:1, col:night, at:[0, 0, 0] },
         { lib:"home", set:{ kind:"bracket" }, col:gold, at:[185, 0, 10] }, { lib:"home", set:{ kind:"hook" }, col:leaf, at:[-150, 0, 20] },
         { lib:"home", set:{ kind:"label", names:"BASIL" }, col:cream, ink:leaf, at:[-150, 0, 105], lift:2.4 }, { lib:"home", set:{ kind:"cable" }, col:night, at:[-60, 0, 125] }, { lib:"home", set:{ kind:"plate", holes:1 }, col:cream, at:[40, 0, 130] }], "home-garden.jpg", [0.08, 0.62, 1.02]);
-      await lay([{ lib:"store", set:{ kind:"base", gx:4, gy:2 }, col:night, at:[0, 0, 0] }, { lib:"store", set:{ nx:2, ny:1 }, col:gold, at:[-42, 0, -21] }, { lib:"store", set:{ nx:1, ny:1, units:4, cx:1 }, col:leaf, at:[21, 0, -21] },
-        { lib:"store", set:{ nx:2, ny:1, units:3, cx:3 }, col:cream, at:[-42, 0, 80] }, { lib:"store", set:{ kind:"drawer", dw:200, dd:150, cx:3, cy:2, dh:40 }, col:clay, at:[215, 0, 20] }], "bins-trays.jpg", [0.06, 0.78, 0.92]);
+      await lay([{ lib:"store", set:{ kind:"base", gx:4, gy:2 }, col:night, at:[0, 0, 0] }, { lib:"store", set:{ nx:2, ny:1 }, col:gold, ink:night, at:[-42, 0, -21] }, { lib:"store", set:{ nx:1, ny:1, units:4, cx:1, names:"M3" }, col:leaf, ink:cream, at:[21, 0, -21] },
+        { lib:"store", set:{ nx:2, ny:1, units:3, cx:3, names:"10K, 47K, 1M" }, col:cream, ink:leaf, at:[-42, 0, 80] }, { lib:"store", set:{ kind:"drawer", dw:200, dd:150, cx:3, cy:2, dh:40 }, col:clay, at:[215, 0, 20] }], "bins-trays.jpg", [0.06, 0.78, 0.92]);
       await ctx.close();
     },
     // Session 33: the business card's example, front (it prints face down, so the view is turned over) and back, in the

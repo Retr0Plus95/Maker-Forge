@@ -1033,7 +1033,7 @@ const PRESETS = {
   "Lithophane lamp":{ base:{ type:"lithophane", lithophane:{ shape:"cylinder", dia:70, h:80, border:3 } }, slots:[{ hex:"#f7f5ef", name:"White" }],
     tip:"Slide it over an LED tea light, never a candle. Print in white PLA at 100% infill." },
   "Project box":{ base:{ type:"enclosure" },
-    tip:"A box with a screwed lid on heat-insert posts, a USB-C port, a button and a pilot light with a printed jewel lens. Add, move or remove openings on the Openings page." },
+    tip:"A box with a screwed lid on heat-insert posts, a USB-C port, a button and a pilot light with a printed jewel lens. Add, move or remove openings under Openings." },
   "Power bank box":{ base:{ type:"enclosure", enclosure:{ w:110, d:72, h:30, radius:6, screw:"M2.5",
     cut:[ { face:"front", kind:"usbc", u:-28, v:13, label:"IN" }, { face:"front", kind:"usba", u:-6, v:13, label:"OUT" }, { face:"front", kind:"pilotp3", u:14, v:13 },
           { face:"front", kind:"pilotp3", u:24, v:13, label:"CHARGE" }, { face:"front", kind:"pilotp3", u:34, v:13 }, { face:"front", kind:"pilotp3", u:44, v:13 },
@@ -1046,7 +1046,7 @@ const PRESETS = {
     tip:"Mains is dangerous: put a certified, enclosed PSU module inside, earth the inlet, and print in PETG or ASA (PLA softens when warm)." },
   "Raspberry Pi case":{ base:{ type:"enclosure", enclosure:{ w:100, d:76, h:34, radius:4, board:"pi", standH:5,
     cut:[ { face:"right", kind:"rect", u:0, v:18, w:54, h:17, r:1, notch:true }, { face:"top", kind:"vent", u:0, v:0, w:50, h:30, style:"honeycomb" } ] } },
-    tip:"Standoffs for a Raspberry Pi 5, 4 or 3 and an opening for its USB and Ethernet side. Add the front ports for your model on the Openings page." },
+    tip:"Standoffs for a Raspberry Pi 5, 4 or 3 and an opening for its USB and Ethernet side. Add the front ports for your model under Openings." },
   "Business card":{ base:{ type:"card" },
     tip:"Type your name and details on the Make tab. The front prints face down, flush and smooth; a QR code, a logo, a pattern and an NFC tag are all options." },
   "Phone case":{ base:{ type:"phonecase" }, slots:[{ hex:"#2b2d42", name:"Black TPU" }],
@@ -1075,7 +1075,7 @@ const PRESETS = {
   "Shelf bracket":{ base:{ type:"home", home:{ kind:"bracket", count:2 } },
     tip:"Say what stands on the shelf and how many brackets share it: the thickness is worked out for you." },
   "Storage bin":{ base:{ type:"store", store:{ kind:"bin" } },
-    tip:"Count the 42 mm squares it takes and set its height. It fits any Gridfinity baseplate, and another bin stacks on it." },
+    tip:"Count the 42 mm squares it takes, set its height and type what goes in it. It fits any Gridfinity baseplate, and another bin stacks on it." },
   "Bin baseplate":{ base:{ type:"store", store:{ kind:"base" } },
     tip:"Divide your drawer's inside by 42 and round down. A plate bigger than your bed comes in pieces." },
   "Drawer tray":{ base:{ type:"store", store:{ kind:"drawer", cx:4, cy:2 } },
@@ -1297,7 +1297,7 @@ const DEFAULTS = () => ({
     birdhouse:{ set:C.bird.clean({}), show:"house", roofSlot:1 },
     fume:{ set:C.fume.clean({}), show:"together", panelSlot:1 },   // the fume extractor (Session 95)
     home:{ set:C.home.clean({}), secondSlot:1 },   // home and garden (Session 99)
-    store:{ set:C.store.clean({}) },               // organisers (Session 99)
+    store:{ set:C.store.clean({}), secondSlot:1 }, // organisers (Session 99)
     nock:{ set:C.nock.clean({}) },   // arrow nocks (Session 90): every setting, cleaned by the library   // the bird house (Session 89): every setting, cleaned by the library   // the blooming flower lamp (Session 85): every setting, as a project brings it back
     mech:{ kind:"gears",
       gears:{ teeth1:24, teeth2:12, module:1.5, thick:6, bore:5, boreShape:"d", hub:true, hubDia:12, hubH:4, layout:"apart", angle:20 },
@@ -3302,7 +3302,7 @@ const BOARD_PORTS = {
 function encAddBoardPorts(quiet, place){
   const E = state.base.enclosure, list = encHas(BOARD_PORTS, E.board) ? BOARD_PORTS[E.board] : null;
   let bd = encBoardList(E).find(b => b.main); if (!list || !bd) return;
-  if (bd.face){ if (!quiet) notify("Its ports are added for a board on the floor or a level. On a wall, add the openings you need on the Openings page."); return 0; }
+  if (bd.face){ if (!quiet) notify("Its ports are added for a board on the floor or a level. On a wall, add the openings you need under Openings."); return 0; }
   buildEnclosure();
   const I0 = enclosureInfo, iw = I0.inner[0], id = I0.inner[1], B = bd.B, bw = bd.rot ? B.d : B.w, bdp = bd.rot ? B.w : B.d;
   const NORMAL = { x0:[-1,0], x1:[1,0], y0:[0,-1], y1:[0,1] }, faceOf = (nx, ny) => nx < 0 ? "left" : nx > 0 ? "right" : ny < 0 ? "front" : "back";
@@ -4063,7 +4063,7 @@ function encFirmware(E, I, title){
   if (sec.i2c) L.push("i2c:", `  sda: ${sec.i2c.sda || "GPIO21"}`, `  scl: ${sec.i2c.scl || "GPIO22"}`, "");
   for (const k of ["switch", "binary_sensor", "output", "light", "sensor"]) if (sec[k].length) L.push(`${k}:`, ...sec[k], "");
   if (sec.other.length) L.push(...sec.other, "");
-  if (!wires.length) L.push("# No wires to the board yet: add them on the Wiring page and each part gets its component here.");
+  if (!wires.length) L.push("# No wires to the board yet: add them under Wiring and each part gets its component here.");
   return { file:"esphome.yaml", text:L, kind:"esphome", n:wires.length };
 }
 function encWiringText(E, I){
@@ -6729,7 +6729,7 @@ function buildEnclosure(){
   let snap = null;
   if (E.snap === true && E.lid === "press"){
     const a = iw/2 - fit, xb = Math.min(Math.max(8, a/2), a - 12);
-    if (lipH < 3 || t < 1.6 || xb - SN.gLen/2 < (E.pull === true ? 10 : 2)) warn.push({ t:"No snap catches", s:lipH < 3 ? "They need a lip at least 3 mm tall (Lid page)." : t < 1.6 ? "They need walls at least 1.6 mm thick." : "The box is too narrow for them: make it wider." });
+    if (lipH < 3 || t < 1.6 || xb - SN.gLen/2 < (E.pull === true ? 10 : 2)) warn.push({ t:"No snap catches", s:lipH < 3 ? "They need a lip at least 3 mm tall (under Lid and screws)." : t < 1.6 ? "They need walls at least 1.6 mm thick." : "The box is too narrow for them: make it wider." });
     else snap = { xs:[-xb, xb], zc:H - lipH/2 };
   }
   // a gasket groove (Session 57): in the lid's inside face over the middle of the walls, for a silicone or EPDM cord that the
@@ -7645,7 +7645,7 @@ function buildEnclosure(){
   // a board or a battery lying over the keyhole's pocket (Session 81)
   if (mount.keyhole) boardsInfo.forEach(b => { if (b.lvl || b.face || !b.bb) return; const k = mount.keyhole.bb, under = b.hold === "strap" || b.hold === "door" ? b.base : b.top - 1.6;
     if (b.bb[0] < k[2] && k[0] < b.bb[2] && b.bb[1] < k[3] && k[1] < b.bb[3] && under < mount.keyhole.top + 0.2)
-      warn.push({ t:`${b.label} sits on the keyhole's pocket`, s:`The pocket stands ${(mount.keyhole.top - fl).toFixed(1)} mm up from the floor: move one of them (the keyhole's place is on the Mounting page), or raise the board.` }); });
+      warn.push({ t:`${b.label} sits on the keyhole's pocket`, s:`The pocket stands ${(mount.keyhole.top - fl).toFixed(1)} mm up from the floor: move one of them (the keyhole's place is under Mounting), or raise the board.` }); });
   enclosureInfo = { test: !!state.base.enclosure.test, shape:shapeInfo, wallH:{ front:wallH("front"), back:wallH("back"), left:wallH("left"), right:wallH("right") }, air:airHint, need, floorGrid:floorGridN, names:floorNames.length, extras:extraInfo, lenses: lensOpen.length, mount: mount.lines, size:[W, D, H], inner:[iw, id, H - fl], total: shapeInfo ? shapeInfo.total : H + (lidOn && !slide ? lidT : 0), warn, left, misfit, board, boards:boardsInfo, boardNeed, fastenText, ghosts, hints, levels:levels.map((l, i) => Object.assign({ z:l.z, t:l.t, hold:l.hold }, levelInfo[i] || {})), dividers:dividerInfo, art:artInfo, gasket:gasket ? { cord:gasket.cord, length:gasket.length, depth:gasket.gd, width:gasket.gw, printed:gasket.printed || null } : null, snap:!!snap, hinge:hinge ? { length:hinge.Lh, knuckles:hinge.segs.length } : null, lidPosts:shapeS ? { n:shapeS.posts.length, hang:false, free:fl, r:shapeS.bossR, at:shapeS.posts.map(q => q.slice()) } : { n:bosses.length, hang:postHang, free:postFree, r:bossR, at:bosses.map(([x, z]) => [x, -z]) }, ceil:ceilZ, ri, lipH, wall:t, anchors:anchorsMade, faceU, clashes, wallV:Object.fromEntries(["front","back","left","right"].map(f => [f, [0.8, Math.min(wallH(f) - 0.8, lipTop)]])), cams:camInfo, behind, hoods:hoodInfo, covers:coverInfo, solar:solar && solar.fits ? solar : null, tripod:mount.tripod || null, keyhole:mount.keyhole || null, ducts:ductInfo.length, ductRects:ductInfo.map(du => ({ fp:du.fp.slice(), isY:du.isY })),
     takenOn:Object.fromEntries(Object.entries(taken).map(([f, l]) => [f, l.map(o => ({ n:o.n || 0, bb:o.bb.slice() }))])), count:(E.cut || []).length - left.length,
     split: splitInfo };
@@ -9879,7 +9879,7 @@ function specPages(p, lib, S, labels, help){
     const sp = spec[k], sub = help[k] ? ()=>help[k] : undefined;
     if (Array.isArray(sp)) numField(box, { label:sp[4], min:sp[1], max:sp[2], step:sp[3], get:()=>S[k], set:v=>S[k] = v, onChange:baseChanged, sub });
     else if (sp.bool) checkField(box, sp.label, ()=>!!S[k], v=>{ S[k] = v; renderTab(); baseChanged(); });
-    else if (sp.text) textField(box, sp.label, ()=>S[k], v=>{ S[k] = lib.clean({ [k]:v })[k]; }, { max:sp.max, placeholder:sp.def, onChange:baseChanged });
+    else if (sp.text) textField(box, sp.label, ()=>S[k], v=>{ S[k] = lib.clean({ [k]:v })[k]; }, { max:sp.max, placeholder:sp.def, onChange:baseChanged, sub:help[k] });
     else selField(box, sp.label, sp.opts.map(o => [o, labels[k] ? labels[k](o) : o]), ()=>S[k], v=>{ S[k] = v; renderTab(); baseChanged(); });
   };
   [...new Set(keys.map(at))].forEach((g, i) => { const mine = keys.filter(k => at(k) === g);
@@ -9928,16 +9928,20 @@ function homeFields(p){
 // ---- organisers (Session 99): bins and baseplates on Gridfinity's 42 mm grid, and trays that fill a drawer, made by PRCore.store ----
 function buildStore(){
   const S = specClean(C.store, state.base.store), bed = state.printer.bed || [256, 256, 256], r = C.store.make(S, bed); storeInfo = r;
-  const slot = clamp(state.base.slot || 0, 0, state.slots.length - 1), n = S.kind === "bin" ? S.count : 1, list = [];
-  for (let i = 0; i < n; i++) r.printed.forEach(q => list.push({ name:n > 1 ? `${q.name} ${i + 1}` : q.name, slot, solid:q.solid, role:"part", key:q.key }));
+  const slot = clamp(state.base.slot || 0, 0, state.slots.length - 1), n = S.kind === "bin" ? S.count : 1, list = [], names = r.plan.written || [];
+  for (let i = 0; i < n; i++) r.printed.forEach(q => { const w = names[i], own = [{ name:n > 1 ? `${q.name} ${i + 1}` : q.name, slot, solid:q.solid, role:"part", key:q.key }];
+    if (w) own.push({ name:`Letters ${w.words}`, slot:storeSecondSlot(), solid:w.solid, role:"part", key:"letters" });
+    list.push({ own, role:"part", solid:w ? C.mergeSolids([q.solid, w.solid]) : q.solid }); });
   encPackPlates(list, bed);
-  return list.map(({ layout:o, ...q }) => ({ ...q, solid:C.transformSolid(q.solid, 1, o[0], o[1], o[2]) }));
+  return list.flatMap(({ layout:o, own, plate }) => own.map(q => ({ ...q, plate, solid:C.transformSolid(q.solid, 1, o[0], o[1], o[2]) })));
 }
+const storeSecondSlot = () => clamp(+state.base.store.secondSlot || 0, 0, state.slots.length - 1);
 const STORE_LABELS = { kind:k => C.store.kinds[k] };
-const STORE_HELP = { units:"A step is 7 mm. 5 or 6 suits most drawers.", play:"Drawers are seldom quite square.", wall:"Three or four times your nozzle's width prints cleanest." };
+const STORE_HELP = { units:"A step is 7 mm. 5 or 6 suits most drawers.", play:"Drawers are seldom quite square.", wall:"Three or four times your nozzle's width prints cleanest.", names:"One for each bin, or one for each compartment, from the back left." };
 function storeFields(p){
   const S = specClean(C.store, state.base.store), I = storeInfo && storeInfo.settings.kind === S.kind ? storeInfo.info : null;
   specPages(p, C.store, S, STORE_LABELS, STORE_HELP);
+  if (S.kind === "bin" && S.ledge && storeInfo && storeInfo.plan.written && storeInfo.plan.written.some(Boolean)) slotField(p, "The names' filament", ()=>String(storeSecondSlot()), v=>{ state.base.store.secondSlot = +v; renderTab(); baseChanged(); });
   if (I) specInfo(p, I, S.kind === "base" ? `${storeInfo.plan.W} × ${storeInfo.plan.D} mm${storeInfo.plan.pieces > 1 ? `, in ${storeInfo.plan.pieces} pieces` : ""}.` : S.kind === "drawer" ? `Fills ${S.dw} × ${S.dd} mm${storeInfo.plan.pieces > 1 ? ` with ${storeInfo.plan.pieces} trays` : ""}.` : `${I.size.join(" × ")} mm.`);
 }
 // ---- arrow nocks (Sessions 90 and 91): the owner's own nock design (arrow_nock.scad), made by PRCore.nock; engraved labels are cut in
@@ -13371,7 +13375,7 @@ function boxDragTo(lr){
 function boxDragEnd(){
   const g = boxDrag; boxDrag = null; controls.enabled = true; if (!g) return;
   // a board dragged past a wall gets room like one moved by its numbers, and the main board's ports follow it (Session 61)
-  if (g.moved){ if (g.kind === "board") encBoardChanged(); else baseChanged(); pushHistory(); renderTab(); notify(g.kind === "art" ? "Moved. Its numbers are on the Art, words and icons page." : g.kind === "post" ? "Post moved." : `${g.b.label} moved.`); }
+  if (g.moved){ if (g.kind === "board") encBoardChanged(); else baseChanged(); pushHistory(); renderTab(); notify(g.kind === "art" ? "Moved. Its numbers are under Art, words and icons on the box." : g.kind === "post" ? "Post moved." : `${g.b.label} moved.`); }
 }
 // capture phase: before the orbit controls, so a press on a thing moves it instead of turning the view
 renderer.domElement.addEventListener("pointerdown", e => {
@@ -14367,6 +14371,7 @@ function textField(parent,label,get,set,o={}){
   const w = document.createElement("div"); w.className = "field full";
   w.innerHTML = `<label for="${id}">${label}</label><input type="text" class="txt" id="${id}" maxlength="${o.max||40}" placeholder="${esc(o.placeholder||"")}">`;
   const inp = w.querySelector("input"); inp.value = get();
+  if (o.sub){ const h = document.createElement("div"); h.className = "sub"; h.textContent = o.sub; w.appendChild(h); }
   let t = 0;
   inp.oninput = ()=>{ set(inp.value.slice(0, o.max||40)); clearTimeout(t); t = setTimeout(()=>{ (o.onChange||dirty)(); pushHistory(); }, 300); };
   parent.appendChild(w); return inp;
@@ -15296,7 +15301,7 @@ function buildPhoneCase(){
   const camX = W/2 - (+cam.x || 0) - (+cam.w || 0)/2, camY = H/2 - (+cam.y || 0) - (+cam.h || 0)/2;
   const camHalf = [Math.max(1, (+cam.w || 0)/2 + m), Math.max(1, (+cam.h || 0)/2 + m)], camR = Math.max(0, (+cam.r || 0) + m);
   if ((+cam.x || 0) + (+cam.w || 0) > W + 0.5 || (+cam.y || 0) + (+cam.h || 0) > H + 0.5)
-    warn.push({ t:"The camera opening runs off the phone", s:`It reaches past the ${(+cam.x || 0) + (+cam.w || 0) > W + 0.5 ? "side" : "bottom"} of the phone (${W} × ${H} mm), so it is cut off there. Check its position and size on the Camera opening page.` });
+    warn.push({ t:"The camera opening runs off the phone", s:`It reaches past the ${(+cam.x || 0) + (+cam.w || 0) > W + 0.5 ? "side" : "bottom"} of the phone (${W} × ${H} mm), so it is cut off there. Check its position and size under Camera opening.` });
   let logo = null;
   if (!bumper){
     const s = 0.25, ext = W/2 + fit + 1, eyt = H/2 + fit + 1, gw = Math.ceil(2*ext/s), gh = Math.ceil(2*eyt/s), F = new Float32Array(gw*gh);
@@ -15887,7 +15892,7 @@ function cardQR(K, kind, size, who, warn, side){
   if (!text || !String(need || "").trim()){
     const what = { link:"the web address it opens (or put one in the details)", phone:"the phone number (or put one in the details)", sms:"the phone number (or put one in the details)",
       email:"the email address (or put one in the details)", wifi:"the network's name", text:"its text", vcard:"a name", mecard:"a name" }[kind] || "what it says";
-    warn.push({ t:`The ${side} QR code is empty`, s:`Fill in ${what} on the QR code page.` }); return null;
+    warn.push({ t:`The ${side} QR code is empty`, s:`Fill in ${what} under QR code.` }); return null;
   }
   const quiet = clamp(Math.round(cleanNum(Q.quiet, 2)), 1, 4), want = !Q.ec || Q.ec === "auto" ? null : cardPick(Q.ec, ["L","M","Q","H"]);
   let enc = null;
@@ -16270,7 +16275,7 @@ async function cardOne(K, who, G, ol, info, warn){
         const s = Math.min(10, Math.max(w, h)*0.4), cx = (side === "front" ? 1 : -1)*pocket.x, cy = pocket.y;
         const f = faces[side], hid = [f.logoBox && [f.logoBox.x, f.logoBox.y, f.logoBox.w, f.logoBox.h], f.qrBox && [f.qrBox.x, f.qrBox.y, f.qrBox.s, f.qrBox.s]]
           .some(b => b && cx + s/2 > b[0] && cx - s/2 < b[0] + b[2] && cy + s/2 > b[1] && cy - s/2 < b[1] + b[3]);
-        if (hid) warn.push({ t:`The NFC mark is under the ${f.qrBox && Math.abs(f.qrBox.x + f.qrBox.s/2 - cx) < f.qrBox.s/2 ? "QR code" : "logo"} on the ${side}`, s:"Put the mark on the other side, or the tag somewhere else, on the NFC tag page." });
+        if (hid) warn.push({ t:`The NFC mark is under the ${f.qrBox && Math.abs(f.qrBox.x + f.qrBox.s/2 - cx) < f.qrBox.s/2 ? "QR code" : "logo"} on the ${side}`, s:"Put the mark on the other side, or the tag somewhere else, under NFC tag." });
         faces[side].layers.push({ z:35, slot:cardSlot(N.slot), content:true, mark:[cx - s/2, cy - s/2, cx + s/2, cy + s/2],
           f:cardDraw(G, x => cardTapMark(x, cx, cy, s, Math.max(noz*1.5, 0.7))) });
       }
@@ -16293,8 +16298,8 @@ async function cardOne(K, who, G, ol, info, warn){
     if (finish[side] === "engraved"){ warn.push({ t:`${name} is engraved`, s:"Cut into one colour, a code is hard for phones to read. Inlay it flush or raise it in a dark filament on a light patch." }); continue; }
     const dark = monoHere && q.dark !== body ? mono : q.dark, light = q.patch && !(monoHere && q.dark !== body) ? (monoHere ? mono : q.patchSlot) : body;
     const dl = cardLum(state.slots[dark].hex), ll = cardLum(state.slots[light].hex);
-    if (dark === light) warn.push({ t:`${name} is the same colour as behind it`, s:monoHere ? "Raised in one colour, the code needs the card's colour to differ from the raised colour. Pick another colour for the name, or untick one colour." : "Pick a dark filament for the code and a light one behind it, on the QR code page." });
-    else if (dl > ll) warn.push({ t:`${name} is light on dark`, s:"Many phones only read a dark code on a light background. Swap the code's colour and the patch's on the QR code page." });
+    if (dark === light) warn.push({ t:`${name} is the same colour as behind it`, s:monoHere ? "Raised in one colour, the code needs the card's colour to differ from the raised colour. Pick another colour for the name, or untick one colour." : "Pick a dark filament for the code and a light one behind it, under QR code." });
+    else if (dl > ll) warn.push({ t:`${name} is light on dark`, s:"Many phones only read a dark code on a light background. Swap the code's colour and the patch's under QR code." });
     else if ((ll + 0.05)/(dl + 0.05) < 3) warn.push({ t:`${name} has little contrast`, s:"Phones may struggle to read it. Use a darker filament for the code or a lighter one behind it." });
   }
   // the thicknesses: the face on the bed, the face on top (sunk in or raised), the pocket and a roof over it
@@ -16341,7 +16346,7 @@ async function cardOne(K, who, G, ol, info, warn){
   if (topCut) faceSolids(top, cTop, T);
   if (raise) faceSolids(top, T, T + raise);
   for (const side of ["front","back"]) if (finish[side] === "flush" && cardAny(comp[side].free))
-    warn.push({ t:`Part of the ${side} is in the card's own colour`, s:"Flush in the card's colour it does not show. Pick another filament for it on the Colours page, or raise it." });
+    warn.push({ t:`Part of the ${side} is in the card's own colour`, s:"Flush in the card's colour it does not show. Pick another filament for it under Colours, or raise it." });
   Object.assign(info, { T, dBed, topCut, raise, finish, faceDown, top, bed, used, depth });
   const parts = [{ name:"Card", slot:body, solid:C.mergeSolids(bodySolids.filter(Boolean)) }];
   for (const [k, list] of pieces){ const s = C.mergeSolids(list.filter(Boolean)); if (s) parts.push({ name:state.slots[k].name, slot:k, solid:s }); }
@@ -16356,7 +16361,7 @@ async function buildCard(){
   const G = { W, H, PX, Wp, Hp, ctx: cv.getContext("2d", { willReadFrequently:true }), u: x => x*PX + Wp/2, v: y => y*PX + Hp/2 };
   const ol = cardOutline(K, W, H, R);
   const people = K.list ? cardPeople(K) : [];
-  if (K.list && !people.length) warn.push({ t:"The list of names is empty", s:"Type one name a line on the Copies page (Name | Title), or switch the list off." });
+  if (K.list && !people.length) warn.push({ t:"The list of names is empty", s:"Type one name a line under Copies (Name | Title), or switch the list off." });
   const who = people.length ? people : [null], copies = people.length ? 1 : clamp(Math.round(cleanNum(K.copies, 1)), 1, 12);
   const cards = [];
   for (let i=0;i<who.length;i++){
@@ -16442,7 +16447,7 @@ function cardFields(p){
     move(g, K.textMove, "the words");
   });
   group(p, "Colours", g => {
-    note(g, "The card itself is the <b>Object filament</b> on the Basics page. A colour that is the card's own does not show when it is flush.");
+    note(g, "The card itself is the <b>Object filament</b> under Basics. A colour that is the card's own does not show when it is flush.");
     slotField(g, "Name", () => String(K.nameSlot), v => { K.nameSlot = +v; baseChanged(); });
     slotField(g, "Title", () => String(K.titleSlot), v => { K.titleSlot = +v; baseChanged(); });
     slotField(g, "Company", () => String(K.companySlot), v => { K.companySlot = +v; baseChanged(); });
@@ -16637,7 +16642,7 @@ function encMountField(g, o){
       const c = newOpening(kind, now); c.u = +(o.x() + lx).toFixed(2); c.v = +(o.y() + ly).toFixed(2); c.from = "panel"; E.cut.push(c); n++; });
     renderTab(); baseChanged(); pushHistory(); notify(`${n} holes cut in front of its parts. Check them against your board.`); }]]);
   if (o.side === "out") buttonRow(g, [["Cut a window in front of it", ()=>{ const [w2, h2] = o.size(); const c = newOpening("rect", now); c.u = o.x(); c.v = o.y(); c.w = Math.max(5, Math.round(w2 - 6)); c.h = Math.max(5, Math.round(h2 - 6)); c.r = 1;
-    E.cut = Array.isArray(E.cut) ? E.cut : []; E.cut.push(c); encOpeningChanged(E.cut.length - 1); renderTab(); pushHistory(); notify("A window the size of the board, less 3 mm each side, is on the Openings page: set it to the screen's size."); }]]);
+    E.cut = Array.isArray(E.cut) ? E.cut : []; E.cut.push(c); encOpeningChanged(E.cut.length - 1); renderTab(); pushHistory(); notify("A window the size of the board, less 3 mm each side, is under Openings: set it to the screen's size."); }]]);
   return now;
 }
 /* Calibration (Session 64): your picks from the calibration card are kept with the printer settings (this browser remembers
@@ -16675,7 +16680,7 @@ function fitSettingsGroup(p){
     note(g, `Your printer's fits for <b>${fitMaterial()}</b> (the filament of what you are making). Print each test once per material you use; what you pick is kept here and every project uses it.`);
     const open = (type, set, msg) => { chooseObject(type); if (set) set(); baseChanged(); tab = "make"; renderTab(); pushHistory(); notify(msg); };
     buttonRow(g, [["Project boxes: the calibration card", ()=>open("enclosure", ()=>{ const E = state.base.enclosure; E.test = true; E.testKind = "holders"; if (!E.cal) E.cal = cleanFit(printerFit()); }, "The calibration card: print it, then pick on each row what fitted best.")],
-      ["Moving parts: the fit test", ()=>open("mech", ()=>{ state.base.mech.kind = "coupon"; }, "The fit test for moving parts: print it, find the gap that turns freely, set it on the Fit page and keep it.")]]);
+      ["Moving parts: the fit test", ()=>open("mech", ()=>{ state.base.mech.kind = "coupon"; }, "The fit test for moving parts: print it, find the gap that turns freely, set it under Fit and keep it.")]]);
     note(g, "Also: the phone case's fit test rim (Phone case), and the lithophane's test strip (Lithophane), each on its own object's page.");
     note(g, "Set by the calibration card (Make → a project box → Print a fit test first → The holders, on a card), or typed here. Every box uses them; the lid gap and openings are where a new box starts.");
     const L = { gap:"Room round a board in a cradle", rib:"Crush ribs press in", clip:"Snap clip's hook reaches over", pin:"Snap pins thinner than the hole", insert:"Added to heat-insert holes",
@@ -16897,7 +16902,7 @@ function encPlanPage(p, big){
     return;
   }
   const b = encSelInfo(I), src = encSelSrc(E);
-  if (!b || !src){ note(p, (I.boards || []).length ? "Click a part or an opening to pick it (or Tab to it): drag it, or use the arrow keys (Shift: 5 mm steps). R turns a part, D copies it, Delete takes it out. A dragged part snaps to the others' edges (hold Alt to drag freely)." : "No parts yet: add a board on the Board mounts page, or browse the parts."); }
+  if (!b || !src){ note(p, (I.boards || []).length ? "Click a part or an opening to pick it (or Tab to it): drag it, or use the arrow keys (Shift: 5 mm steps). R turns a part, D copies it, Delete takes it out. A dragged part snaps to the others' edges (hold Alt to drag freely)." : "No parts yet: add a board under Board mounts, or browse the parts."); }
   else {
     const xy = encPartXY(E, encSel), box = document.createElement("div"); box.className = "card plsel"; p.appendChild(box);
     box.insertAdjacentHTML("beforeend", `<p class="hint" style="margin:0 0 4px"><b>${esc(b.label)}</b>: ${b.w.toFixed(1)} × ${b.d.toFixed(1)} mm, about ${(b.tall || 0).toFixed(0)} mm tall, on ${b.lvl ? "level " + b.lvl : "the floor"}${b.main ? " (the main board)" : ""}</p>`);
@@ -17106,7 +17111,7 @@ function enclosureFields(p){
   if (I && I.warn.length){
     const ws = I.warn.filter(w => !w.split);
     if (ws.length){
-      note(p, `<b>⚠ ${ws.length} thing${ws.length === 1 ? "" : "s"} to look at:</b> ${ws.slice(0, 4).map(w => esc(w.t)).join("; ")}${ws.length > 4 ? `; and ${ws.length - 4} more (each is on its page below)` : ""}.`);
+      note(p, `<b>⚠ ${ws.length} thing${ws.length === 1 ? "" : "s"} to look at:</b> ${ws.slice(0, 4).map(w => esc(w.t)).join("; ")}${ws.length > 4 ? `; and ${ws.length - 4} more (each is in its section below)` : ""}.`);
       const fixable = (I.boards || []).some(b => b.fits === false || b.issues.some(t => /too close to the lid|reach the lid|reach the top/.test(t))) || (I.left || []).length > 0;
       if (fixable) buttonRow(p, [["Make it all fit", ()=>{ const r = encFixAll(E); notify(r.n ? `Done: the box is ${r.after.join(" × ")} mm${r.after.some((v, k) => v !== r.before[k]) ? ` (it was ${r.before.join(" × ")})` : ""}${r.left ? `; ${r.left} warning${r.left === 1 ? " is" : "s are"} left to look at` : ""}. Undo puts it back.` : "Nothing a bigger box or a move can fix: see the warnings."); renderTab(); baseChanged(); pushHistory(); }]]);
     }
@@ -17287,7 +17292,7 @@ function enclosureFields(p){
     const copy = copyText;
     buttonRow(g, [["Copy the list", ()=>copy(I.need.map(([n, w]) => `${n} x ${w}`).join("\n"), "The list is copied.")],
       ["Copy for a spreadsheet (CSV)", ()=>copy(["Quantity,Item", ...I.need.map(([n, w]) => `${n},"${String(w).replace(/"/g, '""')}"`)].join("\n"), "The list is copied as CSV: paste it into a spreadsheet.")]]);
-    note(g, "The parts for the openings (sockets, switches, screens, glands) are listed too, as typical parts: check yours against the sizes on the Openings page.");
+    note(g, "The parts for the openings (sockets, switches, screens, glands) are listed too, as typical parts: check yours against the sizes under Openings.");
   });
   // how to put it together (Session 62), step by step from the box as it is; also in the download
   if (I && !E.test){ const steps = encAssembly(); if (steps.length) group(p, "How to put it together", g => {
@@ -17479,7 +17484,7 @@ function enclosureFields(p){
       ? `⚠ Give it about ${cm2(HT.needVent)} of vents, half low on one wall and half high on the opposite one, so warm air rises out (it has ${cm2(HT.vent)}).`
       : `⚠ That is a lot for a closed box: a fan moving about ${HT.needFlow} m³/h (a ${HT.fanSize} mm fan or bigger) blowing out high up, with a vent low on the other side.`);
     if (HT.status !== "ok") buttonRow(g, [[HT.status === "fan" ? `Add a ${HT.fanSize} mm fan and a vent` : "Add the vents", ()=>{ const n = encAddCooling(E, HT.status === "fan"); buildEnclosure(); const h2 = encHeat(E, enclosureInfo);
-      notify(`${n} opening${n === 1 ? "" : "s"} added (see the Openings page)${h2 && h2.status !== "ok" ? `: ${cm2(h2.vent)} of the ${cm2(h2.needVent)} needed, as much as the walls take. A fan does the rest: Add a fan instead.` : ": that should keep it cool."}`); renderTab(); baseChanged(); pushHistory(); }],
+      notify(`${n} opening${n === 1 ? "" : "s"} added (see Openings)${h2 && h2.status !== "ok" ? `: ${cm2(h2.vent)} of the ${cm2(h2.needVent)} needed, as much as the walls take. A fan does the rest: Add a fan instead.` : ": that should keep it cool."}`); renderTab(); baseChanged(); pushHistory(); }],
       ...(HT.status === "vents" ? [["Add a fan instead", ()=>{ const n = encAddCooling(E, true); notify(`${n} openings added.`); renderTab(); baseChanged(); pushHistory(); }]] : [])]);
     g.insertAdjacentHTML("beforeend", `<p class="hint" style="margin:8px 0 2px">How warm each part runs (typical; change it for yours):</p>`);
     HT.parts.forEach(({ b, w }) => numField(g, { label:`${b.label.replace(/\s*\(.*$/, "")} (W)`, min:0, max:60, step:0.1, noReset:true, get:()=>encPartWatts(E, b),
@@ -17509,7 +17514,7 @@ function enclosureFields(p){
       BL.loads.forEach(({ b, mw }) => numField(g, { label:`${b.label.replace(/\s*\(.*$/, "")} (mW)`, min:0, max:5000, step:0.1, noReset:true, get:()=>+mw.toFixed(2),
         set:v=>{ if (b.main) E.boardSleepMw = v; else if (b.src) b.src.sleepMw = v; }, onChange:redo }));
     }
-    note(g, "Awake power is the Heat page's watts. Rules of thumb: cold weather and old cells give less, so test yours with a USB power meter.");
+    note(g, "Awake power is the watts under Heat and air. Rules of thumb: cold weather and old cells give less, so test yours with a USB power meter.");
   });
   // outdoors (Session 64): the things a box out in the weather needs, in one place
   if (I && !E.test) group(p, "Outdoors", g => {
@@ -17518,7 +17523,7 @@ function enclosureFields(p){
     const walls = (E.cut || []).filter(c => ENC_WALLS.has(c.face) && !c.notch), hooded = walls.filter(c => c.hood === true).length;
     buttonRow(g, [
       ...(E.teardrop !== "flat" ? [["Round holes that seal (pointed, cut flat)", ()=>{ E.teardrop = "flat"; baseChanged(); renderTab(); pushHistory(); notify("Round holes in the walls now have 45° sides and a flat top 1 mm over the circle: no support, and a gland's flange covers them."); }]] : []),
-      ...(walls.length && hooded < walls.length ? [[`Rain hoods over ${walls.length === 1 ? "the wall opening" : `all ${walls.length} wall openings`}`, ()=>{ walls.forEach(c => { c.hood = true; }); baseChanged(); renderTab(); pushHistory(); notify("Each wall opening has a little roof over it now (the Openings page turns each off)."); }]] : []),
+      ...(walls.length && hooded < walls.length ? [[`Rain hoods over ${walls.length === 1 ? "the wall opening" : `all ${walls.length} wall openings`}`, ()=>{ walls.forEach(c => { c.hood = true; }); baseChanged(); renderTab(); pushHistory(); notify("Each wall opening has a little roof over it now (turn each one off under Openings)."); }]] : []),
       ...(!(E.cut || []).some(c => c.kind === "breather") ? [["Add a breather vent", ()=>{ E.cut = Array.isArray(E.cut) ? E.cut : []; const lo = (I.size[0] >= I.size[1]) ? "front" : "left", c = newOpening("breather", lo);
         c.v = Math.round((I.size[2] - I.inner[2]) + 9); E.cut.push(c); c.u = freeSpot(E, c); encOpeningChanged(E.cut.length - 1); baseChanged(); renderTab(); pushHistory();
         notify("A breather vent low on the front: an M12 membrane plug lets damp air out and keeps water out, so the box does not fog up inside."); }]] : [])]);
@@ -17812,7 +17817,7 @@ function enclosureFields(p){
       sub:()=>"Printed holes come out a little small. 0.2 mm suits most printers." });
     slotField(g, "Box colour", ()=>String(E.boxSlot), v=>{ E.boxSlot = +v; baseChanged(); });
     slotField(g, "Lid colour", ()=>String(E.lidSlot), v=>{ E.lidSlot = +v; baseChanged(); });
-    note(g, "Artwork from the Art tab can go on the lid (Logo on the lid page); it is not stamped onto the walls.");
+    note(g, "Artwork from the Art tab can go on the lid (under Logo on the lid); it is not stamped onto the walls.");
   });
 }
 function tracerFinishedNote(c){
@@ -18294,7 +18299,7 @@ function canvasFields(p){
 }
 function bobbleFields(p){
   const b = state.base.bobble;
-  note(p, "Add a face photo on the <b>Art</b> tab and it wraps onto the head. <b>Layout</b> under the preview lays the pieces flat for printing.");
+  note(p, "Add a face photo on the <b>Art</b> tab and it wraps onto the head. <b>Show → Laid out to print</b>, above the model, lays the pieces flat.");
   numField(p,{ label:"Head diameter (mm)", min:20,max:90,step:1, get:()=>b.headDia, set:v=>b.headDia=v, onChange:baseChanged });
   segField(p,[["round","Round"],["egg","Egg"],["squat","Squat"]],()=>b.headShape, v=>{ b.headShape = v; baseChanged(); });
   numField(p,{ label:"Body height (mm)", min:25,max:140,step:1, get:()=>b.bodyH, set:v=>b.bodyH=v, onChange:baseChanged });
@@ -18601,7 +18606,7 @@ function lightboxFields(p){
     slotField(g2, "Diffuser and back layer", ()=>String(L.diffSlot), v=>{ L.diffSlot = +v; baseChanged(); });
     slotField(g2, "Frame, stand and front layers", ()=>String(L.frameSlot), v=>{ L.frameSlot = +v; baseChanged(); });
   }, true);
-  note(p, "Use <b>Layout</b> under the preview to lay every piece flat before exporting. Light it with a warm LED strip or a battery puck, never a candle.");
+  note(p, "<b>Show → Laid out to print</b>, above the model, lays every piece flat. Light it with a warm LED strip or a battery puck, never a candle.");
 }
 function jigsawFields(p){
   const J = state.base.jigsaw, d = state.items[state.active] || state.items[0];
@@ -20053,7 +20058,7 @@ function tabPaint(p){
   const c2 = card(p); c2.insertAdjacentHTML("beforeend", `<b>${esc(m[1])}</b>`);
   if (paintUI.method === "photo") photoCard(c2);
   else if (paintUI.method === "model" && !colouredPart()) note(c2, "This model has no colours of its own. Open a GLB or glTF with colours, or an OBJ chosen together with its MTL file and pictures, and its colours are painted on by themselves.");
-  else if (last){ paintOpFields(c2, last); note(c2, "Changes show straight away. Remove it on the Paint list page."); }
+  else if (last){ paintOpFields(c2, last); note(c2, "Changes show straight away. Remove it under Paint list."); }
   else buttonRow(c2, [[`Paint it: ${m[1].toLowerCase()}`, ()=>{ const o = newPaintOp(paintUI.method); if (o){ ops.push(o); renderTab(); paintChanged(); } }]]);
 
   p.insertAdjacentHTML("beforeend", `<h2>Brush and fill</h2>`);
@@ -21045,7 +21050,7 @@ function sanitizeProject(data){
   }
   if (st.base && "store" in st.base){
     const Sp = st.base.store && typeof st.base.store === "object" && !Array.isArray(st.base.store) ? st.base.store : {};
-    st.base.store = { set:C.store.clean(Sp.set) };
+    st.base.store = { set:C.store.clean(Sp.set), secondSlot:Math.min(15, Math.max(0, Math.round(cleanNum(Sp.secondSlot, 1)))) };
   }
   // arrow nocks (Session 90): the library cleans the settings
   if (st.base && "nock" in st.base){

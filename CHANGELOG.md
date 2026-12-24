@@ -16,7 +16,8 @@ A cleaner Maker Forge, sorted by what things are for. And things for the house: 
 - **Sums in number boxes:** `120/2+5`, `2in`, `12cm`.
 - **Home and garden:** wall hooks and shelf brackets with their thickness worked out from the load, flowerpots with drainage and a saucer, plant
   labels, cable holders and wall plates.
-- **Bins and drawer trays:** storage bins and baseplates that fit Gridfinity, and trays cut up to fill your drawer.
+- **Bins and drawer trays:** storage bins and baseplates that fit Gridfinity, with the names of what is in them in a second colour, and trays cut
+  up to fill your drawer.
 
 **Better**
 - The view's tools have names: View, Turn over, Measure, Cut open, Show, Picture. The size and what needs checking are always in sight.

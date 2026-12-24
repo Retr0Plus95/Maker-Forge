@@ -24,9 +24,10 @@ async function coreTests(C){
   {
     const cases = [], bad = [], needs = [];
     for (const kind of S.kind.opts) for (const e of kind === "bin" ? [{ nx:2, ny:1 }, { nx:1, ny:2, cy:2, magnets:true }] : [{}]){ const B = { kind, ...e }; cases.push(B);
-      for (const [k, sp] of Object.entries(S)){ if (k === "kind" || !K.shown(k, K.clean(B))) continue; if (Array.isArray(sp)) cases.push({ ...B, [k]:sp[1] }, { ...B, [k]:sp[2] }); else cases.push({ ...B, [k]:!K.clean(B)[k] }); } }
+      for (const [k, sp] of Object.entries(S)){ if (k === "kind" || !K.shown(k, K.clean(B))) continue; if (Array.isArray(sp)) cases.push({ ...B, [k]:sp[1] }, { ...B, [k]:sp[2] }); else if (sp.text) cases.push({ ...B, [k]:"" }, { ...B, [k]:"M3 × 12, Åäö/%:.-+,".repeat(12) }); else cases.push({ ...B, [k]:!K.clean(B)[k] }); } }
     cases.push({ units:2, cx:10, cy:10, wall:3 }, { nx:6, ny:6, units:16, magnets:true, cx:1 }, { kind:"base", gx:16, gy:16, magnets:true }, { kind:"drawer", dw:60, dd:60, cx:10, cy:10, wall:3 }, { kind:"drawer", dw:900, dd:900, cx:1, cy:1, dh:150 });
     let n = 0; const seen = new Set();
+    for (const c of cases) for (const w of K.make(c).plan.written || []) if (w && (C.checkMesh(w.solid).open || !(C.signedVolume(w.solid) > 0))) bad.push(`${JSON.stringify(c)} letters`);
     for (const c of cases) for (const p of K.make(c).printed){ n++; const s = p.solid;
       if (C.checkMesh(s).open || !(C.signedVolume(s) > 0) || [...s.pos].some(x => !Number.isFinite(x)) || Math.abs(C.solidBounds(s).mn[1]) > 1e-3) bad.push(`${JSON.stringify(c)} ${p.name}`);
       const key = `${s.idx.length}|${C.signedVolume(s).toFixed(1)}`; if (seen.has(key) || s.idx.length > 200000) continue; seen.add(key);
@@ -53,14 +54,31 @@ async function coreTests(C){
     const m = K.make({ nx:3, ny:2, units:6, cx:3, cy:2 }), s = m.printed[0].solid, P = m.plan, deep = (x, z) => hits(s, [x, 100, z], [0, -1, 0])[0];
     const cell = [P.cw + 1.2, P.cd + 1.2], c = (i, j) => [(i - 1)*cell[0], (j - 0.5)*cell[1]];
     check([0, 1, 2].every(i => [0, 1].every(j => near(100 - deep(...c(i, j)), 6.2, 0.02))), "six compartments, each open down to the floor, 6.2 mm up", `${P.cw.toFixed(1)} × ${P.cd.toFixed(1)} mm`);
-    check([-0.5, 0.5].every(i => 100 - deep(i*cell[0], c(0, 0)[1]) > 41) && 100 - deep(c(1, 0)[0], 0) > 41, "with a wall between them");
+    check([-0.5, 0.5].every(i => 100 - deep(i*cell[0], c(0, 0)[1]) > 40.5) && 100 - deep(c(1, 0)[0], 0) > 40.5, "with a wall between them");
     const plain = K.make({ nx:3, ny:2, units:6, cx:3, cy:2, ledge:false, scoop:false }).printed[0].solid, zb = -P.D/2 + 1.2 + 6, zf = P.D/2 - 1.2 - 4;
-    check(100 - deep(0, zb) > 41 && near(100 - hits(plain, [0, 100, zb], [0, -1, 0])[0], 6.2, 0.02), "the label's ledge is at the back, and goes when it is turned off");
+    check(near(100 - deep(0, zb), 40.9, 0.02) && near(100 - hits(plain, [0, 100, zb], [0, -1, 0])[0], 6.2, 0.02), "the label's ledge is at the back, and goes when it is turned off");
     check(100 - deep(0, zf) > 7 && near(100 - hits(plain, [0, 100, zf], [0, -1, 0])[0], 6.2, 0.02), "the scoop is at the front, and goes too");
     const mg = K.make({ nx:1, ny:1, magnets:true }).printed[0].solid, up = (x, z) => hits(mg, [x, -1, z], [0, 1, 0])[0] - 1;
     check([[13, 13], [-13, 13], [13, -13], [-13, -13]].every(([x, z]) => near(up(x, z), 2.4, 0.02)) && near(up(0, 0), 0, 0.02), "four holes in the foot for magnets, 26 mm apart and 2.4 mm deep");
     const mb = K.make({ kind:"base", gx:1, gy:1, magnets:true }).printed[0].solid, dn = (x, z) => 100 - hits(mb, [x, 100, z], [0, -1, 0])[0];
     check(near(dn(13, 13), 0.8, 0.02) && near(dn(0, 0), 3.2, 0.02), "and four in the plate under them");
+  }
+  console.log("\nnames on the ledge");
+  {
+    const m = K.make({ nx:3, cx:3, names:"m3, m4 ,m5" }), w = m.plan.written[0], b = C.solidBounds(w.solid), s = m.printed[0].solid, P = m.plan, top = 35 - 1.1, h = C.solidBounds(s);
+    check(m.plan.written.length === 1 && w.words === "M3, M4, M5" && near(b.mx[1], top + 0.6, 0.01) && near(b.mn[1], top - 0.02, 0.01), "three names, 0.6 mm out of the ledge", `${w.words}, from ${b.mn[1].toFixed(2)} to ${b.mx[1].toFixed(2)} mm`);
+    // every point of the letters stands on the ledge, clear of the lip's 2.6 mm at the back and of its front edge
+    const zs = [...w.solid.pos].filter((v, i) => i % 3 === 2), xs = [...w.solid.pos].filter((v, i) => i % 3 === 0), back = h.mn[2] + 2.6, on = [];
+    for (let i = 0; i < w.solid.pos.length; i += 9*Math.max(1, Math.floor(w.solid.pos.length/900))) on.push(near(100 - hits(s, [w.solid.pos[i], 100, w.solid.pos[i + 2]], [0, -1, 0])[0], top, 0.02));
+    check(Math.min(...zs) >= back + 0.5 && Math.max(...zs) <= back + P.ledge - 0.5 && on.every(Boolean), "all of it on the ledge, half a millimetre or more from its edges", `${(Math.min(...zs) - back).toFixed(1)} and ${(back + P.ledge - Math.max(...zs)).toFixed(1)} mm`);
+    const mid = [-1, 0, 1].map(i => i*(P.cw + 1.2)), groups = mid.map(c => xs.filter(x => Math.abs(x - c) < P.cw/2 - 0.9)); check(groups.reduce((a, g) => a + g.length, 0) === xs.length && groups.every((g, i) => g.length && near((Math.min(...g) + Math.max(...g))/2, mid[i], 0.6)), "each in the middle of its own compartment, inside its walls");
+    const full = K.make({ nx:2, ny:1, units:3, names:"SCREWS, NUTS" }), all = C.mergeSolids([full.printed[0].solid, full.plan.written[0].solid]), cut = C.cutBase(M, C.joinSolid(M, all)), hit = C.cutSolid(cut, [{ solid:C.transformSolid(full.printed[0].solid, 1, 0, 21.001, 0), keep:false }]).removed[0]; C.cutFree(cut);
+    check(hit < 1e-3, "a bin still stacks on top without touching the names", `${hit.toFixed(4)} mm³`);
+    const words = x => K.make(x).plan.written.map(q => q && q.words).join(" | "), wide = x => C.solidBounds(K.make(x).plan.written[0].solid).size[0];
+    check(words({ count:3, names:"A, B, C" }) === "A | B | C" && words({ count:2, cx:2, names:"A, B, C" }) === "A, B | C" && words({ count:2, names:"A" }) === "A | ", "one name each when there are no more names than bins, else one for each compartment");
+    const c1 = C.solidBounds(K.make({ cx:2, names:"RESISTORS 10K" }).plan.written[0].solid); check(near((c1.mn[0] + c1.mx[0])/2, 0, 0.6) && wide({ cx:2, names:"RESISTORS 10K" }) > 60, "a single name goes across the whole bin, over the wall between", `${c1.size[0].toFixed(0)} mm wide`);
+    check(/too long/.test(K.make({ nx:1, cx:2, names:"PHILLIPS SCREWS, B" }).info.warn.join()) && /1 name left over/.test(K.make({ names:"A, B, C" }).info.warn.join()), "a name too long to read, and one too many, are pointed out");
+    check(!K.make({ names:"" }).plan.written.length && !K.make({ ledge:false }).plan.written.length && !K.make({ names:" , ," }).plan.written.length, "no names, no letters");
   }
   console.log("\npieces for your bed, and a drawer filled");
   {
@@ -84,14 +102,21 @@ async function coreTests(C){
     for (let i = 0; i < 1500 && !(W.MakerForge && !W.MakerForge.busy && W.MakerForge.parts.length); i++) await sleep(20);
     const MF = W.MakerForge, D = W.document, C = MF.core, settle = async () => { await sleep(80); for (let i = 0; i < 1500; i++){ if (!MF.busy){ await sleep(80); if (!MF.busy) return; } await sleep(20); } };
     const start = async k => { [...D.querySelectorAll("#presetGallery button.preset")].find(b => b.dataset.k === k).click(); await settle(); };
-    for (const [k, kind, parts] of [["Storage bin", "bin", 1], ["Bin baseplate", "base", 1], ["Drawer tray", "drawer", 2]]){
+    for (const [k, kind, parts] of [["Storage bin", "bin", 2], ["Bin baseplate", "base", 1], ["Drawer tray", "drawer", 2]]){
       await start(k); for (let i = 0; i < 300 && !MF.print; i++) await sleep(20); await sleep(50);
       const bad = MF.checks.list.filter(r => r.k === "bad" || (r.k !== "ok" && /Bigger|float|support/i.test(r.t)));
       check(MF.state.base.type === "store" && MF.state.base.store.set.kind === kind && MF.parts.length === parts && MF.parts.every(p => !C.checkMesh(p.solid).open && C.solidBounds(p.solid).mn[1] > -0.01) && !bad.length, `the ${k} quick start: ${parts} part${parts > 1 ? "s" : ""}, closed, on the bed, no supports asked for`, bad.map(r => r.t).join(", ") || MF.parts.map(p => p.name).join(", "));
     }
     check(!D.querySelector("#presetGallery .objcard[data-k=store]"), "the object itself isn't shown twice: the bin's quick start stands for it");
     await start("Storage bin"); MF.state.base.store.set.count = 9; await MF.rebuild(false); await settle();
-    check(MF.parts.length === 9 && MF.parts.every(p => Number.isInteger(p.plate)), "nine bins, laid out on plates", `${new Set(MF.parts.map(p => p.plate)).size} plate(s)`);
+    const nine = MF.parts.filter(p => p.key !== "letters"), letters = MF.parts.filter(p => p.key === "letters");
+    check(letters.length === 2 && letters.every((p, i) => p.slot === 1 && p.plate === nine[i].plate && Math.abs(C.solidBounds(p.solid).mn[1] - 33.88) < 0.02 && C.solidBounds(p.solid).mn[0] > C.solidBounds(nine[i].solid).mn[0] && C.solidBounds(p.solid).mx[0] < C.solidBounds(nine[i].solid).mx[0]), "the names in the second filament, each on its own bin", letters.map(p => p.name).join(", "));
+    check(nine.length === 9 && nine.every(p => Number.isInteger(p.plate)), "nine bins, laid out on plates", `${new Set(MF.parts.map(p => p.plate)).size} plate(s)`);
+    const inp = D.querySelector("#projInput"), open = async t => { const f = new W.File([t], "p.json", { type:"application/json" }), r0 = MF.rev;
+      Object.defineProperty(inp, "files", { value:[f], configurable:true }); inp.dispatchEvent(new W.Event("change")); for (let i = 0; i < 100 && MF.rev === r0; i++) await sleep(30); await settle(); };
+    const was = JSON.stringify(MF.state.base.store); await open(MF.projectPayload(true)); check(JSON.stringify(MF.state.base.store) === was && MF.parts.length === 11, "a saved project brings them all back");
+    const st = JSON.parse(MF.projectPayload()).state; st.base.store = { set:{ kind:"bin", nx:1e9, count:4, names:"<b>x</b>, " + "Ö".repeat(400) }, secondSlot:9e9 }; await open(JSON.stringify({ app:"Maker Forge", v:6, state:st }));
+    { const S = MF.state.base.store; check(S.set.nx === 6 && S.set.names.length === 240 && !/[<>]/.test(S.set.names) && S.secondSlot === 15 && MF.parts.filter(p => p.key === "bin").length === 4, "a hostile project: markup and huge numbers are cleaned, and it builds", `${S.set.names.length} letters`); }
     check(env.errors.length === 0, "no page errors", env.errors.join(" | "));
   }
   console.log(fails ? `\n${fails} FAILED` : "\nall passed");

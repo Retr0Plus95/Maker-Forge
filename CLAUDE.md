@@ -57,6 +57,9 @@ Plus, depending on what changed:
   and `put` in `src/app.html`; `putTogether`, `layDown`, a printed part's `place` in `src/core.js`), what is cut small and when (`preparePaint`, `paintAhead`, `applyPaint`'s skipped
   parts, the helper's `paintMesh` job), `EdgeMap` or `areaTris` → `npm run test:paint` (it runs `tools-together-test.js` too; `CORE=1` for the shapes only) and
   `ONLY=together node tools-parts-paint-check.js index.html` (Chromium), plus `npm run test:flower`, `test:bird`, `test:fume` and `npm run fingerprint`
+- many strokes: what is kept of the half-cut mesh and the paint (`sharpenPart`, `pc.live`, its `stops`, `cutNames`, `painted`, `meshEditor`'s `keep` and `from`), how many steps a
+  project keeps (`PAINT_KEEP`), a stroke in pieces (`go`, `paintSteps`), hits on the mesh before the cuts (`underRaycast`) → `npm run test:paint` (it runs `tools-strokes-test.js` too: the
+  mesh must be the same to the last bit as when every stroke is cut again) and `npm run test:sharp`; the steadying brush (`steadyTo`, `strokeMove`) → `ONLY=steady node tools-parts-paint-check.js index.html`
 - phone case work, or `PHONES` / `heightSheet` → `npm run test:phonecase`
 - pictures on objects (placement, the Art tab, `makeWrapProjector`, `buildCellMap`, `dropCellBackground`, `maskToPolys`' `keep`), taking a
   picture's background away (`cutoutByColour`, `pictureBackground`, `plateColour`, the cut-out buttons), or the keys that move artwork →
@@ -101,19 +104,19 @@ Plus, depending on what changed:
 - the mechanical parts library (`PARTS`, `part`, `partClean`, `snap`, `partTravel` in `src/core.js`; `buildMechParts`, `partsFields` in `src/app.html`) → `npm run test:parts` (`CORE=1` for the library only:
   every part at each setting's ends, connectors, clearance, travel calculators, cleaning) and `node tools-audit.js index.html parts`
 - the flower lamp (`flowerMake`, `flowerPlan`, `petalSolid`, `flowerHead`, `flowerBase`, `flowerInfo`, `flowerSketch`, `overCentre`, `petalAngle`, its power and servos: `FLOWER_POWER`, `FLOWER_WALL`, `flowerServo`, `flowerPower*` in `src/core.js`;
-  `buildFlower`, `flowerFields`, `flowerSceneMeshes` in `src/app.html`) → `npm run test:flower` (`CORE=1` for the library only: every setting at its ends, the
+  `buildFlower`, `flowerFields` in `src/app.html`) → `npm run test:flower` (`CORE=1` for the library only: every setting at its ends, the
   checks over the travel, support-free parts, the sketch) and `ONLY=flower npm run check:browser` (the export's sketch and steps, and the lamp's pictures)
 - mechanisms or fix-it parts (`buildMech`, `buildFixit`, the `fit*` helpers, `state.base.fit`), `gearOutline` / `threadSolid` in
   `src/core.js`, the keychain's second line or credit, or the print check's `surfaceBelow` → `npm run test:fit` (`CORE=1` for the
   gears and threads only) and `npm run test:print`
 - the bird house (`BIRDS`, `BIRD_SETTINGS`, `birdClean`, `birdPlan`, `birdBody`, `birdFront`, `birdLoft`, `birdRoof`, `birdMake`, `birdInfo`, `birdSketch` in `src/core.js`;
-  `buildBirdhouse`, `birdFields`, `birdSceneMeshes` in `src/app.html`) → `npm run test:bird` (`CORE=1` for the library only: every setting at its ends for each bird,
+  `buildBirdhouse`, `birdFields` in `src/app.html`) → `npm run test:bird` (`CORE=1` for the library only: every setting at its ends for each bird,
   support-free parts, the hole, keyholes, side ports, lens window and roof screws checked with rays, nothing behind the back, the sketch) and `ONLY=birdhouse npm run check:browser`
 - arrow nocks, the owner's own design (`NOCK_SETTINGS`, `NOCK_PRESETS`, `nockShown`, `nockClean`, `nockPlan`, `nockR`, `nockF`, `nockH`, `nockWrap`, `nockSolid`, `nockMake`, `nockInfo` in `src/core.js`;
   `buildNock`, `cutNockLabels`, `nockFields` in `src/app.html`) → `npm run test:nock` (`CORE=1` for the library only: every setting at its ends for each mount and
   orientation, support upright and tilted, the seat, throat, flats, socket, pin, ribs, grooves and ridge checked with rays, engraving with Manifold, the fit test, a 0.67 project)
 - the fume extractor (`FUME_SETTINGS`, `FUME_FANS`, `FUME_DISPLAYS`, `FUME_SWITCHES`, `fumeClean`, `fumePlan`, `fumeGrille`, `fumeBody`, `fumeFront`, `fumeRear`, `fumeTray`, `fumeMake`, `fumeInfo` in `src/core.js`;
-  `buildFume`, `fumeFields`, `fumeSceneMeshes` in `src/app.html`) → `npm run test:fume` (`CORE=1` for the library only: every setting at its ends, support-free parts,
+  `buildFume`, `fumeFields` in `src/app.html`) → `npm run test:fume` (`CORE=1` for the library only: every setting at its ends, support-free parts,
   the corner screws, the fans' bolts, the air's way, the display and the knob checked with rays) and `ONLY=fume npm run check:browser`
 - the owner's boxes as quick starts (the From the workshop entries in `PRESETS`, `PRESET_WORDS`), or a box's parts put on plates when they
   don't fit the bed side by side → `npm run test:workshop` and `npm run test:enclosure`

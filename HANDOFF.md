@@ -4299,6 +4299,8 @@ known reason (House number is 180 mm as a fresh 0.73 makes it; the old record ha
 Chromium: every quick start and object from disk and with `CSP=site`, the phone layout, paint-move, parts-paint, the style copy, saving (all visits), and the complete check in
 one run. Click to colour in Chromium was skipped: its two model files are not in the repository. Two checks were corrected, not the app: the saving check opens Settings through
 the ⋯ menu, and the painted 3MF check allows for slivers thinner than the file's 0.0001 mm (four of 169 080 triangles), which are nothing once written.
+0.73.2 (Session 100's second part) was merged in after that, and run again on the two together: smoke (all), paint, sharp, photo, project, look, art, flower, bird, fume, store,
+home, the fingerprints (unchanged), and in Chromium painting, paint-move, saving, the phone, and the check from disk and with the website's rules.
 
 **Still to check:** Firefox and Safari; a phone in the hand; and prints: no hook, bracket, pot, bin or tray has been printed yet. Print the hook and hang more than its load on it
 over something soft, and one bin in a baseplate beside a real Gridfinity one.
@@ -4328,7 +4330,8 @@ says "Getting the model ready to paint…" while the pointer waits for one. `app
 pixels' worth of depth. And the view buttons did not count as choosing a view, so the next `refreshScene` turned the model back: `userMoved` now also holds the button pressed.
 
 **Tested.** `tools-together-test.js` (new, in `test:paint`) and the last part of `tools-parts-paint-check.js` (Chromium with a real mouse: `ONLY=together`).
-SUITES
+All pass on 0.73.1: smoke, paint, sharp, photo, project, speed, art, print, workshop, look, click to colour (Node), join, aimodel, cut, rough, frame, flower, bird, fume, memo, the fingerprints (unchanged), the
+three audits, the save check, the browser check from disk, the paint-move, parts and style checks.
 
 **"Make room", left open by 0.72, was the test and not the app.** Chrome keeps counting the last few MB it wrote, deleted or not, until its log file is full. `tools-save-check.js`
 gave the browser 7 MB in all, so one deleted photo was sometimes too many, for good. Tried without use: waiting, removing the whole database, asking for the free space first. The visit now
@@ -4336,6 +4339,25 @@ has 14 MB and forgets well over that remainder: 12 of 12 (before: about one in f
 
 **Left as it is.** At a seam the brush paints the part under the pointer, not its neighbour. A stroke over steps and gaps is kept as several steps (one Undo takes all of it). Height, stripes,
 picture and photo steps work on the parts as they print, not as they stand.
+
+
+## Session 100, second part: long paintings (v0.73.2)
+
+**Lost strokes.** `cleanPaint` kept the first 400 steps and 100,000 points of a project, and the autosave comes back through it: painting more by hand and reloading lost the rest without a word
+(found while reading for the steadying brush). Now 10,000 steps and a million points (`PAINT_KEEP`), and the log says so when a file has more. What was written was always whole, so old project files come back
+in full; an autosave that was reloaded with an older version was saved again without the rest.
+
+**A stroke costs a stroke.** After each one `sharpenPart` cut all strokes into the model again and `runPaintOps` painted all of them. Now the half-cut mesh stays (`pc.live`: the editor, the names of what it
+cut) and the next stroke is cut into it; its paint starts from the paint before (`painted`), each new triangle taking the colour of the one it was cut from. Every eight steps or so the editor's state is put aside
+(`ed.keep()`, three at most), so Undo starts from there. The order of the cuts is the same either way, so the mesh is too: `tools-strokes-test.js` compares all bytes. Not kept for pictures and for parts the helper still
+looks for, and let go when the object changes. It costs memory (about 60 MB for a sphere of 150,000 triangles with 400 strokes, by the page's own count), so all of it is counted (`cutRoom`) against a limit by
+`navigator.deviceMemory` (`CUT_ROOM`; Firefox and Safari don't tell, and count as 4 GB): the parts painted on longest ago go first, then are cut from the start once when painted on again. In Chromium here: 300 strokes 1,100 → 330 ms after each, 1,000 strokes 4,100 → 670.
+`underRaycast`: right after a stroke the new mesh has no search boxes yet; the ray is asked of the uncut mesh (the same surface), then of the pieces of the triangle it hit.
+
+**The rest.** A stroke in pieces has `go: true` on all but the first, and the Paint list shows it as one (`paintSteps`). The steadying brush (`STEADY`, `steadyTo`): the brush trails the pointer by 24 or 60 pixels of the
+screen; a line shaking by 6 px came out 0.98 mm off without it, 0.16 with a little, 0.07 with a lot.
+
+**From 0.75's "What 0.73 left"** in ROADMAP.md these are done now: the steadying brush and the put-together paint. Left: parts told apart by colour as well as shape, names for the parts found.
 
 
 ## Next

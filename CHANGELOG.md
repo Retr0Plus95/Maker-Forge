@@ -35,6 +35,24 @@ A cleaner Maker Forge, sorted by what things are for. And things for the house: 
 - The buttons that remove a picture or an opening were white squares in dark colours.
 - Some pages had only a letter for a sign, and some had the same one.
 
+## 0.73.2
+
+Long paintings are kept whole, and stay quick.
+
+**New**
+- **〰 Steady** (key W), for a brush that ignores a trembling hand: it follows on a short string, so small shakes don't show. **A little** or
+  **A lot** in the panel. The line still ends where you let go.
+
+**Better**
+- **Painting stays quick however much you have painted.** Each new stroke is worked out alone instead of together with all the ones before it. With 300
+  strokes on a model the wait after each went from over a second to a third of a second, with 1,000 from four seconds to under one.
+- **One stroke is one step in the Paint list**, also when it ran over several parts or left the model on the way: hide, move, name or remove it whole.
+
+**Fixed**
+- **Paintings of more than 400 steps lost the rest** when the project was opened again or the page was reloaded. All of them come back now, also from
+  project files you saved with an older version.
+- **Undo the last stroke** in the panel took back only the last piece of a stroke that had been interrupted.
+
 ## 0.73.1
 
 Paint the lamp, the bird house and the fume extractor as they stand.

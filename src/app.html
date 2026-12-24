@@ -294,7 +294,7 @@ button.pill:hover{border-color:var(--accent)}
 .pd-say .yes{background:var(--accent)!important;color:#fff}
 .pd-tools,.pd-colours,.pd-step{display:flex;align-items:center;gap:3px}
 .pd-tools .ic{margin-right:4px}
-.pd-tool[aria-pressed="true"],.paintdock .pd-inside[aria-pressed="true"],.paintdock .pd-alike[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
+.pd-tool[aria-pressed="true"],.paintdock .pd-inside[aria-pressed="true"],.paintdock .pd-alike[aria-pressed="true"],.paintdock .pd-steady[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
 .paintdock .pd-sw{padding:4px;min-height:34px;border-radius:50%;line-height:0}
 .pd-sw .sw{display:block;width:24px;height:24px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent)}
 .paintdock .pd-sw[aria-pressed="true"]{border:2px solid var(--accent);padding:3px;background:var(--panel)}
@@ -737,6 +737,7 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
         <div class="pd-colours"></div>
         <div class="pd-step" hidden></div>
         <button class="pd-inside" hidden aria-pressed="false" aria-label="Stay inside the part" title="Stay inside the part: the brush paints only the part it starts on (key S)">🔒 <span class="tx">Stay inside</span></button>
+        <button class="pd-steady" hidden aria-pressed="false" aria-label="Steady hand" title="Steady hand: the brush follows on a short string, so small shakes don't show (key W)">〰 <span class="tx">Steady</span></button>
         <button class="pd-alike" hidden aria-pressed="true" aria-label="Paint copies alike" title="Paint copies alike: what you paint on one petal goes on all of them">⧉ <span class="tx">All alike</span></button>
       </div>
     </div>
@@ -11034,10 +11035,25 @@ function geomBVH(g){
   return entry.B;
 }
 const rayInv = new THREE.Matrix4(), rayO = new THREE.Vector3(), rayE = new THREE.Vector3();
+// a painted model cut along its strokes (Session 100) is a new mesh after each: until its boxes are there, the ray is asked of the mesh before the cuts, which
+// has the same surface and its boxes already, and then of the pieces of the triangle it hit
+function underRaycast(mesh, raycaster, intersects){
+  const p = mesh.userData.part != null && modelParts[mesh.userData.part], pc = p && p.geom === mesh.geometry && p.pc, base = pc && pc.base; if (!base || !pc.srcBase || mesh.material.side === THREE.DoubleSide) return false;
+  if (!base.boxes) base.boxes = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(base.solid.pos, 3)).setIndex(new THREE.BufferAttribute(base.solid.idx, 1));
+  const B = geomBVH(base.boxes); if (!B) return false;
+  rayInv.copy(mesh.matrixWorld).invert(); rayO.copy(raycaster.ray.origin).applyMatrix4(rayInv); rayE.copy(raycaster.ray.origin).add(raycaster.ray.direction).applyMatrix4(rayInv).sub(rayO);
+  const h = C.bvhRaycast(B, base.solid.pos, base.solid.idx, [rayO.x, rayO.y, rayO.z], [rayE.x, rayE.y, rayE.z], raycaster.far, 1); if (!h || h.t < raycaster.near) return true;
+  const pos = mesh.geometry.attributes.position.array, at = rayO.clone().addScaledVector(rayE, h.t), v = [0, 1, 2].map(() => new THREE.Vector3()), q = new THREE.Vector3(), tri = new THREE.Triangle(...v); let best = -1, bd = Infinity;
+  for (let t = 0, n = pc.srcBase.length; t < n; t++) if (pc.srcBase[t] === h.tri){ v.forEach((w, k) => w.fromArray(pos, 9*t + 3*k)); const d = tri.closestPointToPoint(at, q).distanceToSquared(at); if (d < bd){ bd = d; best = t; } }
+  if (best < 0) return false;
+  v.forEach((w, k) => w.fromArray(pos, 9*best + 3*k)); const normal = new THREE.Vector3(); THREE.Triangle.getNormal(v[0], v[1], v[2], normal);
+  intersects.push({ distance:h.t, point:raycaster.ray.at(h.t, new THREE.Vector3()), object:mesh, face:{ a:3*best, b:3*best+1, c:3*best+2, normal, materialIndex:0 }, faceIndex:best });
+  return true;
+}
 function boxedRaycast(raycaster, intersects){
   const g = this.geometry, m = this.material;
   const B = g && g.isBufferGeometry && m && !Array.isArray(m) && m.side !== THREE.BackSide ? geomBVH(g) : null;
-  if (!B) return THREE.Mesh.prototype.raycast.call(this, raycaster, intersects);
+  if (!B){ if (m && !Array.isArray(m) && underRaycast(this, raycaster, intersects)) return; return THREE.Mesh.prototype.raycast.call(this, raycaster, intersects); }
   // the ray in the mesh's own space: its direction keeps the world's length, so t stays the world distance
   rayInv.copy(this.matrixWorld).invert();
   rayO.copy(raycaster.ray.origin).applyMatrix4(rayInv);
@@ -11404,7 +11420,7 @@ renderer.domElement.addEventListener("pointerup", e => {
 const PAINT_MAX_TRIS = 900000, PAINT_LEAVE = 255;
 const PAINT_DETAIL = { coarse:2.5, normal:1.2, fine:0.6 };
 const paintUI = { slot:1, tool:"brush", r:3, facing:true, fill:"smooth", angle:30, method:"height", mirror:false, photo:0, photoShow:"photo", photoTool:"move", photoFixR:4, radial:1, smart:false, edge:40, lastTool:"brush", inside:false, same:false,
-  area:"box", through:false, rubOut:false, alike:true };   // alike: paint on one petal goes on all of them (Session 100)
+  area:"box", through:false, rubOut:false, alike:true, steady:0 };   // alike: paint on one petal goes on all of them (Session 100)
 const paintCache = new WeakMap();                  // original solid -> refined mesh, topology, brush grid
 // the same by what the solid holds (Session 69): a rebuild makes a new solid object for the same shape, which made a
 // painted model refine, cut and map its mesh again on every change (a second for the painted vase); a few kept
@@ -12448,13 +12464,14 @@ function pictureWrap(o, pic, B){
   return { mode:o.wrap, c:o.wrap === "ball" ? [c[0], mid, c[2]] : c, turn, start:+o.start || 0, v0:mid - h/2, v1:mid + h/2, outside:o.facing !== false };
 }
 // replay every step on one part
-function runPaintOps(p, pc, ops, B){
-  const topo = pc.topo, paint = new Uint8Array(topo.n).fill(PAINT_LEAVE);
+// `from`: the paint these steps come on top of (Session 100)
+function runPaintOps(p, pc, ops, B, from){
+  const topo = pc.topo, paint = from || new Uint8Array(topo.n).fill(PAINT_LEAVE);
   // a mesh cut along the strokes (Session 41): steps that take a while to work out (curvature, colour from a
   // photo or the model's own colours) are worked out once on the mesh before the cuts, and each piece
   // of a cut triangle takes its triangle's answer
   const bpc = pc.base || pc, sb = pc.base ? pc.srcBase : null, of = sb ? (arr, t) => arr[sb[t]] : (arr, t) => arr[t];
-  if (p.importPaint && pc.src) for (let t=0;t<topo.n;t++){ const s = p.importPaint[pc.src[t]]; if (s > 0 && s <= state.slots.length) paint[t] = s - 1; }
+  if (!from && p.importPaint && pc.src) for (let t=0;t<topo.n;t++){ const s = p.importPaint[pc.src[t]]; if (s > 0 && s <= state.slots.length) paint[t] = s - 1; }
   const S = s => paintSlotOk(s) ? s : PAINT_LEAVE;
   for (const o of ops){
     if (o.k === "height") C.paintHeights(topo, paint, o.cuts || [], (o.slots||[]).map(S));
@@ -12660,17 +12677,44 @@ function nearestTri(pc, pt){
 const SHARP_NOW_TRIS = 60000;                       // smaller models are cut at once
 const picFieldCache = new WeakMap();
 function picFields(pic){ let f = picFieldCache.get(pic); if (!f){ f = C.pictureFields(pic); picFieldCache.set(pic, f); } return f; }
-function sharpKey(ops){
-  const list = ops.filter(o => o.k === "brush" || o.k === "picture" || o.k === "area" || o.k === "part" || o.k === "parts");
-  if (!list.length) return "";
-  return JSON.stringify(list.map(o => o.k === "brush" ? (o.copies ? [o.copies.map(c => c.pts), o.r, o.in] : [o.pts, o.r, o.mirror, o.radial, o.in]) : o.k === "part" ? [o.at] : o.k === "parts" ? [o.count, o.slots, o.turn] : o.k === "area" ? [o.m, o.poly] : [o.item, (state.items[o.item] || {})._imgKey, o.dir, o.wrap, o.scale, o.dx, o.dy, o.turn, o.start, (state.items[o.item] || {}).skip])) + "|" + state.slots.map(s => s.hex).join(",");
+const CUTTERS = new Set(["brush","picture","area","part","parts"]);
+// what each step cuts, by name: strokes added on top of the ones already cut only cut themselves
+const cutNames = ops => ops.filter(o => CUTTERS.has(o.k)).map(o => JSON.stringify(o.k === "brush" ? (o.copies ? [o.copies.map(c => c.pts), o.r, o.in] : [o.pts, o.r, o.mirror, o.radial, o.in]) : o.k === "part" ? [o.at] : o.k === "parts" ? [o.count, o.slots, o.turn] : o.k === "area" ? [o.m, o.poly] : [o.item, (state.items[o.item] || {})._imgKey, o.dir, o.wrap, o.scale, o.dx, o.dy, o.turn, o.start, (state.items[o.item] || {}).skip]));
+const cutHexes = () => state.slots.map(s => s.hex).join(",");          // (a picture is matched to the filaments)
+function sharpKey(ops){ const names = cutNames(ops); return names.length ? names.join("\n") + "|" + cutHexes() : ""; }
+/* The strokes on a model are cut one after the other (Session 100): the half-cut mesh is kept (pc.live: its editor, the names of what it cut, the mesh
+   it gave), so the next stroke is cut into that instead of all of them again: with 300 strokes the page stood still for a second after each, with 1000
+   for four. Every eight steps or so the editor's state is put aside (stops), for Undo. The cuts come in the same order either way, so the mesh is the
+   same to the last bit; tools-strokes-test.js compares them. All that is kept is counted (cutRoom), by the memory the browser says it has. */
+const CUT_STOPS = 3, CUT_ROOM = clamp((navigator.deviceMemory || 4)*4e5, 6e5, 2.4e6); let cutLive = [];      // triangles, the live mesh counting for three (its lists are looser)
+const cutRoom = pc => 3*pc.live.ed.tris() + pc.live.stops.reduce((a, q) => a + q.state.S.length, 0);
+function cutTidy(){
+  let n = cutLive.reduce((a, pc) => a + cutRoom(pc), 0);
+  // the ones painted on longest ago go first: what was put aside for Undo, then the half-cut mesh; the last one painted on keeps its mesh
+  for (const pc of cutLive.slice(0, -1)){ if (n <= CUT_ROOM && cutLive.length <= 24) break; n -= cutRoom(pc); pc.live = null; cutLive = cutLive.filter(q => q !== pc); }
+  const L = cutLive.length && cutLive[cutLive.length-1].live; while (n > CUT_ROOM && L && L.stops.length > 1) n -= L.stops.shift().state.S.length;
 }
+const startsWith = (list, all) => list.length <= all.length && list.every((v, i) => v === all[i]);
+const copyBorders = m => new Map([...m].map(([k, own]) => [k, own.map(q => ({ v:q.v.slice(), n:q.n, slot:q.slot }))]));
 function sharpenPart(p, pc, ops, key, B){
-  const ed = C.meshEditor(pc.solid), cap = PAINT_MAX_TRIS * 1.15, borders = new Map();
+  const cap = PAINT_MAX_TRIS * 1.15, list = ops.filter(o => CUTTERS.has(o.k)), names = cutNames(ops);
+  const hex = cutHexes(); let L = pc.live;
+  if (!L || L.hex !== hex || !startsWith(L.names, names)){
+    const k = L && L.hex === hex ? L.stops.findLastIndex(q => startsWith(q.names, names)) : -1, q = k >= 0 ? L.stops[k] : null;
+    L = q ? { ed:C.meshEditor(null, q.state), names:q.names.slice(), borders:copyBorders(q.borders), mesh:q.mesh, stops:L.stops.slice(0, k + 1), hex }
+      : { ed:C.meshEditor(pc.solid), names:[], borders:new Map(), mesh:null, stops:[], hex };
+  }
+  const ed = L.ed, borders = L.borders, was = L.mesh; if (was) ed.mark();
   // a part's border: worked out on the mesh as smooth values at its corners, and cut along those (Session 98)
   const cutParts = (k, make) => { if (borders.has(k)) return; const f = make(); if (!f) return; const own = f.map(q => ({ v:q.v, n:q.n, slot:q.slot })); own.forEach(q => ed.cutValues(q)); borders.set(k, own); };
-  for (const o of ops){
+  for (let i = L.names.length; i < list.length; i++){
     if (ed.tris() > cap) break;
+    if (i >= list.length - 8 && i - (L.stops.length ? L.stops[L.stops.length-1].names.length : 0) >= 8){
+      borders.forEach(own => own.forEach(q => ed.carry(q)));
+      L.stops.push({ state:ed.keep(), names:L.names.slice(), borders:copyBorders(borders), mesh:L.mesh });
+      if (L.stops.length > CUT_STOPS) L.stops.shift();
+    }
+    const o = list[i]; L.names.push(names[i]); L.mesh = null;
     if (o.k === "part" || (o.k === "brush" && o.in)) cutParts(partKey(o.at || o.in), () => partBorder(p, pc, o.at || o.in));
     if (o.k === "parts") cutParts(partLayerKey(o), () => partLayerBorders(pc, o));
     if (o.k === "brush") for (const c of opCopies(o)){ const sf = C.strokeField(c.pts, o.r || 3); ed.cutField(sf.f, sf.box); }
@@ -12685,7 +12729,13 @@ function sharpenPart(p, pc, ops, key, B){
   }
   borders.forEach(own => own.forEach(q => ed.carry(q)));
   const solid = ed.solid(), srcBase = ed.source();
-  return { key, solid, topo:C.meshTopology(solid), src: pc.src ? Int32Array.from(srcBase, t => pc.src[t]) : srcBase, base:pc, srcBase, grid:null, borders, masks:new Map() };
+  const seen = L.mesh = { painted:null }, mesh = { key, solid, seen, topo:C.meshTopology(solid), src: pc.src ? Int32Array.from(srcBase, t => pc.src[t]) : srcBase, base:pc, srcBase, grid:null, borders:new Map(borders), masks:new Map(),
+    was: was && was.painted ? { painted:was.painted, map:ed.sinceMark() } : null };
+  // half-cut meshes are big: only the parts painted on last keep theirs. One whose parts or pictures are still to come starts again
+  cutLive = cutLive.filter(q => q !== pc);
+  if (key.endsWith("|parts to come") || list.some(o => o.k === "picture")) pc.live = null; else { pc.live = L; cutLive.push(pc); }
+  cutTidy();
+  return mesh;
 }
 let sharpTimer = 0, sharpNow = false;
 function scheduleSharpen(){
@@ -12766,17 +12816,27 @@ function applyPaint(repaintOnly){
       else { pc.sharp = null; scheduleSharpen(); }
     }
     // the same steps on the same mesh: it is painted so already (Session 100: a stroke on one petal painted all twenty parts again)
-    const psig = mine.every(o => STEPS_ALONE.has(o.k)) ? sk.endsWith("|parts to come") ? null : JSON.stringify([mine, p.slot]) + look : null;
+    const names = sk.endsWith("|parts to come") ? null : mine.map(o => STEPS_ALONE.has(o.k) ? JSON.stringify(o) : null), about = p.slot + look, own = p.importPaint || null;
+    const psig = names && !names.includes(null) ? names.join("\n") + about : null;
     if (psig && p.paintSig === psig && p.pc === use && p.paint && p.paintCount){ count(p.paintCount); return; }
     if (p.solid !== use.solid) geomChanged = true;
     p.solid = use.solid; p.pc = use;
-    p.paint = runPaintOps(p, use, mine, B);
+    // painted already up to the steps that are new: on this mesh, or on the one it was cut from
+    const goesOn = q => q && names && q.about === about && q.own === own && startsWith(q.names, names) && !q.names.includes(null);
+    let from = null, done = 0;
+    if (goesOn(use.painted)){ from = use.painted.paint.slice(); done = use.painted.names.length; }
+    else if (use.was && goesOn(use.was.painted)){ const c = use.was.painted.paint, m = use.was.map; from = new Uint8Array(use.topo.n); for (let t=0;t<from.length;t++) from[t] = c[m[t]]; done = use.was.painted.names.length; }
+    use.was = null;
+    p.paint = runPaintOps(p, use, from ? mine.slice(done) : mine, B, from);
+    use.painted = names ? { names, about, own, paint:p.paint.slice() } : null; if (use.seen) use.seen.painted = use.painted;
     if (p.geom && p.geom !== baseGeom) p.geom.dispose();
     p.geom = paintedGeometry(p);
     const st = { tris:use.topo.n, painted:0, area:{} };
     for (let t=0;t<use.topo.n;t++){ const s = p.paint[t] === PAINT_LEAVE ? p.slot : p.paint[t]; if (p.paint[t] !== PAINT_LEAVE) st.painted++; st.area[s] = (st.area[s]||0) + use.topo.area[t]; }
     p.paintSig = psig; p.paintCount = st; count(st);
   });
+  // what was kept for parts that are not there any more
+  cutLive = cutLive.filter(pc => pc.live && (modelParts.some(p => p.pc && (p.pc === pc || p.pc.base === pc)) || (pc.live = null)));
   paintInfo = { tris, painted, edge:L, capped:paintInfo.capped, area };
   if (geomChanged) partsVer++;
   return true;
@@ -13119,7 +13179,7 @@ function paintDock(){
     : cost && Math.abs(cost.more) >= 1 ? (cost.more > 0 ? `Adds about ${cost.more.toLocaleString()} colour change${cost.more === 1 ? "" : "s"} (${Math.round(cost.grams)} g)` : `Saves about ${(-cost.more).toLocaleString()} colour change${cost.more === -1 ? "" : "s"}`)
     : cost ? "No extra colour changes" : "";
   const many = (brushy || paintUI.tool === "fill" || paintUI.tool === "part") && alikeParts().length > 0;
-  const sig = JSON.stringify([paintUI.tool, paintUI.slot, state.slots.map(q => [q.hex, q.name]), step, paintUI.inside, say, twins > 0, paintUI.rubOut, many, paintUI.alike]);
+  const sig = JSON.stringify([paintUI.tool, paintUI.slot, state.slots.map(q => [q.hex, q.name]), step, paintUI.inside, say, twins > 0, paintUI.rubOut, many, paintUI.alike, paintUI.steady]);
   if (sig === dockSig) return; dockSig = sig;
   const had = d.contains(document.activeElement) ? document.activeElement.dataset.d : null;
   const el = (tag, cls, k, text, title) => { const b = document.createElement(tag); if (cls) b.className = cls; if (k) b.dataset.d = k; if (text != null) b.textContent = text; if (title){ b.title = title; b.setAttribute("aria-label", title); } return b; };
@@ -13137,6 +13197,7 @@ function paintDock(){
   const sb = d.querySelector(".pd-step"); sb.textContent = ""; sb.hidden = !step;
   if (step){ const a = el("button", "", "less", "−", step.less), z = el("button", "", "more", "+", step.more); a.disabled = step.lo; z.disabled = step.hi; a.onclick = () => toolStep(-1); z.onclick = () => toolStep(1); sb.append(a, el("span", "", "", step.label), z); }
   const ins = d.querySelector(".pd-inside"); ins.hidden = !brushy; ins.setAttribute("aria-pressed", String(paintUI.inside));
+  const sty = d.querySelector(".pd-steady"); sty.hidden = !brushy; sty.setAttribute("aria-pressed", String(paintUI.steady > 0));
   const ali = d.querySelector(".pd-alike"); ali.hidden = !many; ali.setAttribute("aria-pressed", String(paintUI.alike));
   if (had){ const f = d.querySelector(`[data-d="${had}"]`); if (f && !f.disabled) f.focus({ preventScroll:true }); }
   fitDock();
@@ -13148,6 +13209,7 @@ function fitDock(){
   d.closest(".stage").style.setProperty("--dock", (d.offsetHeight || 0) + "px");
 }
 $("#paintDock .pd-inside").onclick = () => { paintUI.inside = !paintUI.inside; partPick.hot = null; renderTab(); paintControls(); partsAhead(); };
+$("#paintDock .pd-steady").onclick = () => { paintUI.steady = paintUI.steady ? 0 : paintUI.steadyWas || 1; renderTab(); paintDock(); };
 $("#paintDock .pd-alike").onclick = () => { paintUI.alike = !paintUI.alike; renderTab(); paintDock(); };
 // the box or lasso being drawn, over the view
 const areaSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -13155,8 +13217,8 @@ areaSvg.setAttribute("class", "areaSel"); areaSvg.setAttribute("aria-hidden", "t
 areaSvg.innerHTML = `<path class="under"/><path class="over"/>`;
 view.appendChild(areaSvg);
 let areaDraw = null;
-function areaPath(){
-  const d = areaDraw ? "M" + areaDraw.pts.map(q => q.join(",")).join("L") + (areaDraw.pts.length > 2 ? "Z" : "") : "";
+function areaPath(line){
+  const d = typeof line === "string" ? line : areaDraw ? "M" + areaDraw.pts.map(q => q.join(",")).join("L") + (areaDraw.pts.length > 2 ? "Z" : "") : "";
   areaSvg.querySelectorAll("path").forEach(pa => pa.setAttribute("d", d));
 }
 function areaPoints(e){ const r = renderer.domElement.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r.width, r.height]; }
@@ -13191,13 +13253,13 @@ function strokeAt(h){
     // (back where it left this part a moment ago, along a seam: the same one goes on)
     const was = stroke.on.get(h.part), z = was && was.pts[was.pts.length-1], q = toOwn(on, h.p);
     if (z && Math.hypot(q[0]-z[0], q[1]-z[1], q[2]-z[2]) < 2*o.r) o = was;
-    else { o = Object.assign({}, o, { pts:[], facing:o.facing ? h.dir.map(v => +v.toFixed(4)) : null }); delete o.on; delete o.copy; Object.assign(o, ownTag(on)); state.paint.ops.push(o); stroke.ops.push(o); }
+    else { o = Object.assign({}, o, { pts:[], facing:o.facing ? h.dir.map(v => +v.toFixed(4)) : null }); delete o.on; delete o.copy; Object.assign(o, ownTag(on), { go:true }); state.paint.ops.push(o); stroke.ops.push(o); }
     stroke.on.set(stroke.part, stroke.op); stroke.op = o; stroke.part = h.part; stroke.off = stroke.jump = false;
   }
   const at = on ? toOwn(on, h.p) : h.p, last = o.pts[o.pts.length-1], far = last ? Math.hypot(at[0]-last[0], at[1]-last[1], at[2]-last[2]) : 0;
   // the pointer left the model and came back, or stepped from an arm to the body behind it: the brush was lifted. Before Session 98
   // the stroke ran on in a straight line through the air, and painted whatever lay along it
-  if (last && (stroke.off || stroke.jump) && far > 1.2*o.r){ o = Object.assign({}, o, { pts:[] }); state.paint.ops.push(o); stroke.op = o; stroke.ops.push(o); }
+  if (last && (stroke.off || stroke.jump) && far > 1.2*o.r){ o = Object.assign({}, o, { pts:[], go:true }); state.paint.ops.push(o); stroke.op = o; stroke.ops.push(o); }
   else if (last && far < o.r*0.3) return;
   stroke.off = stroke.jump = false;
   if (o.pts.length >= 5000) return;
@@ -13236,6 +13298,23 @@ function strokeTo(x, y, h){
   if (stroke.at) strokeBetween(stroke.at, b, 0);
   if (b.h) strokeAt(b.h); else stroke.off = true;
   stroke.at = b;
+}
+/* A steady hand (Session 100): the brush follows the pointer on a short string (in pixels of the screen), so a shake shorter than the string
+   never reaches the paint, and a corner turned on purpose still does. Letting go paints on to where the pointer is, so a line ends where the hand did. */
+const STEADY = [0, 24, 60];
+function steadyTo(x, y){
+  const len = STEADY[paintUI.steady] || 0, b = stroke.hold; if (!len || !b){ stroke.hold = { x, y }; return true; }
+  const d = Math.hypot(x - b.x, y - b.y); if (d <= len) return false;
+  b.x += (x - b.x)*(d - len)/d; b.y += (y - b.y)*(d - len)/d; return true;
+}
+function strokeMove(x, y, h){
+  stroke.hand = { x, y }; if (!steadyTo(x, y)) return;
+  if (stroke.hold.x === x && stroke.hold.y === y) strokeTo(x, y, h); else strokeTo(stroke.hold.x, stroke.hold.y);
+}
+// the string, from the brush to the hand
+function steadyLine(){
+  const b = stroke && stroke.hold, h = stroke && stroke.hand, r = b && h && renderer.domElement.getBoundingClientRect();
+  areaPath(r && STEADY[paintUI.steady] ? `M${b.x-r.left},${b.y-r.top}L${h.x-r.left},${h.y-r.top}` : "");
 }
 let strokeEnd = null;                                 // where the last stroke ended, for a straight line from there (Shift)
 // painting starts: the last change is its own step to undo, and the button last clicked lets go of the keyboard (it kept Space and Enter
@@ -13287,7 +13366,7 @@ renderer.domElement.addEventListener("pointerdown", e => {
     const m = modelGroup.children.find(q => q.userData.part === strokeEnd.part), v = m.localToWorld(new THREE.Vector3(...strokeEnd.p)).project(camera), r = renderer.domElement.getBoundingClientRect();
     if (v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1){ const x = r.left + (v.x+1)/2*r.width, y = r.top + (1-v.y)/2*r.height; strokeTo(x, y); }
   }
-  strokeTo(e.clientX, e.clientY, paintHit(e) || h); showBrush(h);
+  strokeTo(e.clientX, e.clientY, paintHit(e) || h); steadyTo(e.clientX, e.clientY); showBrush(h);
 });
 renderer.domElement.addEventListener("pointermove", e => {
   if (!painting()) return;
@@ -13308,7 +13387,8 @@ renderer.domElement.addEventListener("pointermove", e => {
     if (L && h){ const q = partHover(h); L.moved = !!q && q !== L.q && !(q.R === L.q.R && L.q.spots.some(z => C.partHas(q.R, z[0], q.t))); if (!L.moved) partPick.hot = L.q; else if (!L.twins.length) partPick.last = null; }
     showBrush(h); if (partPick.hot !== hot0){ partCostSoon(); paintDock(); }
   } else showBrush(h);
-  if (stroke){ const list = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const q of list.length > 1 ? list.slice(0, -1) : []) strokeTo(q.clientX, q.clientY); strokeTo(e.clientX, e.clientY, h); }
+  if (stroke){ const list = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const q of list.length > 1 ? list.slice(0, -1) : []) strokeMove(q.clientX, q.clientY); strokeMove(e.clientX, e.clientY, h);
+    if (STEADY[paintUI.steady]){ steadyLine(); showBrush(paintHit({ clientX:stroke.hold.x, clientY:stroke.hold.y })); } }
 });
 renderer.domElement.addEventListener("pointerup", e => { const t = tapDown; tapDown = null; if (t && t.id === e.pointerId && painting() && touchesDown.size <= 1) tapPaint(e); });
 renderer.domElement.addEventListener("pointercancel", () => { tapDown = null; });
@@ -13398,14 +13478,17 @@ function cancelStroke(){
   if (!stroke) return;
   const ops = stroke.ops, n = ops.reduce((a, o) => a + o.pts.length, 0), young = performance.now() - stroke.t0 < 500 || n <= 4;
   try { renderer.domElement.releasePointerCapture(stroke.id); } catch(err){}
-  stroke = null;
+  stroke = null; areaPath("");
   if (young || !n){ state.paint.ops = state.paint.ops.filter(o => !ops.includes(o)); if (n) repaint(true); return; }
   repaint(); pushHistory();
 }
-const endStroke = () => {
+const endStroke = e => {
   if (!stroke) return;
+  if (stroke.hand && STEADY[paintUI.steady] && e && e.type === "pointerup") strokeTo(stroke.hand.x, stroke.hand.y);
+  areaPath("");
   const s0 = stroke; stroke = null;
   state.paint.ops = state.paint.ops.filter(o => !s0.ops.includes(o) || o.pts.length);
+  const p0 = s0.ops.find(o => o.pts.length); if (p0) delete p0.go;
   if (!s0.ops.some(o => o.pts.length)) return;
   if (s0.at && s0.at.h) strokeEnd = { part:s0.at.h.part, p:s0.at.h.p.slice() };
   repaint(); pushHistory();
@@ -14104,9 +14187,9 @@ function runChecks(){
     s:fl.map(g => `${g.names.join(", ")}: ${g.y.toFixed(1)} mm up`).join("; ") + ". It would print in mid-air: move it down onto the bed." });
   // the paint switched off on the Paint tab is left out of the files too
   if (state.paint && state.paint.on === false && Array.isArray(state.paint.ops) && state.paint.ops.length)
-    list.push({ k:"warn", t:"The paint is switched off", s:`${state.paint.ops.length} paint step${state.paint.ops.length === 1 ? " is" : "s are"} left out, so the model prints in its own colours. Tick “Use the paint” on the Paint tab to print them.` });
+    list.push({ k:"warn", t:"The paint is switched off", s:`${paintSteps(state.paint.ops).length} paint step${paintSteps(state.paint.ops).length === 1 ? " is" : "s are"} left out, so the model prints in its own colours. Tick “Use the paint” on the Paint tab to print them.` });
   else if (state.paint && Array.isArray(state.paint.ops) && state.paint.ops.some(o => o.hide)){
-    const hid = state.paint.ops.filter(o => o.hide), names = hid.map(o => o.name || PAINT_OP_NAME[o.k] || o.k);
+    const hid = paintSteps(state.paint.ops).map(g => g[0]).filter(o => o.hide), names = hid.map(o => o.name || PAINT_OP_NAME[o.k] || o.k);
     list.push({ k:"warn", t:`${hid.length} paint step${hid.length === 1 ? " is" : "s are"} hidden`, s:`${names.slice(0, 4).join(", ")}${names.length > 4 ? " and more" : ""} won't print. Show ${hid.length === 1 ? "it" : "them"} again in the Paint list on the Paint tab (◌ button) to print ${hid.length === 1 ? "it" : "them"}.` });
   }
   // a picture laid on the model that lands off it (in a photo frame's window, past an edge) prints nothing
@@ -19502,6 +19585,13 @@ function paintOnText(o){
   if (!o.on) return ""; const info = togetherInfo(), q = info && info.printed.find(x => x.key === o.on); if (!q) return ", on a part this model does not have";
   const nm = q.name.toLowerCase(); return q.count > 1 ? o.copy == null ? `, on every ${nm}` : `, on ${nm} ${o.copy + 1}` : `, on the ${nm}`;
 }
+// a stroke that left the model, or went over several parts, is kept in pieces (`go`: goes on with the one before) and is one step to people
+function paintSteps(ops){ const out = []; ops.forEach(o => { if (o.go && out.length) out[out.length-1].push(o); else out.push([o]); }); return out; }
+function paintStepText(g){
+  if (g.length < 2) return paintOpText(g[0]);
+  const whole = Object.assign({}, g[0], { pts:g.flatMap(o => o.pts) }), on = [...new Set(g.map(o => paintOnText(o)).filter(Boolean))].map(t => t.replace(/^, on /, ""));
+  delete whole.on; return paintOpText(whole) + (on.length ? ", on " + (on.length > 1 ? on.slice(0, -1).join(", ") + " and " + on[on.length-1] : on[0]) : "");
+}
 function paintOpText(o){
   const nm = s => s === PAINT_LEAVE ? "keep" : ((state.slots[s]||{}).name || `filament ${s+1}`);
   if (o.k === "height") return `${o.slots.length} bands: ${o.slots.map(nm).join(", ")}`;
@@ -19509,7 +19599,7 @@ function paintOpText(o){
   if (o.k === "gradient") return `${nm(o.a)} to ${nm(o.b)}, ${o.from} to ${o.to} mm`;
   if (o.k === "swap") return `${nm(o.from)} becomes ${nm(o.to)}`;
   if (o.k === "dir") return `tops ${nm(o.up)}, sides ${nm(o.side)}, undersides ${nm(o.down)}`;
-  if (o.k === "brush") return `${o.slot === PAINT_LEAVE ? "eraser" : nm(o.slot)}, ${o.r} mm, ${o.pts.length} points${o.mirror ? ", mirrored" : ""}${o.radial > 1 ? `, ${o.radial} times round` : ""}${o.edge ? ", stops at sharp edges" : ""}${o.in ? ", inside its part" : ""}${paintOnText(o)}`;
+  if (o.k === "brush") return `${o.slot === PAINT_LEAVE ? "eraser" : nm(o.slot)}, ${+(+o.r).toFixed(2)} mm, ${o.pts.length} points${o.mirror ? ", mirrored" : ""}${o.radial > 1 ? `, ${o.radial} times round` : ""}${o.edge ? ", stops at sharp edges" : ""}${o.in ? ", inside its part" : ""}${paintOnText(o)}`;
   if (o.k === "part") return `${o.slot === PAINT_LEAVE ? "rubbed out" : nm(o.slot)}${o.at.length > 1 ? `, ${o.at.length} parts` : ""}${paintOnText(o)}`;
   if (o.k === "parts") return `about ${o.count} parts in ${[...new Set(o.slots)].map(nm).join(", ")}`;
   if (o.k === "fill") return `${o.slot === PAINT_LEAVE ? "eraser" : nm(o.slot)}, ${o.same ? "same colour" : "smooth area"}${o.radial > 1 ? `, ${o.radial} times round` : ""}${paintOnText(o)}`;
@@ -20083,6 +20173,11 @@ function tabPaint(p){
     checkField(p, "Rub out instead (back to the part's own colour)", () => paintUI.rubOut, v => { paintUI.rubOut = v; paintDock(); });
   } else checkField(p, "Stay inside the part: the brush paints only the part it starts on", () => paintUI.inside, v => { paintUI.inside = v; partPick.hot = null; paintControls(); renderTab(); partsAhead(); });
   numField(p,{ label:"Brush size (mm)", min:0.5, max:30, step:0.5, get:()=>paintUI.r, set:v=>paintUI.r=v, onChange:()=>paintDock() });
+  if (paintUI.tool === "brush" || paintUI.tool === "erase"){
+    p.insertAdjacentHTML("beforeend", `<p class="hint" style="margin:8px 0 2px">Steady hand (key W):</p>`);
+    segField(p, [[0,"Off"],[1,"A little"],[2,"A lot"]], () => paintUI.steady, k => { const v = +k; paintUI.steady = v; if (v) paintUI.steadyWas = v; renderTab(); paintDock(); });
+    if (paintUI.steady) note(p, "The brush follows your hand on a short string, so small shakes don't show. Let go, and the line runs on to where you stopped.");
+  }
   checkField(p, "Only paint the side facing me", () => paintUI.facing, v => { paintUI.facing = v; });
   checkField(p, "Mirror my strokes to the other side (left and right)", () => paintUI.mirror, v => { paintUI.mirror = v; });
   numField(p,{ label:"Repeat round the middle (times)", min:1, max:12, step:1, def:1, get:()=>paintUI.radial, set:v=>paintUI.radial=Math.round(v), onChange:()=>{},
@@ -20092,18 +20187,19 @@ function tabPaint(p){
     sub:()=>"The brush paints only the surface it starts on, up to edges this sharp: the rim of a face, a fold, a groove." });
   segField(p, [["smooth","Fill a smooth area"],["same","Fill the same colour"]], () => paintUI.fill, v => { paintUI.fill = v; renderTab(); }, "two");
   if (paintUI.fill === "smooth") numField(p,{ label:"Stop at edges sharper than (°)", min:5, max:89, step:1, get:()=>paintUI.angle, set:v=>paintUI.angle=v, onChange:()=>{} });
-  buttonRow(p, [["Undo the last stroke", ()=>{ const ks = state.paint.ops.map(o=>o.k), k = Math.max(ks.lastIndexOf("brush"), ks.lastIndexOf("fill"), ks.lastIndexOf("part")); if (k >= 0){ state.paint.ops.splice(k, 1); paintChanged(); renderTab(); } }]]);
+  buttonRow(p, [["Undo the last stroke", ()=>{ const g = paintSteps(state.paint.ops).filter(g => ["brush","fill","part"].includes(g[0].k)).pop(); if (g){ state.paint.ops = state.paint.ops.filter(o => !g.includes(o)); paintChanged(); renderTab(); } }]]);
 
   p.insertAdjacentHTML("beforeend", `<h2>Paint list</h2>`);
   if (!ops.length) p.insertAdjacentHTML("beforeend", `<div class="card empty">No paint yet. Use Auto colour, or the brush.</div>`);
-  ops.forEach((o, i) => {
+  const steps = paintSteps(ops), setSteps = () => { state.paint.ops = steps.flat(); renderTab(); paintChanged(); };
+  steps.forEach((g, i) => { const o = g[0];
     const r = document.createElement("div"); r.className = "oprow";
     const kind = PAINT_OP_NAME[o.k] || o.k;
     if (o.hide) r.classList.add("hidden-op");
-    r.innerHTML = `<span class="grow"><b>${i+1}. ${esc(o.name || kind)}</b>${o.hide ? ` <small>(hidden)</small>` : ""}<br><small>${esc((o.name ? kind + ": " : "") + paintOpText(o))}</small></span>
-      <button class="icon" aria-label="${o.hide ? "Show" : "Hide"} step ${i+1}" aria-pressed="${o.hide ? "true" : "false"}" title="${o.hide ? "Hidden: left out of the model and the print. Click to show it." : "Hide this step for now"}">${o.hide ? "◌" : "◉"}</button><button class="icon" aria-label="Rename step ${i+1}" title="Give this step a name">✎</button><button class="icon" aria-label="Move step ${i+1} up" ${i===0?"disabled":""}>↑</button><button class="icon" aria-label="Move step ${i+1} down" ${i===ops.length-1?"disabled":""}>↓</button><button class="icon" aria-label="Remove step ${i+1}">✕</button>`;
+    r.innerHTML = `<span class="grow"><b>${i+1}. ${esc(o.name || kind)}</b>${o.hide ? ` <small>(hidden)</small>` : ""}<br><small>${esc((o.name ? kind + ": " : "") + paintStepText(g))}</small></span>
+      <button class="icon" aria-label="${o.hide ? "Show" : "Hide"} step ${i+1}" aria-pressed="${o.hide ? "true" : "false"}" title="${o.hide ? "Hidden: left out of the model and the print. Click to show it." : "Hide this step for now"}">${o.hide ? "◌" : "◉"}</button><button class="icon" aria-label="Rename step ${i+1}" title="Give this step a name">✎</button><button class="icon" aria-label="Move step ${i+1} up" ${i===0?"disabled":""}>↑</button><button class="icon" aria-label="Move step ${i+1} down" ${i===steps.length-1?"disabled":""}>↓</button><button class="icon" aria-label="Remove step ${i+1}">✕</button>`;
     const [eye, nm, up, dn, rm] = r.querySelectorAll("button");
-    eye.onclick = () => { if (o.hide) delete o.hide; else o.hide = true; renderTab(); paintChanged(); };
+    eye.onclick = () => { const off = !o.hide; g.forEach(q => { if (off) q.hide = true; else delete q.hide; }); renderTab(); paintChanged(); };
     // renaming happens in the row itself: Enter or leaving the box keeps it, Escape leaves it as it was
     nm.onclick = () => {
       const b = r.querySelector("b"), box = document.createElement("input");
@@ -20117,9 +20213,9 @@ function tabPaint(p){
       box.onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); finish(true); } else if (e.key === "Escape"){ e.preventDefault(); finish(false); } };
       box.onblur = () => finish(true);
     };
-    up.onclick = () => { [ops[i-1], ops[i]] = [ops[i], ops[i-1]]; renderTab(); paintChanged(); };
-    dn.onclick = () => { [ops[i+1], ops[i]] = [ops[i], ops[i+1]]; renderTab(); paintChanged(); };
-    rm.onclick = () => { ops.splice(i, 1); renderTab(); paintChanged(); };
+    up.onclick = () => { [steps[i-1], steps[i]] = [steps[i], steps[i-1]]; setSteps(); };
+    dn.onclick = () => { [steps[i+1], steps[i]] = [steps[i], steps[i+1]]; setSteps(); };
+    rm.onclick = () => { steps.splice(i, 1); setSteps(); };
     p.appendChild(r);
   });
   note(p, "Steps are painted in this order, so a later step covers an earlier one. ◉ hides a step for now (it is left out of the print until you show it again); ✎ gives it a name, such as “Eyes” or “Hair”.");
@@ -20135,7 +20231,7 @@ function tabPaint(p){
     : "Off: the brush and pictures colour whole triangles, so their edges are as jagged as the paint detail. Height bands and stripes are still cut exactly.");
   requestAnimationFrame(updatePaintSummary);
 }
-// keys on the Paint tab: 1 to 8 pick a colour, − and + (or [ and ]) the size, P B F E V I R A pick a tool, S keeps the brush inside a part,
+// keys on the Paint tab: 1 to 8 pick a colour, − and + (or [ and ]) the size, P B F E V I R A pick a tool, S keeps the brush inside a part, W steadies it,
 // Enter and Escape answer the Part tool's suggestion. AltGr counts as no modifier: [ and ] need it on a Swedish or German keyboard
 const PAINT_KEYS = { p:"part", b:"brush", f:"fill", e:"erase", v:"view", i:"pick", r:"recolour", a:"area" };
 window.addEventListener("keydown", e => {
@@ -20147,6 +20243,7 @@ window.addEventListener("keydown", e => {
   else if (e.key === "Enter" && !(t && t.matches && t.matches("button,a,summary"))){ if (partTakeTwins(true)) e.preventDefault(); }
   else if (e.key === "Escape"){ if (partTakeTwins(false)) e.preventDefault(); }
   else if (k === "s" && (paintUI.tool === "brush" || paintUI.tool === "erase")){ $("#paintDock .pd-inside").click(); e.preventDefault(); }
+  else if (k === "w" && (paintUI.tool === "brush" || paintUI.tool === "erase")){ $("#paintDock .pd-steady").click(); e.preventDefault(); }
   else if (PAINT_KEYS[k]){ pickTool(PAINT_KEYS[k]); e.preventDefault(); }
 });
 
@@ -20793,6 +20890,8 @@ function cleanPhotoFix(f){
   return out.length ? out : undefined;
 }
 // paint steps from a project file: known kinds only, colours as filament numbers, points capped
+// (up to 0.73.0 only the first 400 steps came back, and the autosave comes back this way too: hours of brush strokes past that were lost on a reload)
+const PAINT_KEEP = { steps:10000, points:1000000 };
 function cleanPaint(P0){
   const P = P0 && typeof P0 === "object" ? P0 : {}, one = (v, list) => list.includes(v) ? v : list[0];
   const num = (v, lo, hi, fb) => Math.min(hi, Math.max(lo, cleanNum(v, fb)));
@@ -20800,7 +20899,7 @@ function cleanPaint(P0){
   const slotOrKeep = v => v === PAINT_LEAVE ? PAINT_LEAVE : slot(v, true);
   const slots = (a, max) => (Array.isArray(a) ? a : []).slice(0, max || 8).map(slotOrKeep);
   const v3 = a => Array.isArray(a) && a.length === 3 && a.every(x => typeof x === "number" && isFinite(x)) ? a.map(x => Math.min(1e4, Math.max(-1e4, x))) : null;
-  let budget = 100000, spotsLeft = 4000;
+  let budget = PAINT_KEEP.points, spotsLeft = 20000;
   // spots that remember parts of the model: where, which way it faces, its share of the surface, which piece of the model
   const spots = a => { const out = (Array.isArray(a) ? a : []).slice(0, Math.min(200, spotsLeft)).filter(q => Array.isArray(q) && v3(q.slice(0, 3)) && v3(q.slice(3, 6)) && typeof q[6] === "number" && q[6] > 0)
     .map(q => [...v3(q.slice(0, 3)), ...v3(q.slice(3, 6)).map(x => Math.min(1, Math.max(-1, x))), Math.min(1, Math.max(1e-7, q[6])), Math.round(num(q[7], 0, 200, 0))]); spotsLeft -= out.length; return out; };
@@ -20879,14 +20978,16 @@ function cleanPaint(P0){
     }
   };
   // each step can carry its own name and be hidden (left out of the paint and the print) (Session 30)
-  const ops = (Array.isArray(P.ops) ? P.ops : []).slice(0, 400).map(o => {
+  if (Array.isArray(P.ops) && P.ops.length > PAINT_KEEP.steps) logLine(`This project has ${P.ops.length} paint steps; the first ${PAINT_KEEP.steps} are used.`);
+  const ops = (Array.isArray(P.ops) ? P.ops : []).slice(0, PAINT_KEEP.steps).map(o => {
     if (!o || typeof o !== "object") return null;
     const c = cleanOp(o); if (!c) return null;
     const name = cleanStr(o.name, 400, "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, 40);
     if (name) c.name = name;
     if (o.hide === true) c.hide = true;
+    if (o.go === true && c.k === "brush") c.go = true;
     return c;
-  }).filter(Boolean);
+  }).filter(Boolean).map((c, i, all) => { if (c.go && !(i && all[i-1].k === "brush")) delete c.go; return c; });
   return { on:P.on !== false, detail:one(P.detail, ["auto","coarse","normal","fine"]), sharp:P.sharp !== false, part:Math.round(num(P.part, -1, 200, -1)), ops };
 }
 // "your printer" is remembered in this browser and used for every new project

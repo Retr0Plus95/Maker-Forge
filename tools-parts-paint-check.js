@@ -111,9 +111,25 @@ async function together(browser) {
     ok(!(await page.evaluate(q => window.MakerForge.paint.hit({ clientX: q[0], clientY: q[1] }), knob)), "the knob is in the way: nothing behind it is painted through it"); }
   ok(!o.errs.length, "no errors", o.errs.join("; ") || undefined); await o.ctx.close(); return ["\nobjects shown put together", out];
 }
+// a shaky hand: the same trembling line drawn with Steady hand off, a little and a lot (Session 100)
+async function steady(browser) {
+  const o = await start(browser, { width: 1400, height: 900 }), { page, settle, pic } = o, out = [], ok = (...a) => out.push(a);
+  await page.evaluate(() => { [...document.querySelectorAll("#tabs button")].find(b => b.dataset.k === "make").click(); const s = document.querySelector("#objectSel"); s.value = "cylinder"; s.dispatchEvent(new Event("change")); }); await page.waitForTimeout(300); await settle();
+  await page.evaluate(() => { [...document.querySelectorAll("#tabs button")].find(b => b.dataset.k === "paint").click(); document.getElementById("vTop").click(); }); await page.waitForTimeout(200); await settle(); await o.still();
+  const c = await page.evaluate(() => { const r = document.querySelector("#view canvas").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await page.keyboard.press("b");
+  const dock = () => page.evaluate(() => { const b = document.querySelector("#paintDock .pd-steady"); return { on: b.getAttribute("aria-pressed"), shown: !b.hidden }; });
+  // 300 px across, up and down by 6 px at every step; how far its points are from one straight line, and where it ends
+  const draw = async (name, up) => { await page.evaluate(() => { window.MakerForge.state.paint.ops = []; window.MakerForge.paint.repaint(); }); await page.waitForTimeout(120); await settle();
+    await page.mouse.move(c[0] - 150, c[1]); await page.mouse.down(); for (let i = 1; i <= 60; i++) await page.mouse.move(c[0] - 150 + 5 * i, c[1] + (i === 60 ? 0 : i % 4 < 2 ? 6 : -6)); const line = await page.evaluate(() => document.querySelector(".areaSel .over").getAttribute("d")); if (name) await pic(name); await page.mouse.up(); await settle();
+    return page.evaluate(line => { const MF = window.MakerForge, P = MF.state.paint.ops.flatMap(q => q.pts), z = P.slice(3, -1).map(q => q[2]), m = z.reduce((a, v) => a + v, 0) / z.length, x = P.map(q => q[0]); return { off: Math.sqrt(z.reduce((a, v) => a + (v - m) ** 2, 0) / z.length), from: Math.min(...x), to: Math.max(...x), n: P.length, line, gone: !document.querySelector(".areaSel .over").getAttribute("d") }; }, line); };
+  const a = await draw(); await page.keyboard.press("w"); const d1 = await dock(), b = await draw("steady"); await page.evaluate(() => [...document.querySelectorAll(".seg button")].find(q => q.textContent === "A lot").click()); const e = await draw(); await page.keyboard.press("w"); const d0 = await dock();
+  ok(d1.shown && d1.on === "true" && d0.on === "false", "the 〰 button, and W, turn it on and off"); ok(b.off < 0.35 * a.off && e.off < 0.2 * a.off, "a trembling line comes out straighter", [a, b, e].map(q => q.off.toFixed(3)).join(" → ") + " mm off");
+  ok([b, e].every(q => Math.abs(q.to - a.to) < 0.6 && Math.abs(q.from - a.from) < 0.6), "and still starts and ends where the hand did", [a, b, e].map(q => `${q.from.toFixed(1)}…${q.to.toFixed(1)}`).join(", ")); ok(!a.line && /^M.*L/.test(b.line) && b.gone, "a line shows the string while drawing, and goes after");
+  ok(!o.errs.length, "no errors", o.errs.join("; ") || undefined); await o.ctx.close(); return ["\na steady hand", out];
+}
 (async () => {
   const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
-  try { const only = (process.env.ONLY || "desktop,phone,together").split(","); for (const [title, out] of await Promise.all(Object.entries({ desktop, phone, together }).filter(([k]) => only.includes(k)).map(([, run]) => run(browser)))) { console.log(title); out.forEach(a => check(...a)); } }
+  try { const only = (process.env.ONLY || "desktop,phone,together,steady").split(","); for (const [title, out] of await Promise.all(Object.entries({ desktop, phone, together, steady }).filter(([k]) => only.includes(k)).map(([, run]) => run(browser)))) { console.log(title); out.forEach(a => check(...a)); } }
   catch (e) { console.error(e); fails++; }
   await browser.close(); fs.rmSync(dir, { recursive: true, force: true }); console.log(fails ? `\n${fails} FAILED` : "\nall passed"); process.exit(fails ? 1 : 0);
 })();

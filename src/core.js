@@ -3133,26 +3133,31 @@
       for (let e = 0; e < n; e++) if (K[e] >= 0) { this.K[j] = K[e]; this.V[j] = V[e]; let i = this.at(K[e]); while (H[i] !== 0) i = (i + 1) & m; H[i] = ++j; }
       this.n = this.live = j;
     }
+    // a copy to come back to: `kept` holds it small, `of` makes a table of it again, in the same order
+    kept() { return { K: this.K.slice(0, this.n), V: this.V.slice(0, this.n) }; }
+    static of(s) { const E = new EdgeMap(s.K.length + 1000), H = E.H, m = E.mask; E.K.set(s.K); E.V.set(s.V); E.n = s.K.length;
+      for (let e = 0; e < E.n; e++) if (E.K[e] >= 0) { let i = E.at(E.K[e]); while (H[i] !== 0) i = (i + 1) & m; H[i] = e + 1; E.live++; } return E; }
     get size() { return this.live; }
     keys() { const out = [], K = this.K; for (let e = 0; e < this.n; e++) if (K[e] >= 0) out.push(K[e]); return out; }
   }
-  function meshEditor(solid) {
-    const P = Array.from(solid.pos), T = Array.from(solid.idx), E = new EdgeMap(T.length);
-    const S = Array.from({ length: T.length / 3 }, (_, t) => t);    // the original triangle each one came from
+  // `from` (what keep() gave) starts where that editor was, as if it had never gone on: the same cuts after it give the same mesh (Session 100)
+  function meshEditor(solid, from) {
+    const P = Array.from(from ? from.P : solid.pos), T = Array.from(from ? from.T : solid.idx), E = from ? EdgeMap.of(from.E) : new EdgeMap(T.length);
+    const S = from ? Array.from(from.S) : Array.from({ length: T.length / 3 }, (_, t) => t);    // the original triangle each one came from
     let S2 = null;                                                   // and the one it came from since mark() (Session 98)
     let fresh = null;                                                // the triangles split since swapDiagonals last looked, while refining
-    const nv0 = P.length / 3, born = [];                             // each corner added: the two it lies between and how far along (Session 98)
+    const nv0 = from ? from.nv0 : P.length / 3, born = from ? Array.from(from.born) : [];                             // each corner added: the two it lies between and how far along (Session 98)
     const key = (a, b) => a < b ? a * EB + b : b * EB + a;
     const pack = (t0, t1) => (t0 + 1) + (t1 >= 0 ? (t1 + 1) * EB : 0);
     const note = (k, t) => {                             // one or two triangles per edge; more is non-manifold (-1)
       const e = E.get(k);
       if (e === undefined) E.set(k, t + 1); else if (e > 0 && e < EB) E.set(k, e + (t + 1) * EB); else E.set(k, -1);
     };
-    for (let t = 0; t < T.length / 3; t++) { const a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2]; note(key(a, b), t); note(key(b, c), t); note(key(c, a), t); }
-    const swap = (k, from, to) => {
+    if (!from) for (let t = 0; t < T.length / 3; t++) { const a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2]; note(key(a, b), t); note(key(b, c), t); note(key(c, a), t); }
+    const swap = (k, was, to) => {
       const e = E.get(k); if (e === undefined || e < 0) return;
       let t0 = e % EB - 1, t1 = Math.floor(e / EB) - 1;
-      if (t0 === from) t0 = to; else if (t1 === from) t1 = to;
+      if (t0 === was) t0 = to; else if (t1 === was) t1 = to;
       E.set(k, pack(t0, t1));
     };
     // split edge a-b at (x, y, z); returns the new vertex, or -1 when the edge is not a clean one
@@ -3183,7 +3188,9 @@
     }
     // edges filed by where their middles are (built the first time a cut asks for a region), so a cut along a
     // brush stroke looks only at the edges near it, not at every edge of a big model
-    let eIdx = null, eCell = 4, eMax = 0;
+    const idxKept = () => { let n = 0; eIdx.forEach(L => { n += L.length; }); const c = new Float64Array(eIdx.size), len = new Int32Array(eIdx.size), all = new Float64Array(n); let i = 0, j = 0; eIdx.forEach((L, k) => { c[i] = k; len[i++] = L.length; all.set(L, j); j += L.length; }); return { c, len, all }; };
+    const idxOf = q => { const m = new Map(); let j = 0; for (let i = 0; i < q.c.length; i++) { m.set(q.c[i], Array.from(q.all.subarray(j, j + q.len[i]))); j += q.len[i]; } return m; };
+    let eIdx = from && from.idx ? idxOf(from.idx) : null, eCell = from ? from.eCell : 4, eMax = from ? from.eMax : 0;
     const eCellKey = (i, j, k) => ((i + 32768) * 65536 + (j + 32768)) * 65536 + (k + 32768);
     function eAdd(k) {
       const a = Math.floor(k / EB), b = k % EB, x = (P[3 * a] + P[3 * b]) / 2, y = (P[3 * a + 1] + P[3 * b + 1]) / 2, z = (P[3 * a + 2] + P[3 * b + 2]) / 2;
@@ -3384,7 +3391,9 @@
       tris: () => T.length / 3,
       solid: () => ({ pos: new Float32Array(P), idx: new Uint32Array(T) }),
       source: () => Int32Array.from(S),
-      mark: () => { S2 = Array.from({ length: T.length / 3 }, (_, t) => t); }, sinceMark: () => S2 ? Int32Array.from(S2) : null
+      mark: () => { S2 = Array.from({ length: T.length / 3 }, (_, t) => t); }, sinceMark: () => S2 ? Int32Array.from(S2) : null,
+      // everything needed to go on from here later (`from`), in plain number arrays: about 70 bytes a triangle, a third of what the editor itself takes
+      keep: () => ({ P: Float64Array.from(P), T: Int32Array.from(T), S: Int32Array.from(S), born: Float64Array.from(born), nv0, E: E.kept(), idx: eIdx && idxKept(), eCell, eMax })
     };
   }
   // per triangle: centre, unit normal, area, and the neighbour across each edge (-1: none or non-manifold)

@@ -52,6 +52,38 @@ console.log("the parts of a figure made in one piece");
   check(same === w, "matching parts get the same colour: arms, legs, hands", `${same} of ${w}`);
 }
 
+console.log("\na model that came with its own colours");
+// the same figures in clothes, with a badge, a stripe and cheeks that are only colour, light from above and a picture's grain in it
+const COLOURS = { base: [170, 120, 74], leg: [70, 62, 60], boot: [40, 34, 32], body: [52, 96, 170], belt: [40, 34, 32], arm: [52, 96, 170], hand: [232, 184, 150], neck: [232, 184, 150], head: [232, 184, 150], ear: [232, 184, 150], nose: [232, 184, 150], eye: [236, 236, 230], hair: [92, 52, 28] };
+const coloured = ({ f, T, cls }, grain, plain) => {
+  const names = f.names.slice(), mine = Int32Array.from(cls), id = n => { const i = names.indexOf(n); return i < 0 ? names.push(n) - 1 : i; }, rnd = C.seededRandom(5), rgb = new Uint8Array(3 * T.n);
+  for (let t = 0; t < T.n; t++) {
+    const x = T.cen[3 * t], y = T.cen[3 * t + 1], z = T.cen[3 * t + 2], nm = f.names[cls[t]]; let c = COLOURS[plain ? "hand" : kind(nm)];
+    if (!plain && nm === "body" && z > 0 && Math.hypot(x - 4, y - 62) < 3) { c = [196, 40, 44]; mine[t] = id("badge"); }
+    if (!plain && nm === "body" && y > 50 && y < 53) { c = [236, 236, 230]; mine[t] = id("stripe"); }
+    if (!plain && nm === "head" && z > 0 && Math.hypot(Math.abs(x) - 6, y - 89) < 2) { c = [226, 120, 110]; mine[t] = id(x > 0 ? "right cheek" : "left cheek"); }
+    const l = 0.78 + 0.22 * T.nrm[3 * t + 1], g = grain * (rnd() - 0.5); for (let k = 0; k < 3; k++) rgb[3 * t + k] = Math.max(0, Math.min(255, c[k] * l + g + 0.4 * grain * (rnd() - 0.5)));
+  }
+  const area = new Float64Array(names.length), own = names.map(() => []); for (let t = 0; t < T.n; t++) { area[mine[t]] += T.area[t]; own[mine[t]].push(t); }
+  return { f, T, cls: mine, names, rgb, area, own };
+};
+{ const score = (q, R, from, to) => { let g = 0, b = 0, n = 0; const rnd = C.seededRandom(8); for (let p = from; p < to; p++) if (q.own[p].length >= 12) for (let i = 0; i < 3; i++) { const t = q.own[p][Math.floor(rnd() * q.own[p].length)], S = C.partStops(R, t), v = S.map(s => iouOf(q.T, q.cls, q.area[p], C.partTris(R, q.T, s.node), p)); g += v[C.partGuess(R, S)]; b += Math.max(...v); n++; } return [g, b, n]; };
+  const sum = { shape: [0, 0, 0], both: [0, 0, 0], only0: [0, 0, 0], only1: [0, 0, 0], rough0: [0, 0, 0], rough1: [0, 0, 0] }, add = (k, v) => v.forEach((x, i) => { sum[k][i] += x; }), first = k => sum[k][0] / sum[k][2], any = k => sum[k][1] / sum[k][2], say = k => `${first(k).toFixed(2)}, at some size ${any(k).toFixed(2)}`;
+  figures.forEach((q, i) => { const c = coloured(q, [0, 14, 22, 14][i]), R1 = C.meshParts(q.f.solid, q.T, c.rgb), m = q.f.names.length, bad = coloured(q, 74, true), R2 = C.meshParts(q.f.solid, q.T, bad.rgb);
+    add("shape", score(c, q.R, 0, m)); add("both", score(c, R1, 0, m)); add("only0", score(c, q.R, m, c.names.length)); add("only1", score(c, R1, m, c.names.length)); add("rough0", score(bad, q.R, 0, m)); add("rough1", score(bad, R2, 0, m)); });
+  check(first("only1") > 0.65 && any("only1") > 0.88 && any("only0") < 0.3, "a badge, a stripe and cheeks that are only painted on are found", `the first guess covers ${say("only1")}; by the shape alone ${say("only0")}`);
+  check(first("both") > first("shape") && any("both") > any("shape"), "and arms, boots and hands are found better than by their shape alone", `${say("both")}; by the shape alone ${say("shape")}`);
+  check(first("rough1") > first("rough0") - 0.03 && any("rough1") > any("rough0") - 0.03, "a rough texture that says nothing does no harm", `${say("rough1")}; by the shape alone ${say("rough0")}`); }
+{ // a cream ball with a red patch, its colours at the corners: between them lies a line of pink triangles
+  const N = 96, M = 48, pos = [], idx = [], col = [], at = (i, j) => j * N + i % N;
+  for (let j = 0; j <= M; j++) for (let i = 0; i < N; i++) { const a = 2 * Math.PI * i / N, b = Math.PI * (j + 0.5) / (M + 1), x = 20 * Math.sin(b) * Math.cos(a), y = 20 * Math.sin(b) * Math.sin(a), z = 20 * Math.cos(b); pos.push(x, y, z); col.push(Math.hypot(x, z) < 8 && y < 0 ? [217, 38, 38] : [234.6, 224.4, 198.9]); }
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) idx.push(at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i + 1, j));
+  const solid = { pos: Float32Array.from(pos), idx: Uint32Array.from(idx) }, T = C.meshTopology(solid), rgb = C.modelTriColours(solid, null, solid, { cc: idx.flatMap(v => col[v]), tex: [] }), calm = C.calmColours(T, rgb);
+  const pal = C.modelPalette(T, rgb, 4), few = C.palApart(C.modelPalette(T, calm, 4)), share = (c, p) => { const l = C.modelColourLabels(T, c, p, 2), a = new Float64Array(p.length); for (let t = 0; t < T.n; t++) a[l[t]] += T.area[t] / T.total; return a; };
+  const red = share(calm, few)[few.findIndex(c => c.rgb[1] < 100)], want = (1 - Math.sqrt(1 - 0.16)) / 2;
+  check(pal.length === 4 && few.length === 2, "a cream ball with a red patch opens in two filaments, not four", `${pal.length} → ${few.length}`); check(Math.abs(red / want - 1) < 0.12, "and the patch keeps its size", `${pct(red)} of the ball, drawn as ${pct(want)}`);
+  const near = [{ rgb: [1, 1, 1], keys: [[10, 0, 0]] }, { rgb: [2, 2, 2], keys: [[13, 0, 0]] }, { rgb: [3, 3, 3], keys: [[16, 0, 0]] }]; check(C.palApart(near).length === 1 && near[0].keys.length === 1 && C.palApart([near[0], { rgb: [9, 9, 9], keys: [[16, 0, 0]] }]).length === 2, "two you can tell apart stay two, and the list given is left as it was"); }
+
 console.log("\nsmooth borders between parts");
 { const { f, T, cls, R, area, own } = figures[0], p = f.names.indexOf("left arm"), S = C.partStops(R, own[p][own[p].length >> 1]), v1 = S.map(s => iouOf(T, cls, area[p], C.partTris(R, T, s.node), p)), g = S[v1.indexOf(Math.max(...v1))], lab = new Uint8Array(T.n); for (const t of C.partTris(R, T, g.node)) lab[t] = 1;
   const v = C.labelValues(f.solid, lab, 1), ed = C.meshEditor(f.solid), v0 = C.checkMesh(f.solid); ed.cutValues(v); const cut = ed.solid(), m = C.checkMesh(cut);
@@ -154,6 +186,29 @@ async function settle() { const MF = win.MakerForge, r0 = MF.rev; for (let i = 0
     const key = (k, x) => document.body.dispatchEvent(new win.KeyboardEvent("keydown", Object.assign({ key: k, bubbles: true, cancelable: true }, x))), r1 = P.ui.r;
     key("[", { ctrlKey: true, altKey: true, modifierAltGraph: true }); check(P.ui.r < r1, "[ works with AltGr, as on a Swedish keyboard", `${r1} → ${P.ui.r} mm`); const r2 = P.ui.r; key("[", { ctrlKey: true }); check(P.ui.r === r2, "Ctrl and [ stays the browser's own"); key("p"); check(P.ui.tool === "part", "P picks the Part tool");
     $$("#tabs button").find(b => b.dataset.k === "make").click(); await sleep(50); check(d.hidden, "they leave with the Paint tab"); }
+  console.log("\nin the app: a model with its own colours");
+  { const q = coloured({ f: figures[1].f, T: figures[1].T, cls: figures[1].cls }, 10), I = q.f.solid.idx, V = q.f.solid.pos, badge = q.names.indexOf("badge");
+    // an OBJ with a colour at each corner: the badge red, the rest as it is, or all of it green
+    const obj = paint => { const col = new Float64Array(V.length), w = new Float64Array(V.length / 3); for (let t = 0; t < q.T.n; t++) for (let k = 0; k < 3; k++) { const v = I[3 * t + k]; w[v]++; for (let j = 0; j < 3; j++) col[3 * v + j] += paint(t)[j]; }
+      const out = []; for (let v = 0; v < w.length; v++) out.push(`v ${V[3 * v]} ${V[3 * v + 1]} ${V[3 * v + 2]} ` + [0, 1, 2].map(j => (col[3 * v + j] / w[v] / 255).toFixed(4)).join(" ")); for (let t = 0; t < I.length; t += 3) out.push(`f ${I[t] + 1} ${I[t + 1] + 1} ${I[t + 2] + 1}`); return out.join("\n"); };
+    const load = async text => { st().paint.ops = []; await P.importModel(new win.File([text], "figure.obj")); await settle(); await sleep(60); await settle(); }, tree = () => { const p = MF.parts[0], b = p.pc.base || p.pc; return { R: b.canon && b.canon.parts, T: b.canon && b.canon.topo, rgb: b.canon && b.canon.rgb, model: b.modelRgb }; };
+    const ask = async () => { await repaint([{ k: "parts", count: 12, slots: [0, 1, 2, 3], turn: 0 }]); return tree(); };       // (any step that uses the parts)
+    await load(obj(t => [q.rgb[3 * t], q.rgb[3 * t + 1], q.rgb[3 * t + 2]])); check(st().paint.ops.some(o => o.k === "model"), "it opens in its own colours"); const a = await ask(), red = (r, t) => r[3 * t] > 130 && r[3 * t + 1] < 80 && r[3 * t + 2] < 80;
+    let t0 = -1, big = 0, c = [0, 0, 0], w = 0; for (let t = 0; t < a.T.n; t++) if (red(a.rgb, t)) { w += a.T.area[t]; for (let j = 0; j < 3; j++) c[j] += a.T.cen[3 * t + j] * a.T.area[t]; } c = c.map(v => v / w); let bd = 1e9; for (let t = 0; t < a.T.n; t++) { const d = Math.hypot(...[0, 1, 2].map(j => a.T.cen[3 * t + j] - c[j])); if (d < bd && red(a.rgb, t)) { bd = d; t0 = t; } }
+    const S = C.partStops(a.R, t0), g = S[C.partGuess(a.R, S)], step = { k: "part", at: [[...[0, 1, 2].map(j => a.T.cen[3 * t0 + j]), ...[0, 1, 2].map(j => a.T.nrm[3 * t0 + j]), g.area / a.R.total, 0]], slot: 1 };
+    await repaint([one(step)]); const got = area()[1]; check(Math.abs(got / q.area[badge] - 1) < 0.25, "a click on the badge paints the badge, though nothing in the shape shows it", `${got.toFixed(1)} mm² of ${q.area[badge].toFixed(1)}`);
+    await repaint([br({ pts: [c], n: step.at[0].slice(3, 6), r: 6, in: one(step.at) })]); check(area()[1] > 0 && area()[1] < 1.3 * q.area[badge], "and a wide brush can stay inside it", `${area()[1].toFixed(1)} mm² with a 12 mm brush`);
+    await repaint([one(step)]); const text = MF.projectPayload(true), open = async v => { const inp = document.querySelector("#projInput"); Object.defineProperty(inp, "files", { value: [new win.File([v], "p.json", { type: "application/json" })], configurable: true }); inp.dispatchEvent(new win.Event("change")); await sleep(500); await settle(); await sleep(60); await settle(); };
+    await open(text); check(Math.abs(area()[1] - got) < 0.02 * got, "saved and opened again: the same badge", `${(area()[1] || 0).toFixed(1)} mm²`);
+    { const had = P.part.helperMin; P.part.helperMin = 1000; const p = MF.parts[0], b = p.pc.base || p.pc; b.canon.parts = b.canon.masks = b.canon.nodes = b.cutAt = b.sharp = b.live = b.painted = null; p.paintSig = null; P.repaint(); await sleep(70); await settle(); for (let i = 0; i < 200 && P.part.jobs; i++) await sleep(50); await settle();
+      check(P.part.jobs === 0 && Math.abs(area()[1] - got) < 0.02 * got, "found beside the page: the same badge", `${(area()[1] || 0).toFixed(1)} mm²`); P.part.helperMin = had; }
+    // no filament for the lines in between; a step from an older project (it does not say rims) paints as it did
+    { const m = P.cleanPaint({ on: true, ops: [{ k: "model", colours: 4, pal: [{ rgb: [230, 40, 40], keys: [[24, 66, 46]] }, { rgb: [235, 225, 200], keys: [[45, -1, 14]] }, { rgb: [228, 162, 145], keys: [[36, 22, 19]] }], slots: [0, 1, 2], use: "model", smooth: true }] }).ops[0], bad = P.cleanPaint({ on: true, ops: [{ ...m, rims: "<b>" }, { ...m, rims: false }] }).ops;
+      check(!("rims" in m) && !("rims" in bad[0]) && bad[1].rims === false, "a step from an older project stays as it was, and nonsense is dropped"); }
+    // the same shape in another colour: neither its parts nor its colours are the first one's
+    await load(obj(() => [40, 160, 70])); const col = tree().model; let green = 0; for (let t = 0; col && t < col.length / 3; t++) if (Math.abs(col[3 * t] - 40) < 6 && Math.abs(col[3 * t + 1] - 160) < 6) green++; check(col && green === col.length / 3, "the same shape opened again in another colour has the new one", col && `${green} of ${col.length / 3} triangles`);
+    await ask(); await repaint([one(step)]); check(!(Math.abs((area()[1] || 0) / q.area[badge] - 1) < 0.25), "and the badge that is not there any more is no part of it", `${(area()[1] || 0).toFixed(1)} mm²`); }
+
   const errs = env.errors || []; console.log("errors:", errs.length ? errs : "none"); if (errs.length) fails++;
   console.log(fails ? `\n${fails} FAILED` : "\nall passed"); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

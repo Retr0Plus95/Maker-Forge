@@ -666,7 +666,7 @@ GLB files are measured in metres; the app turns them into millimetres. A model t
 
 **Auto colour** paints the model for you, and follows it when its size or shape changes:
 
-- **Parts of the model** (new in 0.73): finds the arms, the ears, the boots from the shape alone and gives each a colour, matching parts the same one. **About how many parts** finds more or fewer, **Move the colours round** hands them out differently, and a click with **✨ Part** changes any single one.
+- **Parts of the model** (new in 0.73): finds the arms, the ears, the boots from the shape (and, since 0.73.3, from the model's own colours when it came with any) and gives each a colour, matching parts the same one. **About how many parts** finds more or fewer, **Move the colours round** hands them out differently, and a click with **✨ Part** changes any single one.
 - **Height bands**: colours stacked in layers.
 - **Colour fade**: one filament fading into another, layer by layer.
 - **Stripes**, **tops and sides**, **separate pieces**, **smooth areas** split at sharp edges.

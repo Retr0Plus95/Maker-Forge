@@ -4310,7 +4310,30 @@ looks for, and let go when the object changes. It costs memory (about 60 MB for 
 **The rest.** A stroke in pieces has `go: true` on all but the first, and the Paint list shows it as one (`paintSteps`). The steadying brush (`STEADY`, `steadyTo`): the brush trails the pointer by 24 or 60 pixels of the
 screen; a line shaking by 6 px came out 0.98 mm off without it, 0.16 with a little, 0.07 with a lot.
 
-**From 0.75's "What 0.73 left"** in ROADMAP.md these are done now: the steadying brush and the put-together paint. Left: parts told apart by colour as well as shape, names for the parts found.
+**From 0.75's "What 0.73 left"** in ROADMAP.md these are done now: the steadying brush and the put-together paint. Left: parts told apart by colour as well as shape (done in 0.73.3, below), names for the parts found.
+
+**Tested.** All pass on 0.73.2: smoke, paint, strokes, together, sharp, photo, project, speed, memo, art, print, look, relief, click to colour (Node), join, aimodel, the fingerprints (unchanged), the box audit, the
+save check, the browser check from disk and under the website's rules, the paint-move, parts and style checks. `test:rough` failed once while other work kept the computer busy (its "an exact build stops" check is a race) and passed alone.
+
+## Session 100, third part: a model's own colours (v0.73.3)
+
+**Parts by colour.** `meshParts(solid, topo, rgb)` takes each triangle's own colour; `colourEdges` raises an edge's strength to how far apart the colours on its two sides are, so the same tree, borders and guesses work on
+both. The colours are smoothed but not across a step, light and shade count half (`photoKey`), and the thresholds rise with the grain measured on the model (`colourGrain`): with fixed ones a rough texture cut the shape's own parts
+to pieces (0.78 → 0.65). `calmFrom` takes away the rim where two colours blend (corners' colours blend over a triangle, several once the app has made the mesh finer): calm places keep their colour, a triangle in the rim takes
+the nearest calm colour. Measured on four dressed figures (`coloured` in `tools-parts-paint-test.js`), overlap of the first guess / the best size: painted-on details 0.07 / 0.14 by shape, **0.79 / 0.96** with colours; the
+shape's own parts 0.79 / 0.86, **0.85 / 0.89**. With colours only at the corners of a coarse mesh the details come out at about 0.5 / 0.7: found, less exactly.
+In the app: `pc.colourOf`, `canonColours`; `ownColours` throws away what a kept mesh had from another texture (that was a bug in 0.71.1 too: the mesh is kept by shape, so a re-textured model was painted in the old colours).
+**Fewer filaments.** New "model" steps say `rims:false`: palette and labels come from `calmColours`, and `palApart` makes one of two colours under 5 apart. A step without it (older projects) paints as before.
+**Sizes.** `partStops` leaves out a node whose border runs along no fold and no colour change for more than 60% of its length (a smooth ball offered 16 sizes, now 6).
+
+**Opened during a build.** `rebuildAll` returns at once while another build runs (it only asks for one more), so what came after `await rebuildAll()` worked on the old model: a coloured model came in unpainted (in 0.71.1 too; found
+because `test:aimodel` failed on a busy computer). `buildNow` waits its turn; opening a model, a project and a quick start use it.
+
+**Tested.** All pass on 0.73.3: smoke, project, paint, parts, strokes, together, sharp, photo, aimodel, click to colour (Node), speed, memo, cut, join, art, print, look, workshop, rough, the fingerprints (unchanged), the box audit, the save check, the browser
+check from disk and under the website's rules, the parts, paint-move and style checks. Run two `tools-browser-check.js` one after the other, not at once: they share the `browser-check/` folder. The project test's photo frame needs 11 of its 15
+seconds, so it can fail on a busy computer. Not checked: Firefox, Safari, a real phone, a slicer, a print; click to colour in Chromium (its two files are not here).
+
+**Left from 0.75:** names for the parts found; a painted 3MF's own filaments as colours for the parts (`importPaint` is not used for this yet).
 
 
 ## Next

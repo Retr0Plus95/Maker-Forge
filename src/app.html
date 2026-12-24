@@ -10665,7 +10665,7 @@ function helperMain(){
         }
         r = { lights, shaded, lab, info }; tr = shaded.filter(Boolean).map(q => q.buffer).concat(lab ? [lab.buffer] : []);
       }
-      else if (fn === "parts"){ r = PRCore.meshParts(args[0], args[1]); tr = Object.values(r).filter(v => ArrayBuffer.isView(v)).map(v => v.buffer); }
+      else if (fn === "parts"){ r = PRCore.meshParts(args[0], args[1], args[2]); tr = Object.values(r).filter(v => ArrayBuffer.isView(v)).map(v => v.buffer); }
       else if (fn === "paintMesh"){ r = PRCore.paintMesh(...args); const all = o => Object.values(o).flatMap(v => ArrayBuffer.isView(v) ? [v.buffer] : v && typeof v === "object" ? all(v) : []); tr = [...new Set(all(r))]; }
       else if (fn === "ping") r = "pong";
       else throw new Error("no such job: " + fn);
@@ -12102,7 +12102,7 @@ function photoLabels(pc, o){
   if (views.length && o.pal.length){
     const tmp = new Uint8Array(n).fill(PAINT_LEAVE);
     info = C.paintFromPhotos(pc.solid, pc.topo, tmp, views, { slots:o.pal.map((_, i) => i), fill:o.fill, speck:o.speck, smooth:o.smooth, shape:o.shape !== false,
-      parts:o.parts === true && o.shape !== false && o.fill ? (partCanon(pc).solid === pc.solid ? partsOf(pc) : null) || C.meshParts(pc.solid, pc.topo) : null });
+      parts:o.parts === true && o.shape !== false && o.fill ? (partCanon(pc).solid === pc.solid && !pc.colourOf ? partsOf(pc) : null) || C.meshParts(pc.solid, pc.topo) : null });
     for (let t=0;t<n;t++) if (tmp[t] !== PAINT_LEAVE) lab[t] = tmp[t];
   }
   r = { lab, info, views:views.length, pal:o.pal.length };
@@ -12381,7 +12381,7 @@ const opCopies = o => o.copies || (o.k === "fill" ? C.symmetryCopies([o.p], o.n 
 const spotCopies = (p, q, facing, o) => p.own ? ownCopies(p, Object.assign({}, o, ownTag(p)), [toOwn(p, q)], facing) : C.symmetryCopies([q], facing, o.mirror, o.radial);
 
 /* ---- the parts of a model (Session 98) ----
-   C.meshParts groups the model into a tree of possible parts (an eye in a face in a head), from its shape alone. A painted part
+   C.meshParts groups the model into a tree of possible parts (an eye in a face in a head), from its shape, and from its own colours when it came with any (canonColours). A painted part
    is remembered by a spot on it and its share of the model's surface, not by triangles: at = [[x,y,z, nx,ny,nz, share, model part], …].
    Everything is worked out on pc.canon, the mesh at normal detail before any cut (pc itself, mostly), then handed on to
    the finer mesh and to the one cut along the paint's edges. Past partsHelperMin triangles the helper thread finds the
@@ -12392,15 +12392,31 @@ function partsOf(pc){
   const c = partCanon(pc); if (c.parts) return c.parts;
   if (!partsNow && !c.onPage && c.topo.n >= partsHelperMin){
     if (c.job) return null;
-    const q = c.topo; c.job = onHelper("parts", [{ pos:c.solid.pos, idx:c.solid.idx }, { n:q.n, total:q.total, cen:q.cen, nrm:q.nrm, area:q.area, nbr:q.nbr }]);
-    if (c.job){
+    const q = c.topo, job = c.job = onHelper("parts", [{ pos:c.solid.pos, idx:c.solid.idx }, { n:q.n, total:q.total, cen:q.cen, nrm:q.nrm, area:q.area, nbr:q.nbr }, canonColours(pc, c)]);
+    if (job){
       partJobsOut++;
-      c.job.then(R => { c.parts = c.parts || R; }).catch(err => { c.tries = (c.tries || 0) + 1; if (!/replaced/.test(err.message) || c.tries > 3) c.onPage = true; })
-        .finally(() => { c.job = null; partJobsOut--; if (paintOps().some(opUsesParts)) repaint(true); paintDock(); });
+      job.then(R => { if (c.job === job) c.parts = c.parts || R; }).catch(err => { c.tries = (c.tries || 0) + 1; if (!/replaced/.test(err.message) || c.tries > 3) c.onPage = true; })
+        .finally(() => { if (c.job === job) c.job = null; partJobsOut--; if (paintOps().some(opUsesParts)) repaint(true); paintDock(); });
       return null;
     }
   }
-  return c.parts = C.meshParts(c.solid, c.topo);
+  return c.parts = C.meshParts(c.solid, c.topo, canonColours(pc, c));
+}
+// the colours a model came with (Session 100), one for each triangle of the mesh its parts are found on; null when it has none
+function canonColours(pc, c){
+  const b = pc.base || pc, own = b.colourOf; if (!own) return null;
+  if (!c.rgb){
+    let src = b.src || null; if (c.map){ src = new Int32Array(c.topo.n); for (let t=0;t<c.map.length;t++) src[c.map[t]] = b.src ? b.src[t] : t; }
+    c.rgb = C.modelTriColours(c.solid, src, own.solid, modelColourData(own.ic));
+  }
+  return c.rgb;
+}
+// a mesh is kept by its shape: when a model of the same shape comes with other colours, what was made from the old ones goes
+function ownColours(p, pc){
+  if (p.importColour ? pc.colourOf && pc.colourOf.ic === p.importColour : !pc.colourOf) return;
+  pc.colourOf = p.importColour ? { ic:p.importColour, solid:p.solid0 || p.solid } : null;
+  pc.modelRgb = pc.modelCalm = pc.model = pc.cutAt = pc.masks = pc.sharp = pc.live = pc.painted = null; p.paintSig = null;
+  if (pc.canon) pc.canon.parts = pc.canon.rgb = pc.canon.nodes = pc.canon.masks = pc.canon.split = pc.canon.job = null;
 }
 const partKey = at => JSON.stringify(at), partLayerKey = o => "all:" + JSON.stringify([o.count, o.slots, o.turn || 0]);
 const keepFew = (map, k, v, max) => { map.set(k, v); if (map.size > max) map.delete(map.keys().next().value); return v; };
@@ -12603,6 +12619,7 @@ function applyPaint(repaintOnly){
       if (hit){ pc = hit; paintByContent.delete(ck); paintByContent.set(ck, hit); paintCache.set(p.solid0, pc); }
       else keepFine(p.solid0, pc = Object.assign(C.paintMesh(p.solid0, L, E1, target ? cuts : [], PAINT_MAX_TRIS), { key, grid:null }), target);
     }
+    ownColours(p, pc);
     let use = pc;
     let sk = state.paint.sharp !== false && target ? sharpKey(mine) : "";
     if (sk && mine.some(opUsesParts) && !partsOf(pc)) sk += "|parts to come";      // cut again once the helper has found them
@@ -13332,6 +13349,13 @@ async function exactModel(){
   while (busy) await new Promise(r => setTimeout(r, 30));
   clearTimeout(timer); clearTimeout(exactTimer);          // a rough build that finished meanwhile armed its exact one again
   if (modelRough || rebuildPending){ rebuildPending = false; await rebuildAll(false); }
+}
+// builds what is set now and returns when that model is there. rebuildAll alone, during another build, only asks for one more and returns at once:
+// a coloured model opened just then came in without its colours (v0.73.3)
+async function buildNow(resetItems){
+  while (busy){ queued = true; await new Promise(r => setTimeout(r, 10)); }
+  clearTimeout(timer); clearTimeout(exactTimer); rebuildPending = false;
+  await rebuildAll(resetItems);
 }
 async function rebuildAll(resetItems, mode){
   if (busy){ queued = true; return; }
@@ -18953,7 +18977,7 @@ function removeSlot(i){
 const PAINT_METHODS = [
   ["model","The model's own colours","For a model that comes with colours, like one from an AI model maker (a GLB, or an OBJ with its colours or pictures): its colours, in your filaments."],
   ["photo","From a photo of the model","Got a coloured photo of this model? Drop it here: it is lined up with the model and its colours go on, the hidden sides too."],
-  ["parts","Parts of the model","Finds the arms, the ears, the boots from the shape alone and gives each its own colour, matching parts the same one. Then click any part to change it."],
+  ["parts","Parts of the model","Finds the arms, the ears, the boots from the shape, and from its own colours if the model came with any, and gives each a colour, matching parts the same one. Then click any part to change it."],
   ["height","Height bands","Bands of colour from the bottom up, like layers of a cake. The edges are cut straight into the model."],
   ["gradient","Colour fade","Two filaments fade into each other up the model, one layer at a time: sunsets, oceans, flames."],
   ["stripes","Stripes","A colour that repeats every few millimetres up the model, like a candy cane."],
@@ -18971,7 +18995,7 @@ function slotChoices(withKeep){ return [...(withKeep ? [["255","Keep as it is"]]
 function paintModelHeight(){ const B = modelBoundsOf(modelParts); return isFinite(B.mx[1]) ? Math.max(1, B.mx[1] - Math.min(0, B.mn[1])) : 50; }
 function newPaintOp(k){
   const H = paintModelHeight(), n = Math.min(3, state.slots.length), sl = [...Array(Math.max(2, n)).keys()].map(i => Math.min(i, state.slots.length-1));
-  if (k === "model"){ const o = { k, colours:clamp(Math.round(state.printer.colors || 4), 2, MAX_SLOTS), pal:[], slots:[], use:"model", smooth:true }; modelPickColours(o); return o.pal.length ? o : null; }
+  if (k === "model"){ const o = { k, colours:clamp(Math.round(state.printer.colors || 4), 2, MAX_SLOTS), pal:[], slots:[], use:"model", smooth:true, rims:false }; modelPickColours(o); return o.pal.length ? o : null; }
   if (k === "height") return { k, slots:sl, cuts:sl.slice(1).map((_,i) => +(H*(i+1)/sl.length).toFixed(1)) };
   if (k === "gradient") return { k, a:0, b:Math.min(1, state.slots.length-1), from:+(H*0.25).toFixed(1), to:+(H*0.75).toFixed(1), ends:true };
   if (k === "swap") return { k, from:0, to:Math.min(1, state.slots.length-1) };
@@ -20034,16 +20058,19 @@ function modelPickColours(o){
   const p = colouredPart(); if (!p){ o.pal = []; o.slots = []; return; }
   const src = p.solid0 || p.solid, ic = p.importColour;
   if (!ic._rgb || ic._rgbOf !== src){ ic._rgb = C.modelTriColours(src, null, src, modelColourData(ic)); ic._rgbOf = src; ic._topo = C.meshTopology(src); }
-  o.pal = C.modelPalette(ic._topo, ic._rgb, o.colours).map(c => ({ rgb:c.rgb, keys:c.keys.map(k => k.map(x => +x.toFixed(2))) }));
+  if (o.rims === false && ic._calmOf !== ic._rgb){ ic._calm = C.calmColours(ic._topo, ic._rgb); ic._calmOf = ic._rgb; }
+  o.pal = (o.rims === false ? C.palApart(C.modelPalette(ic._topo, ic._calm, o.colours)) : C.modelPalette(ic._topo, ic._rgb, o.colours)).map(c => ({ rgb:c.rgb, keys:c.keys.map(k => k.map(x => +x.toFixed(2))) }));
   if (o.use === "mine") photoNearestFilaments(o); else photoSetFilaments(o);
 }
-// which of the step's colours each triangle of a part's refined mesh gets, kept with the mesh
+// which of the step's colours each triangle of a part's refined mesh gets, kept with the mesh. rims:false (Session 100): no colours in
+// between along the outlines; a step from an older project does not say so, and paints as it did
 function modelLabels(pc, o, p){
-  const key = JSON.stringify([o.pal, o.smooth !== false]); if (!pc.model) pc.model = new Map();
+  const key = JSON.stringify([o.pal, o.smooth !== false, o.rims === false]); if (!pc.model) pc.model = new Map();
   let lab = pc.model.get(key);
   if (!lab){
     if (!pc.modelRgb) pc.modelRgb = C.modelTriColours(pc.solid, pc.src, p.solid0 || p.solid, modelColourData(p.importColour));
-    lab = C.modelColourLabels(pc.topo, pc.modelRgb, o.pal, o.smooth !== false ? 2 : 0);
+    if (o.rims === false && !pc.modelCalm) pc.modelCalm = C.calmColours(pc.topo, pc.modelRgb);
+    lab = C.modelColourLabels(pc.topo, o.rims === false ? pc.modelCalm : pc.modelRgb, o.pal, o.smooth !== false ? 2 : 0);
     pc.model.set(key, lab); if (pc.model.size > 3) pc.model.delete(pc.model.keys().next().value);
   }
   return lab;
@@ -20110,12 +20137,12 @@ async function importModelFile(file, others){
     }
   }
   state.items.forEach(d=>{ d.place = defaultPlace(); d.solids = null; });
-  userMoved = false; renderTab(); await rebuildAll(false);
+  userMoved = false; renderTab(); await buildNow(false);
   // a model with its own colours opens painted in them, in as many filaments as the printer loads
-  if (own && !again && !paint){
+  if (own && !again && !paint && state.base.type === "stl" && stlData === y){
     const o = newPaintOp("model");
     if (o){ state.paint.ops.push(o); state.paint.on = true; paintChanged(); renderTab();
-      notes.unshift(`This model has its own colours: they are painted on in ${o.pal.length} filaments. Change the number, or use your own filaments, on the Paint tab.`); }
+      notes.unshift(`This model has its own colours: they are painted on in ${o.pal.length} filament${o.pal.length === 1 ? "" : "s"}. Change the number, or use your own filaments, on the Paint tab.`); }
   }
   if (notes.length) notify(notes.join(" "));
   pushHistory();
@@ -20360,7 +20387,7 @@ function cleanPaint(P0){
           return keys.length ? { rgb, keys } : { rgb };
         });
         const sl = slots(o.slots, 8).slice(0, pal.length); while (sl.length < pal.length) sl.push(PAINT_LEAVE);
-        return { k:"model", colours:Math.round(num(o.colours, 2, MAX_SLOTS, 4)), pal, slots:sl, use:one(o.use, ["model","mine"]), smooth:o.smooth !== false };
+        return { k:"model", colours:Math.round(num(o.colours, 2, MAX_SLOTS, 4)), pal, slots:sl, use:one(o.use, ["model","mine"]), smooth:o.smooth !== false, ...(o.rims === false ? { rims:false } : {}) };
       }
       case "photo": {
         // the photos (by picture id), where each was taken from and how it lines up; the colours as lit
@@ -20804,7 +20831,7 @@ async function loadProject(data, kept){            // kept: the pictures' keys, 
     normalizeItem(it); it.solids = null; it._imgKey = ""; it._srcSig = "";
     if (it.asset && assets[it.asset]){ it.src = assets[it.asset].canvas; it.thumb = thumbURL(it.src); it.aspect = it.src.width/Math.max(1, it.src.height); }
   });
-  applyTheme(); renderTab(); renderStarts(); await rebuildAll(true); renderTab();
+  applyTheme(); renderTab(); renderStarts(); await buildNow(true); renderTab();
   logLine("Project opened");
   if (missingModel()) setTimeout(()=>notify(`This project was made with ${missingModel()}, which is not saved with it. Open that file again and its paint and settings come back.`), 400);
   return true;
@@ -21129,7 +21156,7 @@ function applyPreset(key){
     // with them, but only when a size changed that the model uses: a picture laid on it, or the one a cookie
     // cutter is cut from. A puzzle, a lithophane, a box, a phone case or a keychain's picture beside the name
     // was built twice for nothing (Session 28).
-    try { await rebuildAll(false); await new Promise(r=>setTimeout(r,60));
+    try { await buildNow(false); await new Promise(r=>setTimeout(r,60));
       const t = state.base.type, consumed = CONSUMES_ART[t] ? (state.items[state.active] || state.items[0]) : null;
       let changed = false;
       state.items.forEach(d=>{

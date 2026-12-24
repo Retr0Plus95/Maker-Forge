@@ -4083,7 +4083,9 @@
   // are the patches), A (area), H (what joining it cost), BL, BS and BO (its border's length, length times strength, and how much of it runs along no fold at all), Q (its sum of
   // positions and of their products, for its size and shape), S and L (each triangle edge's strength 0..1 and length),
   // tri, lo and hi (node i's triangles are tri[lo[i]..hi[i])), w (the width a fold is looked for over, mm), total.
-  function meshParts(solid, topo) {
+  // rgb (Session 100, optional): each triangle's own colour (0..255), for a model that came with colours. A clear change of colour ends a part
+  // too, so a stripe, an eye or a badge that is only painted on is found.
+  function meshParts(solid, topo, rgb) {
     const n = topo.n, P = solid.pos, I = solid.idx, nbr = topo.nbr, cen = topo.cen, D = Math.PI / 180;
     const step = (x, a, b) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
     const B = solidBounds(solid), diag = Math.hypot(B.mx[0] - B.mn[0], B.mx[1] - B.mn[1], B.mx[2] - B.mn[2]) || 1;
@@ -4109,6 +4111,7 @@
       const dot = Math.max(-1, Math.min(1, R0[3 * t] * R0[3 * u] + R0[3 * t + 1] * R0[3 * u + 1] + R0[3 * t + 2] * R0[3 * u + 2]));
       S[3 * t + k] = Math.max(q < 0 ? step(-q, -2 * D, 50 * D) : 0, dot < 0.7072 ? 0.4 * step(Math.acos(dot), 45 * D, 75 * D) : 0);
     }
+    if (rgb) colourEdges(topo, rgb, S);
     // the patches: triangles joined over their weakest edges first, up to 2 w² where there is no fold at all, then whatever is
     // still smaller than w²/2 into the neighbour it has least against
     const par = new Int32Array(n), ar = Float64Array.from(topo.area); for (let t = 0; t < n; t++) par[t] = t;
@@ -4167,6 +4170,53 @@
     const fill = lo.slice(0, nl); for (let t = 0; t < n; t++) tri[fill[leaf[t]]++] = t;
     return { n, nl, nn, leaf, up: up.slice(0, nn), kids: kids.slice(0, 2 * nn), A: A.slice(0, nn), H: H.slice(0, nn), BL: BL.slice(0, nn), BS: BS.slice(0, nn), BO: BO.slice(0, nn), Q: Q.slice(0, 9 * nn), S, L, tri, lo, hi, w, e, total };
   }
+  // the grain of a coloured surface: how far apart the colours of two neighbours usually are (outlines are few, so the one in the middle is no outline)
+  function colourGrain(topo, K) {
+    const n = topo.n, nbr = topo.nbr, h = new Int32Array(1024); let m = 0, c = 0, i = 0;
+    for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u > t) { h[Math.min(1023, Math.floor(8 * Math.hypot(K[3 * t] - K[3 * u], K[3 * t + 1] - K[3 * u + 1], K[3 * t + 2] - K[3 * u + 2])))]++; m++; } }
+    while (i < 1023 && (c += h[i]) < m / 2) i++; return i / 8;
+  }
+  // a rim of colours in between two others (corners' colours blend over a triangle or two, a picture's over a pixel): calm places keep their colour, and in
+  // the rim each triangle takes the colour of a calm place nearby, the one nearest to its own, so the outline comes to lie in the middle of the rim.
+  // K: three numbers a triangle. Returns the triangle each one's colour is taken from
+  function calmFrom(topo, K) {
+    const n = topo.n, nbr = topo.nbr, lim = 1 + 4 * colourGrain(topo, K), from = new Int32Array(n), best = new Float32Array(n).fill(40); let front = [];
+    const far = (t, u) => Math.hypot(K[3 * t] - K[3 * u], K[3 * t + 1] - K[3 * u + 1], K[3 * t + 2] - K[3 * u + 2]);
+    for (let t = 0; t < n; t++) { from[t] = t; let m = 0; for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u >= 0) m = Math.max(m, far(t, u)); } if (m < lim) { best[t] = 0; front.push(t); } }
+    for (let pass = 0; pass < 10 && front.length; pass++) {
+      const next = [];
+      for (const u of front) for (let k = 0; k < 3; k++) { const t = nbr[3 * u + k]; if (t < 0 || !best[t]) continue; const d = far(t, from[u]); if (d < best[t] - 0.01) { best[t] = Math.max(d, 1e-6); from[t] = from[u]; next.push(t); } }
+      front = next;
+    }
+    return from;
+  }
+  const keysOf = (rgb, n) => { const K = new Float32Array(3 * n); for (let t = 0; t < n; t++) K.set(photoKey(...srgbToLab(rgb[3 * t], rgb[3 * t + 1], rgb[3 * t + 2])), 3 * t); return K; };
+  // a model's own colours without the rims in between, so that no filament is spent on a line of pink between red and white
+  function calmColours(topo, rgb) {
+    const from = calmFrom(topo, keysOf(rgb, topo.n)), out = new Uint8Array(3 * topo.n);
+    for (let t = 0; t < topo.n; t++) { const u = from[t]; out[3 * t] = rgb[3 * u]; out[3 * t + 1] = rgb[3 * u + 1]; out[3 * t + 2] = rgb[3 * u + 2]; }
+    return out;
+  }
+  // where the colour changes: S (each triangle edge's strength, 0..1) is raised to how far apart the colours on its two sides are, light and shade
+  // counting as half (photoKey). The colours are smoothed first, but not across a step, so the grain of a picture goes and its outlines stay sharp.
+  // How far apart is far depends on the grain: a rough texture says nothing about parts, and must not cut the model to pieces
+  function colourEdges(topo, rgb, S) {
+    const n = topo.n, nbr = topo.nbr, step = (x, a, b) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    let K = keysOf(rgb, n), M = new Float32Array(3 * n);
+    const far = (t, u) => Math.hypot(K[3 * t] - K[3 * u], K[3 * t + 1] - K[3 * u + 1], K[3 * t + 2] - K[3 * u + 2]);
+    const soft = 10 + 0.3 * colourGrain(topo, K);
+    for (let pass = 0; pass < 6; pass++) {
+      for (let t = 0; t < n; t++) {
+        let a = topo.area[t], x = K[3 * t] * a, y = K[3 * t + 1] * a, z = K[3 * t + 2] * a, s = a;
+        for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u < 0) continue; const d = far(t, u) / soft; a = topo.area[u] * Math.exp(-d * d); x += K[3 * u] * a; y += K[3 * u + 1] * a; z += K[3 * u + 2] * a; s += a; }
+        s = s || 1; M[3 * t] = x / s; M[3 * t + 1] = y / s; M[3 * t + 2] = z / s;
+      }
+      const q = K; K = M; M = q;
+    }
+    const from = calmFrom(topo, K); for (let t = 0; t < n; t++) { const u = from[t]; M[3 * t] = K[3 * u]; M[3 * t + 1] = K[3 * u + 1]; M[3 * t + 2] = K[3 * u + 2]; }
+    K = M;
+    const left = 4 * colourGrain(topo, K); for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u >= 0) S[3 * t + k] = Math.max(S[3 * t + k], step(far(t, u), 5 + left, 18 + left)); }
+  }
   // how much a node looks like a part: how strongly it is closed off (its border's strength, and how short that border is for
   // its size), against the strongest seam inside it that divides it into two pieces of any size
   const partInner = new WeakMap(), partClosed = (R, i) => R.BL[i] > 1e-6 ? (R.BS[i] / R.BL[i] + 0.05) * Math.pow(Math.sqrt(Math.max(0, Math.min(R.A[i], R.total - R.A[i]))) / R.BL[i], 0.7) : 2;
@@ -4195,7 +4245,8 @@
       while (k + 1 < c.length && R.A[c[k + 1]] <= R.A[c[k]] * 1.15 && R.A[c[k + 1]] <= R.A[c[j]] * 1.3) { k++; const s = partScore(R, c[k]); if (s >= bs) { bs = s; b = k; } }
       all.push({ node: c[b], area: R.A[c[b]], score: bs }); j = k + 1;
     }
-    const good = all.filter(s => s.score >= 1 && s.area >= 3 * R.w * R.w);
+    // (a size whose border mostly runs along no fold and no change of colour is no part: a smooth ball offered fourteen of them, Session 100)
+    const good = all.filter(s => s.score >= 1 && s.area >= 3 * R.w * R.w && !(R.BL[s.node] > 1e-6 && R.BO[s.node] > 0.6 * R.BL[s.node]));
     return good.length ? good : [all[all.length - 1]];
   }
   // which of those sizes was probably meant: the one that looks most like a part and has a fold along all of its border
@@ -6168,6 +6219,12 @@
       rgba[4 * j] = rgb[3 * lo]; rgba[4 * j + 1] = rgb[3 * lo + 1]; rgba[4 * j + 2] = rgb[3 * lo + 2]; rgba[4 * j + 3] = 255;
     }
     return photoPalette(rgba, mask, m, 1, k);
+  }
+  // colours of a palette nobody could tell apart in filament (rounding makes two beiges of one) become one: the first, with the keys of both
+  function palApart(pal, min) {
+    const out = [];
+    for (const c of pal) { const d = out.find(q => q.keys.some(a => c.keys.some(b => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < (min || 5)))); if (d) d.keys = d.keys.concat(c.keys).slice(0, 24); else out.push(Object.assign({}, c, { keys: c.keys.slice() })); }
+    return out;
   }
   // which palette colour each triangle takes, then passes of "the colour most of its neighbours have"
   // (by area) to clear single stray triangles
@@ -9182,7 +9239,7 @@
     seededRandom, jigsawGrid, jigsawCut, jigsawEdge, jigsawPiece, jigsawSVG, jigsawCutLines, ringField, ringDistance, outlineBand, strokeText,
     gridAround, heightSheet,
     meshEditor, meshTopology, paintCode, paintDecode, triangleGrid, paintHeights, stripeCuts, paintStripes, paintDirection, gradientCuts, gradientLayers, paintGradient, paintSwap, meshShells, paintShells,
-    EdgeMap, paintMesh, meshRegions, paintRegions, paintNoise, paintPictureWrap, paintCurvature, curvatureClasses, meshParts, partClosed, partScore, partStops, partGuess, partHas, partNode, partSpot, partTris, partShape, partTwins, partSplit, partColours, labelValues, valuesInside, nearestFace, layerSlots, pauseColours, colourChanges, paintBrush, brushTris, strokeField, strokeTris, paintStroke, areaField, pictureUV, pictureWrapUV, pictureFields, symmetryCopies, areaTris, paintFill, fillTris, paintPicture, parseOBJ, parse3MFModel,
+    EdgeMap, paintMesh, meshRegions, paintRegions, paintNoise, paintPictureWrap, paintCurvature, curvatureClasses, calmColours, palApart, meshParts, partClosed, partScore, partStops, partGuess, partHas, partNode, partSpot, partTris, partShape, partTwins, partSplit, partColours, labelValues, valuesInside, nearestFace, layerSlots, pauseColours, colourChanges, paintBrush, brushTris, strokeField, strokeTris, paintStroke, areaField, pictureUV, pictureWrapUV, pictureFields, symmetryCopies, areaTris, paintFill, fillTris, paintPicture, parseOBJ, parse3MFModel,
     PHOTO_CAMS, PHOTO_ANGLES, photoCam, photoXY, photoRef, photoUV, PHOTO_K_MAX, srgbToLab, photoMask, photoModelMask, photoView, photoPalette, photoClasses, photoRaster, photoFit, photoFitCloseness, photoFitFull, photoFitClosenessSteps, photoFitFullSteps, paintFromPhotos, photoBend, photoBendApply, graphCut, cheapestLabels, photoLight, photoUnshade, photoLitBy, photoTriNormals, meshBVH, bvhRaycast,
     samInput, samPrompt, samMask, maskRLE, maskFromRLE, photoMaskTris,
     photoNetInput, photoNetOutput, photoMaskFromMap, keepFigure, cutoutWithMap, edgeOpacity, pictureBackground, cutoutByColour, plateColour, cutoutCombine, photoFixMap, photoFixMask,

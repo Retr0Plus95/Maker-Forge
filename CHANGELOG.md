@@ -3,6 +3,23 @@
 Every release of Maker Forge, newest first. The [README](README.md) describes the app as it is now, and the
 [user manual](MANUAL.md) explains how to use it. Developer notes for each release are in [HANDOFF.md](HANDOFF.md).
 
+## 0.73.3
+
+Models that come with their own colours: click what you see.
+
+**Better**
+- **The Part tool sees colours too.** On a model that came with colours (GLB, glTF, OBJ), a stripe on a shirt, a badge or a painted-on eye is a part of its own now, though
+  nothing in the shape shows it: one click lights it up, one paints it, and the brush can stay inside it. Light, shade and the grain of a picture don't count as colours.
+- **Fewer filaments and fewer colour changes when such a model is opened.** The thin line where two colours blend took a filament of its own, and two colours nobody could
+  tell apart took one each. A cream ball with a red patch now opens in 2 filaments instead of 4, with 136 colour changes instead of 312. Projects you saved before paint as they did;
+  choose **The model's own colours** again to get this.
+- **Fewer pointless sizes** behind the − and + of the Part tool, mostly on smooth models.
+
+**Fixed**
+- **A model opened again with another texture kept the old one's colours** when its shape had not changed.
+- **A coloured model could come in without its colours** when it was opened while another object was still being built. Opening a project or a quick start at such a moment waits its turn now too.
+- "Painted on in 1 filaments".
+
 ## 0.73.2
 
 Long paintings are kept whole, and stay quick.

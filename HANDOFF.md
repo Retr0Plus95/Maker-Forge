@@ -4350,6 +4350,8 @@ grain alone takes no filament (tested).
 the browser check from disk and under the website's rules, and the parts check (three pages at a time now: six at once made one too slow to follow the mouse). On the build before the last change to `layerSlots` (nothing else differs): photo, sharp,
 click to colour (Node), speed, cut, join, art, look, relief, sign, frame, paint-move, style. The project test's photo frame took 11.0 s here and 11.2 s in 0.73.2, but 15.1 s once, over its limit of 15: the computer varies, the app did not get
 slower. The number of solid layers under a flat top (5 and 3) is the slicers' usual setting, not read from the user's profile. Not checked: Firefox, Safari, a real phone, a slicer's own count of the changes, a print.
+After that: the three buttons that change the model call `settleHistory` first (a click within 0.4 s of a stroke undid the stroke too); paint, fewer, parts check, strokes, the quick smoke test and the browser check from disk passed again.
+Tried merged into `claude/what-to-work-on-nmllfo` (0.74.0) in a scratch copy: only the version, changelog, manual, README and built files conflict; the new test and the steady, colours and fewer browser checks pass in the new interface.
 
 **Left from 0.75:** names for the parts found; a painted 3MF's own filaments as colours for the parts (`importPaint` is not used for this yet).
 

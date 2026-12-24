@@ -29506,6 +29506,7 @@ const slotName = s => (state.slots[s] || {}).name || `filament ${s + 1}`;
 const savesText = less => `${Math.round(less*(state.printer.purge ?? 0.4)).toLocaleString()} g and ${fmtTime(less*(state.printer.swap ?? 60))}`;
 const shareText = v => v < 0.001 ? "less than 0.1%" : `${+(100*v).toFixed(v < 0.1 ? 1 : 0)}%`;
 function mergeDo(m){
+  settleHistory();                                   // a stroke a moment ago stays a step of its own to undo
   state.paint.ops.push({ k:"swap", from:m.from, to:m.to }); if (paintUI.slot === m.from) paintUI.slot = m.to;
   paintChanged(); renderTab(); notify(`${slotName(m.from)} is ${slotName(m.to)} now: about ${m.less.toLocaleString()} fewer colour changes. Undo (Ctrl+Z) brings it back.`);
 }
@@ -29530,6 +29531,7 @@ function trySavers(){
   return out;
 }
 function turnDo(w){
+  settleHistory();
   state.model.orient = state.model.orient ? C.mat3Mul(w.R, state.model.orient) : w.R.slice();
   userMoved = false; refreshScene(); runChecks(); pushHistory(); renderTab();
   notify(`The model lies ${LAY_NAME[w.k]} now: about ${w.less.toLocaleString()} fewer colour changes. Undo (Ctrl+Z) stands it back.`);
@@ -29547,7 +29549,7 @@ function fewerChanges(p){
     note(p, "Tries the model without its smallest specks, and laid down the other ways."); return;
   }
   const s = tried.spots, w = tried.way;
-  if (s) saverRow(p, `<b>${s.n.toLocaleString()} speck${s.n === 1 ? "" : "s"}</b> of colour ${s.n === 1 ? "is" : "are"} smaller than 1 mm²${s.less >= 1 ? ` and cost${s.n === 1 ? "s" : ""} about <b>${s.less.toLocaleString()}</b> colour changes: ${savesText(s.less)}` : ""}.`, "Clean them away", () => { state.paint.ops.push({ k:"tidy", min:s.min }); paintChanged(); renderTab(); });
+  if (s) saverRow(p, `<b>${s.n.toLocaleString()} speck${s.n === 1 ? "" : "s"}</b> of colour ${s.n === 1 ? "is" : "are"} smaller than 1 mm²${s.less >= 1 ? ` and cost${s.n === 1 ? "s" : ""} about <b>${s.less.toLocaleString()}</b> colour changes: ${savesText(s.less)}` : ""}.`, "Clean them away", () => { settleHistory(); state.paint.ops.push({ k:"tidy", min:s.min }); paintChanged(); renderTab(); });
   if (w) saverRow(p, `Laid down <b>${LAY_NAME[w.k]}</b> it takes about <b>${w.changes.toLocaleString()}</b> colour changes instead of ${w.was.changes.toLocaleString()}: ${savesText(w.less)} less. ${w.over > w.was.over + 50 ? `About ${Math.round((w.over - w.was.over)/100) || 1} cm² more hangs over, so it may need support there.` : "It needs no more support than now."}`, "Turn it", () => turnDo(w));
   if (!M.length && !s && !w) note(p, "Nothing more to save without changing how it looks: every colour here is needed, and no other way up takes clearly fewer changes.");
 }

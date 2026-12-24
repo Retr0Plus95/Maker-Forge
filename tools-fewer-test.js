@@ -89,7 +89,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const dot = (slot, r, x, y) => ({ k: "brush", slot, r, pts: [[...at(x, y), 0, 0, 1]], ...(P.cleanPaint({ on: true, ops: [{ k: "brush", slot, r, pts: [[...at(x, y), 0, 0, 1]] }] }).ops[0] || {}) });
   const paint = [dot(1, 8, 30, 20), dot(2, 2.4, 8, 15), dot(2, 2.4, 50, 26), dot(3, 0.5, 12, 33), dot(3, 0.5, 52, 6)];
   const repaint = async ops => { st().paint.on = true; st().paint.ops = JSON.parse(JSON.stringify(ops)); P.changed(); await settle(); };
-  const toPage = async t => { press([...document.querySelectorAll("#secrail button")].find(b => (b.dataset.title || b.title || b.textContent).startsWith(t))); await sleep(40); };
   [...document.querySelectorAll("#tabs button")].find(b => b.dataset.k === "paint").click(); await settle();
   await repaint(paint);
   console.log("in the app");
@@ -106,7 +105,6 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   press(button("Look for more ways to save")); await settle(); const S = P.savers.tried; check(S.spots && S.spots.n === 2 && S.way && S.way.k === "back", "looked for more: the two specks under 1 mm², and laid on its back", `${S.spots && S.spots.n} specks, ${S.way && S.way.changes} changes lying on its ${S.way && S.way.k}`);
   { const c = changes(), less = S.spots.less; press(button("Clean them away")); await settle(); check(changes() === c - less && less > 0, "the specks cleaned away: as many fewer as it said", `${c} − ${less} = ${changes()}`); check(st().paint.ops.at(-1).k === "tidy" && !P.info.area[3], "no green is left"); }
-  await sleep(450);                               // two clicks within 0.4 s are one step to undo
   press(button("Look for more ways to save")); await settle(); const w = P.savers.tried.way, c1 = changes(), a1 = JSON.stringify(P.info.area); press(button("Turn it")); await settle();
   check(changes() === w.changes && c1 - w.less === w.changes && c1 > 60, "laid on its back: the changes it said", `${c1} → ${changes()}`); check(JSON.stringify(P.info.area) === a1, "with the same paint on it");
   { const top = MF.checks.layers.bits; check(top.length <= 31, "and it is as low as the plate is thick", `${top.length} layers`); check(top[top.length - 1] >> 1 & 1, "its painted front up"); }

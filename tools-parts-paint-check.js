@@ -147,7 +147,9 @@ async function fewer(browser) {
   const count = () => page.evaluate(() => { const L = window.MakerForge.checks.layers; return L ? L.changes : 0; }), press = async (sel, text) => { const b = page.locator(sel, text ? { hasText: text } : undefined).first(); await b.scrollIntoViewIfNeeded({ timeout: 4000 }); await b.click({ timeout: 4000 }); await page.waitForTimeout(500); await settle(); };
   await pic("fewer-summary"); const c0 = await count(), said = await page.locator("#paintSummary").innerText();
   ok(/covers (less than )?[\d.]+% and costs about/.test(said), "the paint summary names the colour that costs most for the least", said.split("\n").find(l => /covers/.test(l)));
-  await press('#secrail button[data-title="Layers and colour changes"]'); await pic("fewer-page"); const M = await page.evaluate(() => window.MakerForge.paint.savers.merges());
+  // (the interface from 0.74 on opens a page by its name)
+  if (await page.evaluate(() => { const u = window.MakerForge.ui; if (!u || !u.open) return false; u.open("Layers and colour changes"); return true; })) { await page.waitForTimeout(500); await settle(); } else await press('#secrail button[data-title^="Layers"]');
+  await pic("fewer-page"); const M = await page.evaluate(() => window.MakerForge.paint.savers.merges());
   await press("#layersPage .saver button"); const c1 = await count(); ok(M.length && c1 === c0 - M[0].less, "its button on the Layers page saves what it said", `${c0} → ${c1}`);
   await press("#saverLook"); await pic("fewer-more"); const T = await page.evaluate(() => { const t = window.MakerForge.paint.savers.tried; return { n: t.spots && t.spots.n, way: t.way && { k: t.way.k, changes: t.way.changes } }; });
   ok(T.way && T.way.changes < 0.3 * c1, "standing, it would rather lie down", T.way ? `on its ${T.way.k}: ${T.way.changes} instead of ${c1}` : "nothing"); await press("#layersPage .saver button", "Turn it"); const c2 = await count(); await pic("fewer-turned"); ok(T.way && c2 === T.way.changes, "turned with one click", `${c2} colour changes`);

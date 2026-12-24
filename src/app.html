@@ -541,6 +541,15 @@ button.pchip.toggle[aria-pressed="false"]{opacity:.5;text-decoration:line-throug
 .oprow{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:8px 10px;margin:6px 0}
 .oprow .grow{flex:1;min-width:0}
 .oprow small{color:var(--muted)}
+.prow{display:flex;gap:4px;align-items:center;margin:4px 0}
+.prow-b{flex:1;min-width:0;display:flex;gap:10px;align-items:center;text-align:left;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;background:var(--field);padding:7px 10px;min-height:44px}
+.prow-b:hover,.prow-b:focus-visible{border-color:var(--accent);background:var(--accent-soft)}
+.prow-b .sw{flex:none;width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.25)}
+.prow-b .sw.none{border-style:dashed;border-color:var(--muted)}
+.prow-b .grow{min-width:0;overflow-wrap:anywhere}
+.prow-b b,.prow-b small{display:block}
+.prow-b small{color:var(--muted)}
+.prow .icon{width:32px;height:44px;border:1px solid transparent;border-radius:8px;background:none;color:var(--muted);cursor:pointer;font-size:15px}
 .oprow.hidden-op{border-style:dashed}
 .oprow.hidden-op .grow{opacity:.75}
 .oprow .grow input{width:100%;font-weight:700}
@@ -1391,6 +1400,9 @@ let stlData = null, stlPaint = null, stlCache = null, uid = 1, tab = "make";
 // an imported model's own colours (Session 20: GLB / glTF, OBJ with colours or a picture), per triangle of stlData:
 // { cc: corner colours, 9 bytes, uv: 6 floats or null, texOf: picture index or -1, tex: [asset ids] }
 let stlColour = null;
+// the names its file gives its pieces (0.74.1), kept with the triangles they are for: stlData -> { list:["", name, ...], of: which one, per triangle }
+const fileNames = new WeakMap(), namesOf = data => data && fileNames.get(data) || null;
+const namesFor = (N, src) => N ? { list:N.list, of:Uint16Array.from(src, t => N.of[t] || 0) } : null;
 // the models opened in this tab, by name, so undo and redo bring back the right one (up to ~150 MB);
 // stlName is the name of the one in stlData
 const openedModels = new Map();
@@ -1420,7 +1432,7 @@ async function keepModel(name, data, paint, colour){
   if (!name || !data || !prefs.autosave) return;
   try {
     const db = await modelDB(), tx = db.transaction(MODEL_DB.store, "readwrite"), st = tx.objectStore(MODEL_DB.store);
-    st.put({ name, data, paint:paint || null, colour:colour || null, at:Date.now(), bytes:data.byteLength }, name);
+    st.put({ name, data, paint:paint || null, colour:colour || null, names:namesOf(data), at:Date.now(), bytes:data.byteLength }, name);
     await idbDone(tx);
     // the oldest go first, past four models or 300 MB
     const tx2 = db.transaction(MODEL_DB.store, "readwrite"), st2 = tx2.objectStore(MODEL_DB.store), all = [];
@@ -1491,7 +1503,8 @@ function projectPayload(withModel){
   const model = withModel && state.base.type === "stl" && stlData ? { name:state.base.stl.name,
     tris:b64url(new Uint8Array(stlData.buffer, stlData.byteOffset, stlData.byteLength)), paint:stlPaint ? b64url(stlPaint) : null,
     colour:stlColour ? { cc:b64url(stlColour.cc), uv:stlColour.uv ? b64url(new Uint8Array(stlColour.uv.buffer, stlColour.uv.byteOffset, stlColour.uv.byteLength)) : null,
-      texOf:stlColour.texOf ? b64url(new Uint8Array(stlColour.texOf.buffer, stlColour.texOf.byteOffset, stlColour.texOf.byteLength)) : null, tex:stlColour.tex.slice() } : undefined } : undefined;
+      texOf:stlColour.texOf ? b64url(new Uint8Array(stlColour.texOf.buffer, stlColour.texOf.byteOffset, stlColour.texOf.byteLength)) : null, tex:stlColour.tex.slice() } : undefined,
+    names:namesOf(stlData) ? { list:namesOf(stlData).list, of:b64url(new Uint8Array(namesOf(stlData).of.buffer)) } : undefined } : undefined;
   return JSON.stringify({ app:"Maker Forge", v:6, saved:new Date().toISOString(),
     state:JSON.parse(serialize()), assets:Object.fromEntries(Object.entries(assets).filter(([k]) => usedAssets().has(k)).map(([k,v])=>[k,v.dataURL])), model });
 }
@@ -2408,16 +2421,16 @@ function buildSimpleObject(){
     // welding a big model takes a while: keep the result until the file changes. It is built at its own size;
     // Scale (%) is applied when it is drawn and printed, like the whole model's scale (modelScale)
     if (stlCache && stlCache.data === stlData && stlCache.colourOf === stlColour)
-      return [{ name:"Object", slot, solid:stlCache.solid, importPaint:stlCache.paint, importColour:stlCache.colour }];
+      return [{ name:"Object", slot, solid:stlCache.solid, importPaint:stlCache.paint, importColour:stlCache.colour, importNames:stlCache.names }];
     const p = Float32Array.from(stlData);
     g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p,3));
     g.computeBoundingBox(); const bb = g.boundingBox;
     g.translate(-(bb.min.x+bb.max.x)/2, -bb.min.y, -(bb.min.z+bb.max.z)/2);
     const w = C.weldSoup(g.attributes.position.array, null, true);
     const paint = stlPaint ? Uint8Array.from(w.src, t => stlPaint[t] || 0) : null;
-    stlCache = { data:stlData, solid:{ pos:w.pos, idx:w.idx }, src:w.src, paint, colourOf:stlColour, colour:stlColour ? modelColourFor(stlColour, w.src) : null };
+    stlCache = { data:stlData, solid:{ pos:w.pos, idx:w.idx }, src:w.src, paint, colourOf:stlColour, colour:stlColour ? modelColourFor(stlColour, w.src) : null, names:namesFor(namesOf(stlData), w.src) };
     g.dispose();
-    return [{ name:"Object", slot, solid:stlCache.solid, importPaint:paint, importColour:stlCache.colour }];
+    return [{ name:"Object", slot, solid:stlCache.solid, importPaint:paint, importColour:stlCache.colour, importNames:stlCache.names }];
   }
   if (!g) return [];
   const solid = C.weldSoup(g.attributes.position.array, g.index ? g.index.array : null);
@@ -10869,7 +10882,7 @@ function helperMain(){
         }
         r = { lights, shaded, lab, info }; tr = shaded.filter(Boolean).map(q => q.buffer).concat(lab ? [lab.buffer] : []);
       }
-      else if (fn === "parts"){ r = PRCore.meshParts(args[0], args[1], args[2]); tr = Object.values(r).filter(v => ArrayBuffer.isView(v)).map(v => v.buffer); }
+      else if (fn === "parts"){ r = PRCore.meshParts(args[0], args[1], args[2], args[3]); tr = Object.values(r).filter(v => ArrayBuffer.isView(v)).map(v => v.buffer); }
       else if (fn === "paintMesh"){ r = PRCore.paintMesh(...args); const all = o => Object.values(o).flatMap(v => ArrayBuffer.isView(v) ? [v.buffer] : v && typeof v === "object" ? all(v) : []); tr = [...new Set(all(r))]; }
       else if (fn === "ping") r = "pong";
       else throw new Error("no such job: " + fn);
@@ -11780,7 +11793,7 @@ function cutPart(base, cut){
   const src = C.cutSources(cut), ic = base.importColour;
   return { solid:{ pos:cut.pos, idx:cut.idx },
     importPaint: base.importPaint ? Uint8Array.from(src, s => base.importPaint[s]) : null,
-    importColour: ic ? Object.assign(C.cutCorners(cut, src, base.solid, ic), { tex:ic.tex }) : null };
+    importColour: ic ? Object.assign(C.cutCorners(cut, src, base.solid, ic), { tex:ic.tex }) : null, importNames: namesFor(base.importNames, src) };
 }
 // An imported model cut flat (Session 32): everything below a share of its height cut off, so it stands on a flat face.
 // The model keeps its place, so paint and pictures stay where they were on it; it is lowered onto the bed by cutDrop
@@ -12522,7 +12535,7 @@ function runPaintOps(p, pc, ops, B, from){
       if (inn) for (let t=0;t<topo.n;t++) if (inn[t]) paint[t] = sl;
     }
     else if (o.k === "parts"){
-      const lab = partLayer(pc, o); if (lab) for (let t=0;t<topo.n;t++) if (paintSlotOk(lab[t])) paint[t] = lab[t];
+      const lab = partLayer(p, pc, o); if (lab) for (let t=0;t<topo.n;t++) if (paintSlotOk(lab[t])) paint[t] = lab[t];
     }
     else if (o.k === "area"){
       // a box or lasso drawn on the screen: which triangles it takes is kept with the mesh. A mesh cut along the
@@ -12569,7 +12582,13 @@ function ownCopies(p, o, pts, facing){
   }
   return out;
 }
+// a part chosen in a list of parts (0.74.1), as it falls on part p: its spot in the plates' coordinates, or null when it is not on p
+function ownFor(p, w){
+  const q = p.own; if (!w.on) return q ? null : w.at; if (!q || q.key !== w.on || (w.copy != null && w.copy !== q.n)) return null;
+  const a = w.at; return [a[0] + q.at[0], a[1] + q.at[1], a[2] + q.at[2], a[3], a[4], a[5], a[6], modelParts.indexOf(p)];
+}
 function opFor(p, o){
+  if (o.k === "parts" && o.own) return Object.assign({}, o, { own:o.own.map(w => ({ at:ownFor(p, w), slot:w.slot })).filter(w => w.at) });
   if (o.k === "area" && o.put != null){
     const at = q => { const P = partPlace(q, o.put); return P ? new THREE.Matrix4().fromArray(o.m).multiply(placeMatrix(P)).elements.slice() : null; }, m = at(p);
     return m && Object.assign({}, o, { m, rev:together.rev, others:() => modelParts.filter(q => q !== p && q.own).map(q => ({ solid:q.solid0 || q.solid, m:at(q) })).filter(q => q.m) });
@@ -12597,7 +12616,7 @@ function partsOf(pc){
   const c = partCanon(pc); if (c.parts) return c.parts;
   if (!partsNow && !c.onPage && c.topo.n >= partsHelperMin){
     if (c.job) return null;
-    const q = c.topo, job = c.job = onHelper("parts", [{ pos:c.solid.pos, idx:c.solid.idx }, { n:q.n, total:q.total, cen:q.cen, nrm:q.nrm, area:q.area, nbr:q.nbr }, canonColours(pc, c)]);
+    const q = c.topo, job = c.job = onHelper("parts", [{ pos:c.solid.pos, idx:c.solid.idx }, { n:q.n, total:q.total, cen:q.cen, nrm:q.nrm, area:q.area, nbr:q.nbr }, canonColours(pc, c), canonSays(pc, c)]);
     if (job){
       partJobsOut++;
       job.then(R => { if (c.job === job) c.parts = c.parts || R; }).catch(err => { c.tries = (c.tries || 0) + 1; if (!/replaced/.test(err.message) || c.tries > 3) c.onPage = true; })
@@ -12605,25 +12624,38 @@ function partsOf(pc){
       return null;
     }
   }
-  return c.parts = C.meshParts(c.solid, c.topo, canonColours(pc, c));
+  return c.parts = C.meshParts(c.solid, c.topo, canonColours(pc, c), canonSays(pc, c));
+}
+// each triangle of that mesh, as a triangle of the model as it came (null: it is that mesh)
+function canonSrc(pc, c){
+  const b = pc.base || pc; if (!c.map) return b.src || null;
+  const src = new Int32Array(c.topo.n); for (let t=0;t<c.map.length;t++) src[c.map[t]] = b.src ? b.src[t] : t; return src;
+}
+// what the model's file says about the parts (0.74.1): the pieces it names, and the filaments a painted 3MF gives them. A part ends exactly where that changes
+function canonSays(pc, c){
+  const says = (pc.base || pc).says; if (!says) return null;
+  if (!c.says){
+    const src = canonSrc(pc, c), n = c.topo.n, N = says.names, P = says.paint, of = N ? new Uint16Array(n) : null; c.says = new Int32Array(n);
+    for (let t=0;t<n;t++){ const u = src ? src[t] : t; if (N) of[t] = N.of[u] || 0; c.says[t] = (P ? P[u] || 0 : 0) + (N ? 256*of[t] : 0); }
+    c.names = N ? { list:N.list, of } : null;
+  }
+  return c.says;
 }
 // the colours a model came with (Session 100), one for each triangle of the mesh its parts are found on; null when it has none
 function canonColours(pc, c){
   const b = pc.base || pc, own = b.colourOf; if (!own) return null;
-  if (!c.rgb){
-    let src = b.src || null; if (c.map){ src = new Int32Array(c.topo.n); for (let t=0;t<c.map.length;t++) src[c.map[t]] = b.src ? b.src[t] : t; }
-    c.rgb = C.modelTriColours(c.solid, src, own.solid, modelColourData(own.ic));
-  }
-  return c.rgb;
+  return c.rgb || (c.rgb = C.modelTriColours(c.solid, canonSrc(pc, c), own.solid, modelColourData(own.ic)));
 }
-// a mesh is kept by its shape: when a model of the same shape comes with other colours, what was made from the old ones goes
+// a mesh is kept by its shape: when a model of the same shape comes with other colours or names, what was made from the old ones goes
 function ownColours(p, pc){
-  if (p.importColour ? pc.colourOf && pc.colourOf.ic === p.importColour : !pc.colourOf) return;
+  const S = pc.says, N = p.importNames || null, P = p.importPaint || null;
+  if ((p.importColour ? pc.colourOf && pc.colourOf.ic === p.importColour : !pc.colourOf) && (N || P ? S && S.names === N && S.paint === P : !S)) return;
+  pc.says = N || P ? { names:N, paint:P } : null;
   pc.colourOf = p.importColour ? { ic:p.importColour, solid:p.solid0 || p.solid } : null;
   pc.modelRgb = pc.modelCalm = pc.model = pc.cutAt = pc.masks = pc.sharp = pc.live = pc.painted = null; p.paintSig = null;
-  if (pc.canon) pc.canon.parts = pc.canon.rgb = pc.canon.nodes = pc.canon.masks = pc.canon.split = pc.canon.job = null;
+  if (pc.canon) pc.canon.parts = pc.canon.says = pc.canon.names = pc.canon.auto = pc.canon.rows = pc.canon.rgb = pc.canon.nodes = pc.canon.masks = pc.canon.split = pc.canon.job = null;
 }
-const partKey = at => JSON.stringify(at), partLayerKey = o => "all:" + JSON.stringify([o.count, o.slots, o.turn || 0]);
+const partKey = at => JSON.stringify(at), partLayerKey = o => "all:" + JSON.stringify([o.count, o.slots, o.turn || 0].concat(o.own || o.only ? [o.only === true, (o.own || []).map(w => [w.at, w.slot])] : []));
 const keepFew = (map, k, v, max) => { map.set(k, v); if (map.size > max) map.delete(map.keys().next().value); return v; };
 // one remembered spot, found again: the part of the tree it means (-1: not on this piece of the model)
 function partNodeAt(p, c, a){
@@ -12653,8 +12685,30 @@ function partBorder(p, pc, at){
   const m = partMask(p, pc, at); if (!m || !m.includes(1)) return null;
   return keepFew(pc.cutAt, k, [C.labelValues(pc.solid, m, 1)], 200);
 }
+// the model split in the parts a step asks for (null: not found yet)
+function partSplitOf(pc, o){
+  const R = partsOf(pc), c = partCanon(pc); if (!R) return null;
+  if (!c.split || c.split.count !== o.count) c.split = Object.assign(C.partSplit(R, c.topo, o.count, c.names && c.names.of), { count:o.count });
+  return c.split;
+}
+// which of them a remembered spot means: 0 is what is left of the model (a share of 0), -1 none on this piece of the model. When the number of parts has changed since,
+// the one that is most nearly the same
+function partOwnAt(p, c, a){
+  const R = c.parts, L = c.split.parts; if (a[6] === 0){ const i = modelParts.indexOf(p); return a[7] !== i && modelParts[a[7]] ? -1 : 0; }
+  const n = partNodeAt(p, c, a); if (n < 0) return -1;
+  let b = -1, bv = 0.5; L.forEach((q, k) => { const m = q.node; if (m < 0 || !(R.lo[m] < R.hi[n] && R.lo[n] < R.hi[m])) return; const v = m === n ? 2 : Math.min(R.A[m], R.A[n]) / Math.max(R.A[m], R.A[n]); if (v > bv){ bv = v; b = k; } });
+  return b;
+}
+// the filament of each of those parts: chosen one by one (own), or given by the app; only: the ones not chosen keep what is under them
+function partSlots(p, pc, o){
+  const sp = partSplitOf(pc, o), slots = (o.slots || []).filter(paintSlotOk), c = partCanon(pc); if (!sp || !slots.length) return null;
+  const k = JSON.stringify([o.count, slots, o.turn || 0]); if (!c.auto || c.auto.k !== k){ const turn = (o.turn || 0) % slots.length; c.auto = { k, col:C.partColours(c.parts, c.topo, sp, slots.slice(turn).concat(slots.slice(0, turn))) }; }
+  const out = sp.parts.map(q => o.only ? PAINT_LEAVE : c.auto.col[q.group]);
+  for (const w of o.own || []){ const i = partOwnAt(p, c, w.at); if (i >= 0 && paintSlotOk(w.slot)) out[i] = w.slot; }
+  return out;
+}
 // the whole model in parts, each in its filament: which filament every triangle gets
-function partLayer(pc, o){
+function partLayer(p, pc, o){
   const k = partLayerKey(o); if (pc.masks && pc.masks.has(k)) return pc.masks.get(k);
   if (pc.borders && pc.borders.has(k)){
     // cut along the colours' borders: each triangle takes the colour it is furthest inside of
@@ -12662,19 +12716,18 @@ function partLayer(pc, o){
     for (let t=0;t<out.length;t++){ let b = 0, bv = Infinity; for (const q of f){ const v = q.v[I[3*t]] + q.v[I[3*t+1]] + q.v[I[3*t+2]]; if (v < bv){ bv = v; b = q.slot; } } out[t] = b; }
     return keepFew(pc.masks, k, out, 200);
   }
-  const R = partsOf(pc), slots = (o.slots || []).filter(paintSlotOk); if (!R || !slots.length) return null;
+  if (!partsOf(pc)) return null;
   const c = partCanon(pc); if (!c.masks) c.masks = new Map(); let m = c.masks.get(k);
   if (!m){
-    if (!c.split || c.split.count !== o.count) c.split = Object.assign(C.partSplit(R, c.topo, o.count), { count:o.count });
-    const turn = (o.turn || 0) % slots.length, col = C.partColours(R, c.topo, c.split, slots.slice(turn).concat(slots.slice(0, turn)));
-    m = new Uint8Array(c.topo.n); for (let t=0;t<m.length;t++) m[t] = col[c.split.parts[c.split.id[t]].group];
+    const col = partSlots(p, pc, o); if (!col) return null;
+    m = new Uint8Array(c.topo.n); for (let t=0;t<m.length;t++) m[t] = col[c.split.id[t]];
     keepFew(c.masks, k, m, 200);
   }
   return partOnto(pc, c, m, Uint8Array);
 }
-function partLayerBorders(pc, o){
+function partLayerBorders(p, pc, o){
   if (!pc.cutAt) pc.cutAt = new Map(); const k = partLayerKey(o); if (pc.cutAt.has(k)) return pc.cutAt.get(k);
-  const m = partLayer(pc, o); if (!m) return null;
+  const m = partLayer(p, pc, o); if (!m) return null;
   return keepFew(pc.cutAt, k, [...new Set(m)].map(s => Object.assign(C.labelValues(pc.solid, m, s), { slot:s })), 200);
 }
 function nearestTri(pc, pt){
@@ -12696,7 +12749,7 @@ const picFieldCache = new WeakMap();
 function picFields(pic){ let f = picFieldCache.get(pic); if (!f){ f = C.pictureFields(pic); picFieldCache.set(pic, f); } return f; }
 const CUTTERS = new Set(["brush","picture","area","part","parts"]);
 // what each step cuts, by name: strokes added on top of the ones already cut only cut themselves
-const cutNames = ops => ops.filter(o => CUTTERS.has(o.k)).map(o => JSON.stringify(o.k === "brush" ? (o.copies ? [o.copies.map(c => c.pts), o.r, o.in] : [o.pts, o.r, o.mirror, o.radial, o.in]) : o.k === "part" ? [o.at] : o.k === "parts" ? [o.count, o.slots, o.turn] : o.k === "area" ? [o.m, o.poly] : [o.item, (state.items[o.item] || {})._imgKey, o.dir, o.wrap, o.scale, o.dx, o.dy, o.turn, o.start, (state.items[o.item] || {}).skip]));
+const cutNames = ops => ops.filter(o => CUTTERS.has(o.k)).map(o => JSON.stringify(o.k === "brush" ? (o.copies ? [o.copies.map(c => c.pts), o.r, o.in] : [o.pts, o.r, o.mirror, o.radial, o.in]) : o.k === "part" ? [o.at] : o.k === "parts" ? [o.count, o.slots, o.turn, o.only, o.own] : o.k === "area" ? [o.m, o.poly] : [o.item, (state.items[o.item] || {})._imgKey, o.dir, o.wrap, o.scale, o.dx, o.dy, o.turn, o.start, (state.items[o.item] || {}).skip]));
 const cutHexes = () => state.slots.map(s => s.hex).join(",");          // (a picture is matched to the filaments)
 function sharpKey(ops){ const names = cutNames(ops); return names.length ? names.join("\n") + "|" + cutHexes() : ""; }
 /* The strokes on a model are cut one after the other (Session 100): the half-cut mesh is kept (pc.live: its editor, the names of what it cut, the mesh
@@ -12733,7 +12786,7 @@ function sharpenPart(p, pc, ops, key, B){
     }
     const o = list[i]; L.names.push(names[i]); L.mesh = null;
     if (o.k === "part" || (o.k === "brush" && o.in)) cutParts(partKey(o.at || o.in), () => partBorder(p, pc, o.at || o.in));
-    if (o.k === "parts") cutParts(partLayerKey(o), () => partLayerBorders(pc, o));
+    if (o.k === "parts") cutParts(partLayerKey(o), () => partLayerBorders(p, pc, o));
     if (o.k === "brush") for (const c of opCopies(o)){ const sf = C.strokeField(c.pts, o.r || 3); ed.cutField(sf.f, sf.box); }
     else if (o.k === "area" && Array.isArray(o.m) && Array.isArray(o.poly) && o.poly.length >= 3 && (!o.others || C.areaTris(pc.solid, o.m, o.poly, o.through, o.through ? null : o.others()).length)) ed.cutField(C.areaField(o.m, o.poly));
     else if (o.k === "picture"){
@@ -13056,6 +13109,100 @@ function showPreview(h){
   if (!stroke) showGlow(h);
 }
 
+/* ---- what a part is called (0.74.1) ----
+   The name its file gives it, when it has one that says something; else where it is on the model, seen from the front: always true, where a guess from the
+   shape ("left arm") would be wrong on a teapot. */
+const boundsKept = new WeakMap(), boundsOf = solid => { let B = boundsKept.get(solid); if (!B) boundsKept.set(solid, B = C.solidBounds(solid)); return B; };
+const pieceName = p => modelParts.length > 1 ? (p.own && p.own.count > 1 && paintUI.alike ? p.name.replace(/ 1$/, "") : p.name) : "";
+// node i of a model's parts: { name, file (the name is its file's) }
+function partSay(p, c, i){
+  const f = c.names ? C.partNamed(c.parts, c.topo, i, c.names) : null, w = C.placeWords(C.partShape(c.parts, i).c, boundsOf(c.solid));
+  return f ? { name:f.whole ? f.name : `${f.name}, ${w.toLowerCase()}`, file:f.whole } : { name:w, file:false };
+}
+const fewNames = list => { const u = [...new Set(list)]; return u.length < 3 ? u.map((x, i) => i && !/^[A-Z].*[A-Z]/.test(x) ? x[0].toLowerCase() + x.slice(1) : x).join(" and ") : `${u[0]} and ${u.length - 1} more`; };
+// a painted part takes the name its file gives it, for the Paint list, until it is given another one
+function partNameOp(L, nodes){
+  if (L.op.name && L.op.name !== L.named) return;
+  const said = nodes.map(n => partSay(L.q.part, L.q.c, n)); L.named = said.every(x => x.file) ? fewNames(said.map(x => x.name)).slice(0, 40) : "";
+  if (L.named) L.op.name = L.named; else delete L.op.name;
+}
+// where a painted part is, for its line in the Paint list: from the spots it is remembered by
+function partSpotsText(o){
+  const say = [...new Set(o.at.map(a => { const p = o.on ? null : modelParts[a[7]]; return p ? C.placeWords(a, boundsOf(p.solid0 || p.solid)).toLowerCase() : ""; }))].filter(Boolean);
+  return say.length && say.length < 3 && !(o.at.length > 2) ? ", " + (say.length === 1 && o.at.length === 2 ? `${say[0]}, ${C.pairWords(o.at[0], o.at[1])}` : say.join(" and ")) : o.at.length > 1 ? `, ${o.at.length} parts` : "";
+}
+/* the list of parts a step has found: one row for each part, or for the parts that match (both arms), the biggest first. A row: { p (model part), c, k (its key),
+   ks (which of the split's parts), name, small (how many, how big), slot, mine (chosen, not given) } */
+function partRows(o){
+  const out = []; let wait = false;
+  paintTargets().forEach(p => {
+    if (p.own && p.own.n > 0 && paintUI.alike) return;
+    const pc = p.pc; if (!pc || !partsOf(pc)){ wait = true; return; }
+    const f = opFor(p, o), sp = partSplitOf(pc, f), c = partCanon(pc), T = c.topo, slots = partSlots(p, pc, f); if (!slots) return;
+    if (!c.rows || c.rows.sp !== sp){
+      const m = sp.parts.length, lo = new Float64Array(3*m).fill(Infinity), hi = new Float64Array(3*m).fill(-Infinity), mid = new Float64Array(3*m), P = c.solid.pos, I = c.solid.idx;
+      for (let t=0;t<T.n;t++){ const k = 3*sp.id[t]; for (let j=0;j<3;j++){ mid[k+j] += T.area[t]*T.cen[3*t+j]; for (let e=0;e<3;e++){ const v = P[3*I[3*t+e]+j]; if (v < lo[k+j]) lo[k+j] = v; if (v > hi[k+j]) hi[k+j] = v; } } }
+      const B = boundsOf(c.solid), groups = new Map(); sp.parts.forEach((q, k) => { if (q.area > 0){ if (!groups.has(q.group)) groups.set(q.group, []); groups.get(q.group).push(k); } });
+      const midOf = k => [0,1,2].map(j => mid[3*k+j]/sp.parts[k].area), sizeOf = k => [0,1,2].map(j => hi[3*k+j] - lo[3*k+j]).sort((a, b) => b - a);
+      const rows = [...groups.values()].map(ks => {
+        ks.sort((a, b) => { const p = midOf(a), q = midOf(b), d = p.map((v, j) => Math.abs(v - q[j])), j = d.indexOf(Math.max(...d)); return j ? q[j] - p[j] : p[0] - q[0]; });      // left, top and front first
+        const at = ks.map(midOf), sizes = ks.map(sizeOf), size = sizes.reduce((a, b) => b[0]*b[1] > a[0]*a[1] ? b : a), rest = ks.includes(0), most = Math.max(...ks.map(k => sp.parts[k].area)), big = ks.filter(k => sp.parts[k].area > 0.05*most);      // (a crumb left of a part under another one is no piece)
+        const said = ks.map((k, j) => sp.parts[k].name ? c.names.list[sp.parts[k].name] : k ? C.placeWords(at[j], B) : "The rest of the model"), one = said.every(x => x === said[0]), named = ks.every(k => sp.parts[k].name);
+        return { ks, name:ks.length === 2 && one && !named ? `${said[0]}, ${C.pairWords(at[0], at[1])}` : fewNames(said), named, at:at[0], size, rest,
+          many:big.length < 2 ? "" : !rest && big.every(k => sizeOf(k)[0] > 0.75*size[0]) ? `${big.length} alike, ` : `in ${big.length} pieces, `, area:ks.reduce((v, k) => v + sp.parts[k].area, 0) };
+      }).sort((a, b) => b.rest - a.rest || b.area - a.area);
+      // two rows with the same name: where they are, then a number
+      const seen = new Map(), count = n => rows.filter(r => r.name === n).length;
+      rows.filter(r => r.named && count(r.name) > 1).forEach(r => r.more = ", " + C.placeWords(r.at, B).toLowerCase()); rows.forEach(r => { r.name += r.more || ""; const n = (seen.get(r.name) || 0) + 1; seen.set(r.name, n); if (n > 1) r.name += ` (${n})`; });
+      c.rows = { sp, rows };
+    }
+    const mine = new Set((f.own || []).map(w => partOwnAt(p, c, w.at))), sc = modelScale(), head = pieceName(p), mm = v => (v*sc).toFixed(v*sc < 10 ? 1 : 0);
+    c.rows.rows.forEach((r, j) => out.push({ p, c, sp, ks:r.ks, k:`${modelParts.indexOf(p)}-${j}`, name:head ? `${head}: ${r.name[0].toLowerCase() + r.name.slice(1)}` : r.name, slot:slots[r.ks[0]], mine:r.ks.some(k => mine.has(k)),
+      small:`${r.many}${mm(r.size[0])} × ${mm(r.size[1])} mm` }));
+  });
+  return { rows:out, wait };
+}
+const partRowTris = r => { const s = new Uint8Array(r.sp.parts.length), out = []; r.ks.forEach(k => s[k] = 1); for (let t=0;t<r.sp.id.length;t++) if (s[r.sp.id[t]]) out.push(t); return out; };
+// a row's parts in a filament of their own (null: back to the one the app gave them)
+function partRowPaint(o, r, slot){
+  settleHistory();
+  const kept = (o.own || []).filter(w => { const a = ownFor(r.p, w); return !a || !r.ks.includes(partOwnAt(r.p, r.c, a)); });
+  if (slot != null) r.ks.forEach(k => { const q = r.sp.parts[k], T = r.c.topo, t = k ? C.partSpot(r.c.parts, T, q.node) : r.sp.id.indexOf(0), i = modelParts.indexOf(r.p);
+    const a = k ? partSpot({ c:r.c, R:r.c.parts, i }, q.node, t) : [...[0,1,2].map(j => +T.cen[3*t+j].toFixed(3)), ...[0,1,2].map(j => +T.nrm[3*t+j].toFixed(3)), 0, i];
+    kept.push(Object.assign({ at:ownSpots(r.p, [a])[0], slot }, ownTag(r.p))); });
+  if (kept.length) o.own = kept; else delete o.own;
+  if (state.paint.on === false) state.paint.on = true;
+  paintChanged(); refreshPartsList();
+}
+const partsListSig = o => JSON.stringify([o.count, o.slots, o.turn, o.own, o.only, state.slots.map(s => [s.name, s.hex]), paintUI.slot, paintUI.alike, modelScale(), paintTargets().map(p => p.pc && partCanon(p.pc).parts ? partTreeId(partCanon(p.pc).parts) : 0)]);
+function partsListFields(parent, o){
+  const box = document.createElement("div"); box.id = "partsList"; box._op = o; parent.appendChild(box); fillPartsList(box, o);
+}
+// it follows the model: the parts arrive a moment later on a big one, and a step undone changes them
+function refreshPartsList(){
+  const box = document.getElementById("partsList"); if (!box || !state.paint.ops.includes(box._op) || box.dataset.sig === partsListSig(box._op)) return;
+  const had = box.contains(document.activeElement) ? document.activeElement.dataset.k : null; fillPartsList(box, box._op);
+  if (had){ const b = box.querySelector(`[data-k="${had}"]`); if (b) b.focus({ preventScroll:true }); }
+}
+function fillPartsList(box, o){
+  box.textContent = ""; box.dataset.sig = partsListSig(o);
+  const { rows, wait } = partRows(o), max = 80, brush = state.slots[paintUI.slot] || state.slots[0], add = (to, tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; to.appendChild(e); return e; };
+  if (wait && !rows.length){ add(box, "p", "hint", "Finding the parts of this model…"); return; }
+  paletteChips(box);
+  const list = add(box, "div", "prows"); list.setAttribute("role", "group"); list.setAttribute("aria-label", "The parts found");
+  rows.slice(0, max).forEach(r => {
+    const row = add(list, "div", "prow"), b = add(row, "button", "prow-b"), sw = add(b, "span", "sw"), g = add(b, "span", "grow"), now = r.slot === PAINT_LEAVE ? null : state.slots[r.slot]; b.type = "button"; b.dataset.k = r.k;
+    if (now) sw.setAttribute("style", swatchStyle(r.slot, now.hex)); else sw.classList.add("none");
+    add(g, "b", "", r.name); add(g, "small", "", r.small);
+    b.title = `Paint it ${brush.name}`; b.setAttribute("aria-label", `${r.name}, ${r.small}: ${now ? now.name : "not painted by this step"}. Paint it ${brush.name}`);
+    const lit = () => { r.tris = r.tris || partRowTris(r); lightUp(brushPreview, modelParts.indexOf(r.p), { part:r.p, solid:r.c.solid, tris:r.tris, id:"row" + partTreeId(r.c.parts) + ":" + r.sp.count + ":" + r.ks.join() }, brushHex(), 0.35); }, out = () => { brushPreview.visible = false; };
+    b.onpointerenter = b.onfocus = lit; b.onpointerleave = b.onblur = out;
+    b.onclick = () => { partRowPaint(o, r, paintUI.slot); out(); };
+    if (r.mine){ const x = add(row, "button", "icon", "↺"); x.type = "button"; x.title = o.only ? "Leave it as it is" : "Back to the colour it was given"; x.setAttribute("aria-label", `${r.name}: ${x.title.toLowerCase()}`); x.onclick = () => partRowPaint(o, r, null); }
+  });
+  if (rows.length > max) add(box, "p", "hint", `And ${rows.length - max} more: ask for fewer parts, or choose what to paint above.`);
+}
+
 /* ---- the Part tool (Session 98) ----
    Point at the model and the part you probably mean lights up: an ear, an arm, a boot. − and + take the next smaller or
    bigger part round the same spot (partStops), a click paints it, and the parts that match it (the other arm, both eyes)
@@ -13118,7 +13265,7 @@ function partPaint(h){
   const slot = paintUI.rubOut ? PAINT_LEAVE : paintUI.slot, twins = partLike(q, slot), op = Object.assign({ k:"part", at:ownSpots(q.part, partSpots(q)), slot }, ownTag(q.part));
   if (paintUI.same){ op.at.push(...ownSpots(q.part, twins.map(n => partSpot(q, n, C.partSpot(q.R, q.c.topo, n))))); twins.length = 0; }
   state.paint.ops.push(op);
-  partPick.last = { op, q, twins }; repaint(true); pushHistory(); showGlow(h);
+  partPick.last = { op, q, twins, named:"" }; partNameOp(partPick.last, q.spots.map(z => z[0])); repaint(true); pushHistory(); showGlow(h);
   return true;
 }
 // smaller (−1) or bigger (+1): the part just painted, or the one lit up
@@ -13127,7 +13274,7 @@ function partStep(d){
   const at = clamp(q.at + d, 0, q.stops.length - 1); if (at === q.at) return false;
   q.at = at; q.sized = true; partCopies(q);
   if (L){
-    L.op.at = ownSpots(q.part, partSpots(q)); L.twins = [];
+    L.op.at = ownSpots(q.part, partSpots(q)); L.twins = []; partNameOp(L, q.spots.map(z => z[0]));
     repaint(true); L.twins = partLike(q, L.op.slot); pushHistory();
   }
   partPick.hot = q; if (!L) lightUp(brushPreview, q.i, partLit(q), brushHex(), 0.35); showGlow(null); partCostSoon(); paintDock();
@@ -13137,7 +13284,7 @@ function partStep(d){
 function partTakeTwins(yes){
   const L = partLastOn(); if (!L || !L.twins.length) return false;
   const add = L.twins; L.twins = [];
-  if (yes){ L.op.at.push(...ownSpots(L.q.part, add.map(n => partSpot(L.q, n, C.partSpot(L.q.R, L.q.c.topo, n))))); repaint(true); pushHistory(); }
+  if (yes){ L.op.at.push(...ownSpots(L.q.part, add.map(n => partSpot(L.q, n, C.partSpot(L.q.R, L.q.c.topo, n))))); partNameOp(L, L.q.spots.map(z => z[0]).concat(add)); repaint(true); pushHistory(); }
   showGlow(null); paintDock(); return true;
 }
 /* what a part would cost: the colour changes the print has now, and with the part under the pointer in the brush's colour (every layer
@@ -13191,11 +13338,12 @@ function paintDock(){
   const L = partLastOn(), step = dockStep(), hand = partInHand(), brushy = paintUI.tool === "brush" || paintUI.tool === "erase", twins = L ? L.twins.length : 0;
   const getting = ahead.want && !!ahead.job && !stroke;
   const wait = toolUsesParts() && paintTargets().some(p => p.pc && partCanon(p.pc).job), cost = paintUI.tool === "part" && !hand ? partPick.cost : null;
+  const hot = paintUI.tool === "part" && !hand && partPick.hot && partPick.hot.part.pc ? partPick.hot : null, is = hot ? partSay(hot.part, hot.c, hot.stops[hot.at].node).name + ". " : "";
   const say = wait ? "Finding the parts of this model…"
     : getting ? "Getting the model ready to paint…"
     : twins ? `${twins === 1 ? "One more part" : `${twins} more parts`} like this`
-    : cost && Math.abs(cost.more) >= 1 ? (cost.more > 0 ? `Adds about ${cost.more.toLocaleString()} colour change${cost.more === 1 ? "" : "s"} (${Math.round(cost.grams)} g)` : `Saves about ${(-cost.more).toLocaleString()} colour change${cost.more === -1 ? "" : "s"}`)
-    : cost ? "No extra colour changes" : "";
+    : cost && Math.abs(cost.more) >= 1 ? is + (cost.more > 0 ? `Adds about ${cost.more.toLocaleString()} colour change${cost.more === 1 ? "" : "s"} (${Math.round(cost.grams)} g)` : `Saves about ${(-cost.more).toLocaleString()} colour change${cost.more === -1 ? "" : "s"}`)
+    : cost ? is + "No extra colour changes" : is.trim().replace(/\.$/, "");
   const many = (brushy || paintUI.tool === "fill" || paintUI.tool === "part") && alikeParts().length > 0;
   const sig = JSON.stringify([paintUI.tool, paintUI.slot, state.slots.map(q => [q.hex, q.name]), step, paintUI.inside, say, twins > 0, paintUI.rubOut, many, paintUI.alike, paintUI.steady]);
   if (sig === dockSig) return; dockSig = sig;
@@ -18174,6 +18322,7 @@ function doctorApply(solid, src, what){
     for (let t=0;t<n;t++){ const o = orig(t); if (o < 0) continue; cc.set(c.cc.subarray(o*9, o*9 + 9), t*9); if (uv) uv.set(c.uv.subarray(o*6, o*6 + 6), t*6); if (texOf) texOf[t] = c.texOf[o]; }
     colour = { cc, uv, texOf, tex:c.tex };
   }
+  const N = namesOf(stlData); if (N) fileNames.set(y, { list:N.list, of:Uint16Array.from({ length:n }, (_, t) => orig(t) >= 0 ? N.of[orig(t)] : 0) });
   if (!doctorOriginal) doctorOriginal = stlName;
   const base = String(doctorOriginal).replace(/ \([\d,. ]+ triangles\)$/, "");
   const name = `${base} (${what}, ${n.toLocaleString()} triangles)`;
@@ -19590,7 +19739,7 @@ function newPaintOp(k){
   if (k === "dir") return { k, up:Math.min(1, state.slots.length-1), side:0, down:PAINT_LEAVE, angle:30 };
   if (k === "shells") return { k, slots:state.slots.map((_,i)=>i) };
   if (k === "regions") return { k, angle:30, slots:state.slots.map((_,i)=>i) };
-  if (k === "parts") return { k, count:12, slots:state.slots.map((_,i)=>i), turn:0 };
+  if (k === "parts"){ const named = Math.max(0, ...paintTargets().map(p => p.importNames ? p.importNames.list.length : 0)); return { k, count:clamp(named + 1, 12, 40), slots:state.slots.map((_,i)=>i), turn:0 }; }
   if (k === "picture") return { k, item:Math.max(0, state.active), dir:"front", scale:100, dx:0, dy:0, facing:true };
   if (k === "noise") return { k, slots:sl, scale:12, seed:1 };
   if (k === "curve") return { k, edges:Math.min(1, state.slots.length-1), hollows:state.slots.length > 2 ? 2 : PAINT_LEAVE, flat:PAINT_LEAVE, radius:4, band:1 };
@@ -19628,8 +19777,8 @@ function paintOpText(o){
   if (o.k === "tidy") return `spots under ${o.min} mm²`;
   if (o.k === "dir") return `tops ${nm(o.up)}, sides ${nm(o.side)}, undersides ${nm(o.down)}`;
   if (o.k === "brush") return `${o.slot === PAINT_LEAVE ? "eraser" : nm(o.slot)}, ${+(+o.r).toFixed(2)} mm, ${o.pts.length} points${o.mirror ? ", mirrored" : ""}${o.radial > 1 ? `, ${o.radial} times round` : ""}${o.edge ? ", stops at sharp edges" : ""}${o.in ? ", inside its part" : ""}${paintOnText(o)}`;
-  if (o.k === "part") return `${o.slot === PAINT_LEAVE ? "rubbed out" : nm(o.slot)}${o.at.length > 1 ? `, ${o.at.length} parts` : ""}${paintOnText(o)}`;
-  if (o.k === "parts") return `about ${o.count} parts in ${[...new Set(o.slots)].map(nm).join(", ")}`;
+  if (o.k === "part") return `${o.slot === PAINT_LEAVE ? "rubbed out" : nm(o.slot)}${partSpotsText(o)}${paintOnText(o)}`;
+  if (o.k === "parts"){ const n = (o.own || []).length; return o.only ? (n ? `${n} part${n === 1 ? "" : "s"} in ${[...new Set(o.own.map(w => w.slot))].map(nm).join(", ")}` : "no part chosen yet") : `about ${o.count} parts in ${[...new Set(o.slots)].map(nm).join(", ")}${n ? `, ${n} chosen by you` : ""}`; }
   if (o.k === "fill") return `${o.slot === PAINT_LEAVE ? "eraser" : nm(o.slot)}, ${o.same ? "same colour" : "smooth area"}${o.radial > 1 ? `, ${o.radial} times round` : ""}${paintOnText(o)}`;
   if (o.k === "area") return `${o.slot === PAINT_LEAVE ? "rubbed out" : nm(o.slot)}, ${o.poly.length === 4 ? "a box" : "a lasso"}${o.through ? ", right through" : ", the side seen"}${o.put != null ? ", put together" : ""}`;
   if (o.k === "photoarea"){ const v = photoViewOf(o.asset); return `${o.slot === PAINT_LEAVE ? "rubbed out" : nm(o.slot)}, ${o.name ? o.name + ", " : ""}${o.through ? "right through" : "the side seen"}${v ? ", on " + v.name : ", its photo is gone"}`; }
@@ -19719,7 +19868,7 @@ function paintCostText(){
   return `<div class="sub">About <b>${L.changes.toLocaleString()} colour change${L.changes === 1 ? "" : "s"}</b>: ${Math.round(L.grams).toLocaleString()} g flushed and ${fmtTime(L.seconds)} of changing${Math.abs(d) >= 1 ? ` (the last step ${d > 0 ? "added" : "saved"} ${Math.abs(d).toLocaleString()})` : ""}.</div>`;
 }
 function updatePaintSummary(){
-  updatePhotoInfo(); refreshLayersPage();
+  updatePhotoInfo(); refreshLayersPage(); refreshPartsList();
   const el = document.getElementById("paintSummary"); if (!el) return;
   const tot = Object.values(paintInfo.area).reduce((a,b)=>a+b, 0);
   if (!paintOps().length){ el.innerHTML = "Nothing painted yet."; return; }
@@ -19747,6 +19896,13 @@ function paletteRow(parent){
   parent.appendChild(row);
   const cur = state.slots[paintUI.slot];
   note(parent, paintUI.tool === "erase" ? "Eraser: puts back the part's own colour." : `Painting with <b>${esc(cur ? cur.name : "")}</b>. Keys 1 to ${state.slots.length} pick a colour.`);
+}
+// the brush's colour again, small, beside a list that paints with it
+function paletteChips(parent){
+  const w = document.createElement("div"); w.className = "chips"; w.setAttribute("role", "radiogroup"); w.setAttribute("aria-label", "Colour to paint with");
+  state.slots.forEach((s, i) => { const b = document.createElement("button"); b.type = "button"; b.className = "pchip pick"; b.dataset.k = "slot" + i; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(paintUI.slot === i)); b.setAttribute("aria-pressed", String(paintUI.slot === i));
+    b.innerHTML = `<span class="sw" style="${swatchStyle(i, s.hex)}"></span>${esc(s.name)}`; b.onclick = () => { paintUI.slot = i; paintDock(); refreshPartsList(); }; w.appendChild(b); });
+  parent.appendChild(w);
 }
 function slotChecks(parent, o){
   const w = document.createElement("div"); w.className = "chips";
@@ -19815,11 +19971,13 @@ function paintOpFields(parent, o){
     if (o.k === "regions") numField(parent,{ label:"Split at edges sharper than (°)", min:5, max:89, step:1, get:()=>o.angle, set:v=>o.angle=v, onChange:ch,
       sub:()=>"Lower finds more areas; higher only splits at hard corners." });
   } else if (o.k === "parts"){
-    note(parent, "Colours to use:");
-    slotChecks(parent, o);
+    segField(parent, [["all","Colour every part"],["only","Only the ones I choose"]], () => o.only ? "only" : "all", v => { if (v === "only") o.only = true; else delete o.only; renderTab(); ch(); }, "two");
+    if (!o.only){ note(parent, "Colours to use:"); slotChecks(parent, o); }
     numField(parent,{ label:"About how many parts", min:2, max:60, step:1, def:12, get:()=>o.count, set:v=>o.count=Math.round(v), onChange:ch, sub:()=>"More finds smaller ones: hands, then fingers. Matching parts count one by one." });
-    buttonRow(parent, [["Move the colours round", ()=>{ o.turn = ((o.turn || 0) + 1) % Math.max(1, o.slots.length); ch(); }], ["✨ Now colour part by part", () => pickTool("part")]]);
-    note(parent, "Parts are found from the shape: where the surface folds inwards, or a limb gets narrow. A smooth face without folds stays one part.");
+    buttonRow(parent, [...(o.only ? [] : [["Move the colours round", ()=>{ o.turn = ((o.turn || 0) + 1) % Math.max(1, o.slots.length); ch(); }]]), ["✨ Click them on the model", () => pickTool("part")]]);
+    parent.insertAdjacentHTML("beforeend", `<p class="hint" style="margin:10px 0 4px"><b>The parts found.</b> Point at one and it lights up on the model; click it to paint it with:</p>`);
+    partsListFields(parent, o);
+    note(parent, "Left and right are as you see the model from the front. A part has a name when the model's file gives it one. Parts are found from the shape: where the surface folds inwards, or a limb gets narrow. A smooth face without folds stays one part.");
   } else if (o.k === "noise"){
     note(parent, "Colours to use:");
     slotChecks(parent, o);
@@ -20757,14 +20915,14 @@ async function importModelFile(file, others){
   const ext = (file.name.match(/\.(\w+)$/) || [])[1] ? file.name.match(/\.(\w+)$/)[1].toLowerCase() : "";
   if (file.size > 400e6) throw new Error("That file is over 400 MB: too big to open in a browser tab.");
   others = [...(others || [])].filter(f => f !== file);
-  let raw, paint = null, colours = null, own = null, metres = false, notes = [];
+  let raw, paint = null, colours = null, own = null, named = null, metres = false, notes = [];
   if (ext === "obj"){
     // an OBJ can carry colours: per vertex, from its MTL file, or a picture (drop them together)
     const mtl = others.find(f => /\.mtl$/i.test(f.name)), r = C.parseOBJColours(await file.text(), mtl ? await mtl.text() : "");
-    raw = r.tris; if (r.cc) own = await modelColourIn(r, others, notes);
+    raw = r.tris; named = r.names; if (r.cc) own = await modelColourIn(r, others, notes);
   } else if (ext === "glb" || ext === "gltf"){
     const r = C.parseGLB(new Uint8Array(await file.arrayBuffer()));
-    raw = r.tris; metres = true; if (r.cc) own = await modelColourIn(r, others, notes);
+    raw = r.tris; named = r.names; metres = true; if (r.cc) own = await modelColourIn(r, others, notes);
   }
   else if (ext === "3mf"){
     const zip = await JSZip.loadAsync(await file.arrayBuffer()), files = {};
@@ -20776,7 +20934,7 @@ async function importModelFile(file, others){
     // which filament each part prints in (Bambu Studio / OrcaSlicer, PrusaSlicer), and the filament colours
     const text = async re => { const n = Object.keys(zip.files).find(k => re.test(k)); return n ? (await zip.file(n).async("string")).slice(0, 20e6) : null; };
     const r = C.parse3MFModel(files, main, { bambu: await text(/^\/?Metadata\/model_settings\.config$/i), prusa: await text(/^\/?Metadata\/Slic3r_PE_model\.config$/i) });
-    raw = r.tris; paint = r.paint;
+    raw = r.tris; paint = r.paint; named = r.names;
     const hexes = list => list.map(c => String(c).trim()).filter(c => /^#[0-9a-f]{6}/i.test(c)).map(c => c.slice(0, 7));
     const ps = await text(/^\/?Metadata\/project_settings\.config$/i), pe = !ps && await text(/^\/?Metadata\/Slic3r_PE\.config$/i);
     if (ps){ try { const j = JSON.parse(ps); if (Array.isArray(j.filament_colour)) colours = hexes(j.filament_colour); } catch(e){} }
@@ -20793,6 +20951,7 @@ async function importModelFile(file, others){
     if (k !== 1){ raw = Float32Array.from(raw); for (let i=0;i<raw.length;i++) raw[i] *= k; } }
   const y = new Float32Array(raw.length);
   for (let i=0;i<raw.length;i+=3){ y[i]=raw[i]; y[i+1]=raw[i+2]; y[i+2]=-raw[i+1]; }    // Z up (printers) to Y up (the view)
+  if (named) fileNames.set(y, named);
   const name = `${file.name} (${(raw.length/9).toLocaleString()} triangles)`;
   // the same file opened again for a project saved without it (autosave, recent list, share link):
   // its paint steps, scale and filaments are kept
@@ -21020,6 +21179,9 @@ function cleanPaint(P0){
   // spots that remember parts of the model: where, which way it faces, its share of the surface, which piece of the model
   const spots = a => { const out = (Array.isArray(a) ? a : []).slice(0, Math.min(200, spotsLeft)).filter(q => Array.isArray(q) && v3(q.slice(0, 3)) && v3(q.slice(3, 6)) && typeof q[6] === "number" && q[6] > 0)
     .map(q => [...v3(q.slice(0, 3)), ...v3(q.slice(3, 6)).map(x => Math.min(1, Math.max(-1, x))), Math.min(1, Math.max(1e-7, q[6])), Math.round(num(q[7], 0, 200, 0))]); spotsLeft -= out.length; return out; };
+  // parts chosen in a list (0.74.1): a spot each, where a share of 0 is the rest of the model
+  const chosen = a => { const out = (Array.isArray(a) ? a : []).slice(0, Math.min(400, spotsLeft)).filter(w => w && typeof w === "object" && Array.isArray(w.at) && v3(w.at.slice(0, 3)) && v3(w.at.slice(3, 6)) && typeof w.at[6] === "number" && w.at[6] >= 0)
+    .map(w => Object.assign({ at:[...v3(w.at.slice(0, 3)), ...v3(w.at.slice(3, 6)).map(x => Math.min(1, Math.max(-1, x))), Math.min(1, w.at[6]), Math.round(num(w.at[7], 0, 200, 0))], slot:slotOrKeep(w.slot) }, onPart(w))).filter(w => w.slot !== PAINT_LEAVE); spotsLeft -= out.length; return out; };
   // a step kept with one of the parts that print apart: its key, and which copy (Session 100)
   const onPart = o => typeof o.on === "string" && /^[a-z]{1,16}$/.test(o.on) ? Object.assign({ on:o.on }, typeof o.copy === "number" ? { copy:Math.round(num(o.copy, 0, 60, 0)) } : {}) : {};
   const cleanOp = o => {
@@ -21045,7 +21207,8 @@ function cleanPaint(P0){
           radial > 1 ? { radial } : {}, edge > 0 ? { edge } : {}, Array.isArray(o.in) ? { in:spots(o.in) } : {}, onPart(o)) : null; }
       case "part": { const at = spots(o.at); return at.length ? Object.assign({ k:"part", at, slot:slotOrKeep(o.slot) }, onPart(o)) : null; }
       case "parts": { const sl = slots(o.slots).filter(v => v !== PAINT_LEAVE);
-        return sl.length ? { k:"parts", count:Math.round(num(o.count, 2, 60, 12)), slots:sl, turn:Math.round(num(o.turn, 0, 7, 0)) } : null; }
+        const own = chosen(o.own);
+        return sl.length ? Object.assign({ k:"parts", count:Math.round(num(o.count, 2, 60, 12)), slots:sl, turn:Math.round(num(o.turn, 0, 7, 0)) }, own.length ? { own } : {}, o.only === true ? { only:true } : {}) : null; }
       case "area": {
         const m = Array.isArray(o.m) && o.m.length === 16 && o.m.every(x => typeof x === "number" && isFinite(x)) ? o.m.map(x => Math.min(1e6, Math.max(-1e6, x))) : null;
         const poly = (Array.isArray(o.poly) ? o.poly : []).slice(0, 2000).filter(q => Array.isArray(q) && q.length === 2 && q.every(x => typeof x === "number" && isFinite(x))).map(q => q.map(x => Math.min(10, Math.max(-10, x))));
@@ -21453,6 +21616,7 @@ function sanitizeProject(data){
         let ok = true;
         for (let i = 0; i < tris.length; i++) if (!Number.isFinite(tris[i]) || Math.abs(tris[i]) > 1e6){ ok = false; break; }
         const paint = ok && typeof m.paint === "string" ? unb64url(m.paint) : null;
+        const named = ok ? cleanModelNames(m.names, n) : null; if (named) fileNames.set(tris, named);
         if (ok) model = { name: cleanStr(m.name, 300, "model"), tris, paint: paint && paint.length === n ? paint : null, colour: cleanModelColour(m.colour, n, assetsIn) };
       }
     } catch(e){}
@@ -21476,6 +21640,13 @@ function cleanModelColour(c, n, assetsIn){
       }
     }
     return { cc, uv, texOf, tex };
+  } catch(e){ return null; }
+}
+// the names of its pieces: each cleaned again as if it came from the model's own file, one number for every triangle
+function cleanModelNames(q, n){
+  if (!q || typeof q !== "object" || typeof q.of !== "string" || !Array.isArray(q.list)) return null;
+  try { const b = unb64url(q.of); if (b.length !== n*2) return null;
+    return C.partNamesFrom([{ names:q.list.slice(0, 1000).map(x => typeof x === "string" ? x : ""), of:new Uint16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)) }]);
   } catch(e){ return null; }
 }
 async function loadProject(data, kept){            // kept: the pictures' keys, for one from the browser's database
@@ -21510,6 +21681,7 @@ async function loadProject(data, kept){            // kept: the pictures' keys, 
       let col = m.colour || null;
       if (col && col.tex && col.tex.some(id => id && !assets[id])) col = col.cc ? { cc:col.cc, uv:null, texOf:null, tex:[] } : null;
       stlData = m.data; stlPaint = m.paint || null; stlColour = col; stlName = state.base.stl.name;
+      if (m.names && m.names.of instanceof Uint16Array && m.names.of.length === m.data.length/9 && Array.isArray(m.names.list)) fileNames.set(stlData, m.names);
       openedModels.delete(stlName); openedModels.set(stlName, { data:m.data, paint:stlPaint, colour:stlColour });
     }
   }
@@ -22048,7 +22220,7 @@ window.MakerForge = {
   join: { list: joinList, run: runJoin, fresh: joinFresh, key: joinKey, can: joinCan, exportParts: exportPartsJoined, get info(){ return joinInfo; }, thread: joiner, zip: (parts, title, why) => buildZip(parts, title, why) },
   cut: { hooks: cutHooks, state: cutState, load: cutLoad, info: () => ({ blocked:cutBlocked, flat:flatInfo, drop:cutDrop, preps:cutPreps.length }) },
   paint: { ui: paintUI, repaint: () => repaint(true), savers: { merges: mergeSavers, get tried(){ return tried; } },
-    part: { pick:partPick, hover:partHover, paint:partPaint, step:partStep, twins:partTakeTwins, cost:partCost, of:i => partsOf(modelParts[i].pc), spots:partSpots, tool:pickTool, dock:paintDock,
+    part: { pick:partPick, hover:partHover, paint:partPaint, step:partStep, twins:partTakeTwins, cost:partCost, of:i => partsOf(modelParts[i].pc), rows:() => { const o = state.paint.ops.find(q => q.k === "parts"); return o ? partRows(o) : null; }, say:(i, n) => partSay(modelParts[i], partCanon(modelParts[i].pc), n), names:() => namesOf(stlData), spots:partSpots, tool:pickTool, dock:paintDock,
       get helperMin(){ return partsHelperMin; }, set helperMin(n){ partsHelperMin = n; }, get jobs(){ return partJobsOut; } }, changed: paintChanged, get info(){ return paintInfo; }, flushSharpen, get sharpPending(){ return !!sharpTimer; }, importModel: importModelFile, buildZip, swapText: colourChangesText,
     opFor, place: partPlace, together: togetherAt, get shownTogether(){ return shownTogether(); },
     hit: paintHit, pick: paintPick, recolour: paintRecolour, colourAt, area: paintArea, previewTris, prepare: preparePaint, get previewCount(){ return previewCount; }, cleanPrinter, showLayerCut, get prefs(){ return prefs; }, applyPrefs, findDefault, cleanPaint, opText: paintOpText,

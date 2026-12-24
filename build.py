@@ -39,12 +39,14 @@ def inline(s):
         if url.startswith("https://"): return f'<a href="{url}" target="_blank" rel="noopener">{text}</a>'
         return text
     return re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, s)
+def items_html(kind, items):          # a list, and the lists under its points: each item is [its text, the items under it, how far in it stands]
+    return f"<{kind}>" + "".join(f"<li>{inline(t)}{items_html('ul', sub) if sub else ''}</li>" for t, sub, _ in items) + f"</{kind}>"
 def manual_html(md):
-    out, para, lst, table = [], [], None, []
+    out, para, lst, table, gap = [], [], None, [], False
     def flush():
         nonlocal para, lst, table
         if para: out.append("<p>" + inline(" ".join(para)) + "</p>"); para = []
-        if lst: out.append(f"<{lst[0]}>" + "".join(f"<li>{inline(i)}</li>" for i in lst[1]) + f"</{lst[0]}>"); lst = None
+        if lst: out.append(items_html(*lst)); lst = None
         if table:
             rows = [[c.strip() for c in r.strip().strip("|").split("|")] for r in table if not re.match(r"^\|[\s:|-]+\|$", r.strip())]
             out.append("<table>" + "".join("<tr>" + "".join(f"<{'th' if i == 0 else 'td'}>{inline(c)}</{'th' if i == 0 else 'td'}>" for c in r) + "</tr>" for i, r in enumerate(rows)) + "</table>")
@@ -52,6 +54,9 @@ def manual_html(md):
     for line in md.splitlines():
         s = line.rstrip()
         if s.startswith("!["): flush(); continue
+        if lst and (not s or s.lstrip().startswith("![")): gap = True; continue      # a list goes on after an empty line or a picture under a point
+        if gap and not re.match(r"^(\s|(-|\d+\.)\s)", s): flush()
+        gap = False
         m = re.match(r"^(#{1,4})\s+(.*)$", s)
         if m:
             flush(); n = len(m.group(1))
@@ -63,8 +68,13 @@ def manual_html(md):
             kind = "ul" if m.group(1) == "-" else "ol"
             if para or table or (lst and lst[0] != kind): flush()
             if not lst: lst = (kind, [])
-            lst[1].append(m.group(2)); continue
-        if s.startswith("  ") and lst: lst[1][-1] += " " + s.strip(); continue
+            lst[1].append([m.group(2), [], 0]); continue
+        if s.startswith("  ") and lst:
+            m = re.match(r"^( +)-\s+(.*)$", s); deep = len(m.group(1)) if m else None; at = lst[1][-1]
+            while at[1] and (deep is None or at[1][-1][2] < deep): at = at[1][-1]      # the point it goes under; a line that is no point goes on with the last one
+            if m: at[1].append([m.group(2), [], deep])
+            else: at[0] += " " + s.strip()
+            continue
         if not s.strip(): flush(); continue
         if lst or table: flush()
         para.append(s.strip())

@@ -116,7 +116,7 @@ Each gets: a plan view, a catalogue with pictures, recipes, a fit test, Fix what
 ### 0.75 Painter and colour, complete
 - What 0.73 left: the paint on the put-together view of the bird house, lamp and extractor (**done in 0.73.1**, Session 100: painted as it
   stands), a steadying brush (**done in 0.73.2**: the brush follows on a short string), parts told apart by colour as well as shape on a model that has its own colours
-  (**done in 0.73.3**), names for the parts found.
+  (**done in 0.73.3**), names for the parts found (**done in 0.74.1**).
 - Paint on shaped boxes and every generator; colour by height, by part, by picture, by AI ("make it look like oak").
 - Filament library with real swatches and translucency; a preview of how thin colours show through.
 - Fewer swaps: the app reorders colours and suggests where a colour change by layer does the job of an AMS (**done in 0.73.4**: it says what each saving

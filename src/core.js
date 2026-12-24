@@ -4089,7 +4089,8 @@
   // tri, lo and hi (node i's triangles are tri[lo[i]..hi[i])), w (the width a fold is looked for over, mm), total.
   // rgb (Session 100, optional): each triangle's own colour (0..255), for a model that came with colours. A clear change of colour ends a part
   // too, so a stripe, an eye or a badge that is only painted on is found.
-  function meshParts(solid, topo, rgb) {
+  // lab (0.74.1, optional): what the file itself says each triangle belongs to (a named piece, a painted filament): a part ends exactly where it changes.
+  function meshParts(solid, topo, rgb, lab) {
     const n = topo.n, P = solid.pos, I = solid.idx, nbr = topo.nbr, cen = topo.cen, D = Math.PI / 180;
     const step = (x, a, b) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
     const B = solidBounds(solid), diag = Math.hypot(B.mx[0] - B.mn[0], B.mx[1] - B.mn[1], B.mx[2] - B.mn[2]) || 1;
@@ -4116,6 +4117,7 @@
       S[3 * t + k] = Math.max(q < 0 ? step(-q, -2 * D, 50 * D) : 0, dot < 0.7072 ? 0.4 * step(Math.acos(dot), 45 * D, 75 * D) : 0);
     }
     if (rgb) colourEdges(topo, rgb, S);
+    if (lab) for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u >= 0 && lab[u] !== lab[t]) S[3 * t + k] = 1; }
     // the patches: triangles joined over their weakest edges first, up to 2 w² where there is no fold at all, then whatever is
     // still smaller than w²/2 into the neighbour it has least against
     const par = new Int32Array(n), ar = Float64Array.from(topo.area); for (let t = 0; t < n; t++) par[t] = t;
@@ -4367,10 +4369,21 @@
   }
   // the whole model in about `count` parts: the nodes that look most like parts, the bigger ones first when it is close, each
   // laid over the ones it is inside (a nose on a head); matching parts are in one group. Returns { id: each triangle's part
-  // (0: what is left, the body), parts: [{ node, area, group }] }
-  function partSplit(R, topo, count) {
+  // (0: what is left, the body), parts: [{ node, area, group }] }. of (0.74.1, optional): which of its file's names each triangle has (0: none): the pieces it names come first
+  function partSplit(R, topo, count, of) {
+    const said = new Uint8Array(R.nn);
+    if (of) {
+      // each branch's commonest name and how much of it has that; the biggest branches that are one name all over (but for a crumb: an eye on a head is no crumb) are the file's own pieces
+      const nm = new Int32Array(R.nn), a = new Float64Array(R.nn), all = new Map(), one = i => nm[i] > 0 && R.A[i] - a[i] < Math.min(0.1 * R.A[i], 3 * R.w * R.w);
+      for (let i = 0; i < R.nn; i++) {
+        if (i < R.nl) { const m = new Map(); for (let j = R.lo[i]; j < R.hi[i]; j++) { const t = R.tri[j], v = (m.get(of[t]) || 0) + topo.area[t]; m.set(of[t], v); if (v > a[i]) { a[i] = v; nm[i] = of[t]; } } m.forEach((v, k) => all.set(k, (all.get(k) || 0) + v)); }
+        else { const p = R.kids[2 * i], q = R.kids[2 * i + 1]; if (nm[p] === nm[q]) { nm[i] = nm[p]; a[i] = a[p] + a[q]; } else { const b = a[p] > a[q] ? p : q; nm[i] = nm[b]; a[i] = a[b]; } }
+      }
+      for (let i = 0; i < R.nn; i++) if (one(i) && !(R.up[i] >= 0 && one(R.up[i])) && R.A[i] > 0.1 * all.get(nm[i])) said[i] = 1;
+    }
     const want = Math.max(1, Math.min(120, Math.round(count) || 1) - 1), list = [], pick = [];
     for (let i = 0; i < R.nn; i++) {
+      if (said[i]) { list.push([100 + Math.log(R.A[i] / R.total), i]); continue; }
       if (R.A[i] < 3 * R.w * R.w || (R.up[i] >= 0 && R.A[i] > 0.5 * R.total)) continue;
       const s = R.up[i] < 0 ? 20 : partScore(R, i); if (s >= 1) list.push([Math.log(partClosed(R, i)) + 0.3 * Math.log(Math.min(3, s)) + 0.3 * Math.log(R.A[i] / R.total), i]);
     }
@@ -4383,8 +4396,68 @@
     const id = new Int16Array(R.n), parts = [{ node: -1, area: 0, group: 0 }]; let groups = 1;
     pick.forEach((i, k) => { for (const t of partTris(R, topo, i)) id[t] = k + 1; parts.push({ node: i, area: 0, group: -1 }); });
     for (let t = 0; t < R.n; t++) parts[id[t]].area += topo.area[t];
+    // where the parts cover the model but for crumbs, the crumbs go to the part beside them: no specks in a colour of their own
+    if (parts[0].area < 0.01 * R.total && pick.length) {
+      let left = []; for (let t = 0; t < R.n; t++) if (!id[t]) left.push(t);
+      for (let was = -1; left.length && left.length !== was;) { was = left.length; const give = left.map(t => { let b = 0, bl = 0; for (let k = 0; k < 3; k++) { const u = topo.nbr[3 * t + k]; if (u >= 0 && id[u] && R.L[3 * t + k] > bl) { bl = R.L[3 * t + k]; b = id[u]; } } return b; });
+        left = left.filter((t, j) => { const b = give[j]; if (b) { id[t] = b; parts[b].area += topo.area[t]; parts[0].area -= topo.area[t]; } return !b; }); }
+      if (!left.length) parts[0].area = 0;
+    }
     pick.forEach((i, k) => { if (parts[k + 1].group >= 0) return; const g = parts[k + 1].group = groups++; for (const w of partTwins(R, topo, i, 40)) { const j = pick.indexOf(w.node); if (j >= 0 && parts[j + 1].group < 0) parts[j + 1].group = g; } });
+    if (of) {
+      // each part's name, when nearly all that shows of it has that one; a piece that something else cuts in two (a body under a belt) is one part still
+      const got = parts.map(() => new Map()), first = new Map(); for (let t = 0; t < R.n; t++) { const m = got[id[t]]; m.set(of[t], (m.get(of[t]) || 0) + topo.area[t]); }
+      parts.forEach((q, k) => { q.name = 0; got[k].forEach((v, n) => { if (v > 0.8 * q.area) q.name = n; }); if (!q.name) return;
+        if (!first.has(q.name)) first.set(q.name, q.group); else { const a = first.get(q.name), b = q.group; if (a !== b) { const to = Math.min(a, b); parts.forEach(r => { if (r.group === a || r.group === b) r.group = to; }); first.forEach((g, n) => { if (g === a || g === b) first.set(n, to); }); } } });
+    }
     return { id, parts, groups };
+  }
+  // ---- what a part is called (0.74.1) ----
+  // A name from a model's file, made readable: "Left_Boot.001" is Left Boot. Programs name things by themselves too (Mesh_0, Cube.003, defaultMaterial):
+  // those say nothing and come back empty
+  function cleanPartName(s) {
+    s = (typeof s === "string" ? s : "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g, " ").slice(0, 200).trim();
+    s = s.replace(/^.*[\\/|:]/, "").replace(/\.(stl|obj|3mf|step|stp|glb|gltf|fbx|blend|ply)$/i, "").replace(/([a-z])([A-Z][a-z])/g, "$1 $2").replace(/[_\s]+/g, " ").replace(/[ .-]*\.\d{3,}$/, "").trim();
+    s = s.replace(/([ -](mesh|geo|geometry|mat|material|primitive ?\d*|low|high|lod ?\d*|bake|shape ?\d*))+$/i, "").trim();
+    if (!/\p{L}{2}/u.test(s)) return "";
+    if (/^((default ?(object|mesh|material)?|unnamed|untitled|none|null|scene|root|world|mesh|object|obj|geometry|geo|node|group|grp|poly ?surface|surface|solid|shape|part|component|item|primitive|material|mat|color|colour|texture|tex|filament|extruder|volume|tripo|meshy|model|import(ed)?|loose|cube|box|sphere|ico ?sphere|uv ?sphere|cylinder|cone|plane|torus|circle|curve|text|assembly|build|plate|of|no|nr|the)(?!\p{L})[ .\-#()]*|[\d.,\-#()]+ *|[0-9a-f]{8,}[0-9a-f-]* *)+$/iu.test(s)) return "";
+    s = s.replace(/^(sm|sk|mat|material|mesh|geo|obj) (?=\p{L}{2})/iu, "");
+    const lr = /^(.*\p{L}{2}.*?)[ .-]([lr])$/iu.exec(s); if (lr) s = (/l/i.test(lr[2]) ? "Left " : "Right ") + lr[1].toLowerCase();
+    s = s.slice(0, 40).trim(); return s[0].toUpperCase() + s.slice(1);
+  }
+  // which of a file's names to use: tags is a list of ways it names its triangles (pieces, then materials), each { names, of (an index for every
+  // triangle) }; the one with the most different real names, if it has two or more. One name for everything tells nothing.
+  // Returns { list: ["", name, ...], of: Uint16Array } or null
+  function partNamesFrom(tags) {
+    let best = null;
+    for (const g of tags) {
+      const list = [""], id = new Map(), to = g.names.map(x => { const c = cleanPartName(x), k = c.toLowerCase(); if (!c) return 0; if (!id.has(k)) { if (list.length > 999) return 0; id.set(k, list.length); list.push(c); } return id.get(k); });
+      const of = Uint16Array.from(g.of, i => to[i] || 0), used = new Set(of); used.delete(0);
+      if (used.size >= 2 && (!best || used.size > best.used)) best = { list, of, used: used.size };
+    }
+    return best && { list: best.list, of: best.of };
+  }
+  // the name a part has in its file: most of the part is that piece and the part is most of the piece ("Left boot"), or it is
+  // a bit of it (whole: false; the sole of the left boot). names: { list, of (for the triangles of this mesh) }
+  function partNamed(R, topo, i, names) {
+    if (!names.area) { names.area = new Float64Array(names.list.length); for (let t = 0; t < R.n; t++) names.area[names.of[t]] += topo.area[t]; }
+    const got = new Map(); let b = 0, bv = 0, all = 0;
+    for (let j = R.lo[i]; j < R.hi[i]; j++) { const t = R.tri[j], a = topo.area[t], k = names.of[t]; all += a; const v = (got.get(k) || 0) + a; got.set(k, v); if (v > bv) { bv = v; b = k; } }
+    return b && bv > 0.8 * all ? { name: names.list[b], whole: bv > 0.7 * names.area[b] } : null;
+  }
+  // where a spot is on a model, in words, as seen from the front (x to the right, y up, z towards you): "Top left", "Front, lower right". A model thinner than a sixth of
+  // its size one way has no front and back there, or no left and right
+  function placeWords(c, B) {
+    const size = [0, 1, 2].map(k => B.mx[k] - B.mn[k]), most = Math.max(...size) || 1;
+    const [x, y, z] = [0, 1, 2].map(k => size[k] < most / 6 ? 0 : (c[k] - (B.mx[k] + B.mn[k]) / 2) / (size[k] / 2));
+    const up = y > 0.6 ? "top" : y > 0.2 ? "upper" : y < -0.6 ? "bottom" : y < -0.2 ? "lower" : "", side = x > 0.25 ? "right" : x < -0.25 ? "left" : "", deep = z > 0.3 ? "front" : z < -0.3 ? "back" : "";
+    const flat = up && side ? up + " " + side : side || (up === "upper" ? "upper half" : up === "lower" ? "lower half" : up);
+    const w = deep && flat ? deep + ", " + flat : deep || flat || "middle"; return w[0].toUpperCase() + w.slice(1);
+  }
+  // how two parts that match lie to each other: "left and right", "front and back", "top and bottom"
+  function pairWords(a, b) {
+    const d = [0, 1, 2].map(k => Math.abs(a[k] - b[k])), k = d.indexOf(Math.max(...d));
+    return ["left and right", "top and bottom", "front and back"][k];
   }
   // a colour for each group: a different one from every neighbour's where there are enough, the biggest first
   function partColours(R, topo, sp, slots) {
@@ -6162,7 +6235,7 @@
       const f = (pbr.baseColorFactor || (sg && sg.diffuseFactor) || [1, 1, 1, 1]).map(Number), tex = pbr.baseColorTexture || (sg && sg.diffuseTexture);
       return { f: [0, 1, 2].map(k => Number.isFinite(f[k]) ? f[k] : 1), img: tex ? texImage(tex.index) : -1, set: tex && tex.texCoord ? tex.texCoord : 0 };
     };
-    const tris = [], uvs = [], cols = [], texOf = [];
+    const tris = [], uvs = [], cols = [], texOf = [], pieces = [], pieceOf = [], matOf = [];
     let anyTex = false, anyCol = false;
     const mul = (a, b) => { const r = new Array(16).fill(0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) r[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k]; return r; };
     const localOf = nd => {
@@ -6172,8 +6245,9 @@
               2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0,
               2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0, tx, ty, tz, 1];
     };
-    const addMesh = (mi, M) => {
+    const addMesh = (mi, M, called) => {
       const mesh = arr("meshes")[mi]; if (!mesh) return;
+      const piece = pieces.push(cleanPartName(called) || mesh.name) - 1;
       const det = M[0] * (M[5] * M[10] - M[9] * M[6]) - M[4] * (M[1] * M[10] - M[9] * M[2]) + M[8] * (M[1] * M[6] - M[5] * M[2]);
       for (const pr of mesh.primitives || []) {
         const mode = pr.mode == null ? 4 : pr.mode; if (mode < 4 || mode > 6) continue;
@@ -6193,7 +6267,7 @@
             const vc = K ? [K.d[K.n * v], K.d[K.n * v + 1], K.d[K.n * v + 2]] : [1, 1, 1];
             cols.push(linToS(vc[0] * mat.f[0]), linToS(vc[1] * mat.f[1]), linToS(vc[2] * mat.f[2]));
           }
-          texOf.push(T ? mat.img : -1);
+          texOf.push(T ? mat.img : -1); pieceOf.push(piece); matOf.push(pr.material >= 0 ? pr.material : arr("materials").length);
         };
         if (T) anyTex = true;
         if (K || mat.f.some(v => Math.abs(v - 1) > 1e-3)) anyCol = true;
@@ -6206,7 +6280,7 @@
     const walk = (ni, M, depth) => {
       const nd = nodes[ni]; if (!nd || depth > 64 || seen.has(ni)) return; seen.add(ni);
       const W = mul(M, localOf(nd));
-      if (nd.mesh !== undefined) addMesh(nd.mesh, W);
+      if (nd.mesh !== undefined) addMesh(nd.mesh, W, nd.name);
       for (const c of nd.children || []) walk(c, W, depth + 1);
     };
     const I4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], scenes = arr("scenes");
@@ -6215,7 +6289,8 @@
     else arr("meshes").forEach((_, i) => addMesh(i, I4));
     if (!tris.length) throw new Error("No triangles found in that model.");
     return { tris: new Float32Array(tris), cc: anyCol || anyTex ? Uint8Array.from(cols) : null, uv: anyTex ? new Float32Array(uvs) : null,
-      texOf: anyTex ? Int16Array.from(texOf) : null, images: images.map(im => im || null), units: "m" };
+      texOf: anyTex ? Int16Array.from(texOf) : null, images: images.map(im => im || null), units: "m",
+      names: partNamesFrom([{ names: pieces, of: pieceOf }, { names: [...arr("materials").map(m => m && m.name), ""], of: matOf }]) };
   }
   // an OBJ with its colours: vertex colours ("v x y z r g b"), the MTL file's colours (Kd) and pictures
   // (map_Kd, named: the app matches them to the files dropped with it). Same triangles as parseOBJ.
@@ -6232,6 +6307,7 @@
   function parseOBJColours(text, mtlText) {
     const V = [], VC = [], VT = [], tris = [], uvs = [], cols = [], texOf = [], mats = parseMTL(mtlText), names = [];
     let cur = null, anyTex = false, anyCol = false;
+    const obs = [""], grs = [""], mts = [""], obOf = [], grOf = [], mtOf = [];                // its names: o, g and usemtl
     for (const line of String(text).split(/\r?\n/)) {
       const s = line.trim(); if (!s || s[0] === "#") continue;
       const p = s.split(/\s+/);
@@ -6240,7 +6316,9 @@
         if (p.length >= 7) { let c = [+p[4], +p[5], +p[6]]; if (c.some(v => v > 1)) c = c.map(v => v / 255); VC.push(c.map(v => Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1)); anyCol = true; }
         else VC.push(null);
       } else if (p[0] === "vt" && p.length >= 3) VT.push([+p[1], 1 - +p[2]]);
-      else if (p[0] === "usemtl") cur = mats[p.slice(1).join(" ")] || null;
+      else if (p[0] === "usemtl") { cur = mats[p.slice(1).join(" ")] || null; mts.push(p.slice(1).join(" ")); }
+      else if (p[0] === "o") obs.push(p.slice(1).join(" "));
+      else if (p[0] === "g") grs.push(p.slice(1).join(" "));
       else if (p[0] === "f" && p.length >= 4) {
         const ref = p.slice(1).map(q => { const [a, b] = q.split("/"); let i = parseInt(a, 10), t = parseInt(b, 10); i = i < 0 ? V.length + i : i - 1; t = Number.isFinite(t) ? (t < 0 ? VT.length + t : t - 1) : -1; return [i, t]; });
         if (ref.some(([i]) => !(i >= 0 && i < V.length))) continue;
@@ -6257,13 +6335,15 @@
             cols.push(...[0, 1, 2].map(c => Math.round(255 * vc[c] * kd[c])));
           }
           texOf.push(hasUV ? img : -1); if (hasUV) anyTex = true;
+          obOf.push(obs.length - 1); grOf.push(grs.length - 1); mtOf.push(mts.length - 1);
         }
       }
       if (tris.length > 9 * 4e6) throw new Error("That model has more than four million triangles.");
     }
     if (!tris.length) throw new Error("No triangles found in that OBJ file.");
     return { tris: new Float32Array(tris), cc: anyCol || anyTex ? Uint8Array.from(cols) : null, uv: anyTex ? new Float32Array(uvs) : null,
-      texOf: anyTex ? Int16Array.from(texOf) : null, images: names.map(name => ({ name })), units: "file" };
+      texOf: anyTex ? Int16Array.from(texOf) : null, images: names.map(name => ({ name })), units: "file",
+      names: partNamesFrom([{ names: obs, of: obOf }, { names: grs, of: grOf }, { names: mts, of: mtOf }]) };
   }
   // the colour of every triangle of a mesh from its source model's colours: src maps each triangle to the
   // source solid's triangle (identity when it is the source itself); the colour at the triangle's middle,
@@ -6384,23 +6464,27 @@
     const norm = p => "/" + String(p || "").replace(/^\/+/, "");
     const objs = new Map(), attr = (tag, name) => { const m = new RegExp("\\s" + name + "=\"([^\"]*)\"").exec(tag); return m ? m[1] : null; };
     const extruderIn = xml => { const r = /<metadata\b([^>]*)\/?>/g; let m; while ((m = r.exec(xml))) if (attr(m[1], "key") === "extruder") { const e = Math.round(+attr(m[1], "value")); return e > 0 && e < 256 ? e : 0; } return 0; };
-    const objExt = new Map(), partExt = new Map(), volExt = new Map();
+    const objExt = new Map(), partExt = new Map(), volExt = new Map(), said = new Map();      // said: the names the slicer's settings give, by object and part
+    const plain = x => x == null ? null : x.replace(/&(lt|gt|quot|apos|amp|#\d+|#x[0-9a-f]+);/gi, (m, e) => ({ lt: "<", gt: ">", quot: '"', apos: "'", amp: "&" })[e.toLowerCase()] || " ");
+    const nameIn = xml => { const r = /<metadata\b([^>]*)\/?>/g; let m; while ((m = r.exec(xml))) if (attr(m[1], "key") === "name") return plain(attr(m[1], "value")); return null; };
     if (cfg && typeof cfg.bambu === "string") {
       const r = /<object\b([^>]*)>([\s\S]*?)<\/object>/g; let m;
       while ((m = r.exec(cfg.bambu))) {
-        const id = attr(m[1], "id"), e = extruderIn(m[2].replace(/<part\b[\s\S]*?<\/part>/g, ""));
+        const id = attr(m[1], "id"), top = m[2].replace(/<part\b[\s\S]*?<\/part>/g, ""), e = extruderIn(top);
         if (e) objExt.set(id, e);
+        said.set(id, nameIn(top));
         const pr = /<part\b([^>]*)>([\s\S]*?)<\/part>/g; let q;
-        while ((q = pr.exec(m[2]))) { const pe = extruderIn(q[2]); if (pe) partExt.set(id + "/" + attr(q[1], "id"), pe); }
+        while ((q = pr.exec(m[2]))) { const pe = extruderIn(q[2]); if (pe) partExt.set(id + "/" + attr(q[1], "id"), pe); said.set(id + "/" + attr(q[1], "id"), nameIn(q[2])); }
       }
     }
     if (cfg && typeof cfg.prusa === "string") {
       const r = /<object\b([^>]*)>([\s\S]*?)<\/object>/g; let m;
       while ((m = r.exec(cfg.prusa))) {
-        const id = attr(m[1], "id"), e = extruderIn(m[2].replace(/<volume\b[\s\S]*?<\/volume>/g, ""));
+        const id = attr(m[1], "id"), top = m[2].replace(/<volume\b[\s\S]*?<\/volume>/g, ""), e = extruderIn(top);
         if (e) objExt.set(id, e);
+        said.set(id, nameIn(top));
         const vr = /<volume\b([^>]*)>([\s\S]*?)<\/volume>/g, vols = []; let q;
-        while ((q = vr.exec(m[2]))) { const ve = extruderIn(q[2]), a = +attr(q[1], "firstid"), b = +attr(q[1], "lastid"); if (ve && isFinite(a) && isFinite(b)) vols.push([a, b, ve]); }
+        while ((q = vr.exec(m[2]))) { const ve = extruderIn(q[2]), a = +attr(q[1], "firstid"), b = +attr(q[1], "lastid"); if (isFinite(a) && isFinite(b)) vols.push([a, b, ve, nameIn(q[2])]); }
         if (vols.length) volExt.set(id, vols);
       }
     }
@@ -6413,7 +6497,7 @@
         while ((t = tr.exec(body))) { T.push(+attr(t[1], "v1"), +attr(t[1], "v2"), +attr(t[1], "v3")); F.push(paintDecode(attr(t[1], "paint_color") || attr(t[1], "slic3rpe:mmu_segmentation"))); }
         const cr = /<component\b([^>]*)\/?>/g; let c;
         while ((c = cr.exec(body))) { const pp = attr(c[1], "p:path"); comps.push({ key: (pp ? norm(pp) : path) + "#" + attr(c[1], "objectid"), m: attr(c[1], "transform") }); }
-        objs.set(path + "#" + id, { V, T, F, comps });
+        objs.set(path + "#" + id, { V, T, F, comps, name: plain(attr(m[1], "name")) });
         if (objs.size > 20000) break;
       }
     }
@@ -6423,12 +6507,12 @@
       for (let j = 0; j < 3; j++) r.push(A[9] * B[j] + A[10] * B[3 + j] + A[11] * B[6 + j] + B[9 + j]);
       return r;
     };
-    const out = [], paint = [], idOf = key => key.slice(key.lastIndexOf("#") + 1);
+    const out = [], paint = [], called = [""], calledOf = [], idOf = key => key.slice(key.lastIndexOf("#") + 1);
     // top: the build item's object id (the settings files name objects by it); ext: the filament so far
-    const emit = (key, M, depth, top, ext) => {
+    const emit = (key, M, depth, top, ext, name) => {
       const o = objs.get(key); if (!o || depth > 8) return;
       const ok = k => Number.isInteger(k) && k >= 0 && 3 * k + 2 < o.V.length;
-      const vols = depth === 0 ? volExt.get(top) : null;
+      const vols = depth === 0 ? volExt.get(top) : null, mine = called.push(name || o.name || "") - 1, volAt = vols ? vols.map(v => called.push(v[3] || "") - 1) : null;
       for (let t = 0; t < o.T.length / 3; t++) {
         const a = o.T[3 * t], b = o.T[3 * t + 1], c = o.T[3 * t + 2];
         if (!ok(a) || !ok(b) || !ok(c)) continue;
@@ -6436,20 +6520,21 @@
           const x = o.V[3 * k], y = o.V[3 * k + 1], z = o.V[3 * k + 2];
           out.push(x * M[0] + y * M[3] + z * M[6] + M[9], x * M[1] + y * M[4] + z * M[7] + M[10], x * M[2] + y * M[5] + z * M[8] + M[11]);
         }
-        let e = ext; if (vols) for (const v of vols) if (t >= v[0] && t <= v[1]) { e = v[2]; break; }
+        let e = ext, nm = mine; if (vols) for (let j = 0; j < vols.length; j++) if (t >= vols[j][0] && t <= vols[j][1]) { e = vols[j][2] || ext; nm = volAt[j]; break; }
+        calledOf.push(nm);
         paint.push(o.F[t] || (e > 1 ? e : 0));
         if (out.length > 9 * 4e6) throw new Error("That model has more than four million triangles.");
       }
-      for (const c of o.comps) emit(c.key, mul(mat(c.m), M), depth + 1, top, partExt.get(top + "/" + idOf(c.key)) || ext);
+      for (const c of o.comps) emit(c.key, mul(mat(c.m), M), depth + 1, top, partExt.get(top + "/" + idOf(c.key)) || ext, said.get(top + "/" + idOf(c.key)) || (objs.get(c.key) || {}).name || name);
     };
     const mainPath = norm(main || Object.keys(files)[0]), xml = files[main] || files[Object.keys(files).find(k => norm(k) === mainPath)] || "";
     const items = []; const ir = /<item\b([^>]*)\/?>/g; let it;
     while ((it = ir.exec(xml))) { const pp = attr(it[1], "p:path"); items.push({ key: (pp ? norm(pp) : mainPath) + "#" + attr(it[1], "objectid"), m: attr(it[1], "transform") }); }
     const start = key => { const id = idOf(key); return objExt.get(id) || 0; };
-    if (items.length) items.forEach(i => emit(i.key, mat(i.m), 0, idOf(i.key), start(i.key)));
-    else objs.forEach((o, k) => { if (o.T.length) emit(k, mat(null), 0, idOf(k), start(k)); });
+    if (items.length) items.forEach(i => emit(i.key, mat(i.m), 0, idOf(i.key), start(i.key), said.get(idOf(i.key))));
+    else objs.forEach((o, k) => { if (o.T.length) emit(k, mat(null), 0, idOf(k), start(k), said.get(idOf(k))); });
     if (!out.length) throw new Error("No triangles found in that 3MF file.");
-    return { tris: new Float32Array(out), paint: paint.some(v => v > 0) ? Uint8Array.from(paint) : null };
+    return { tris: new Float32Array(out), paint: paint.some(v => v > 0) ? Uint8Array.from(paint) : null, names: partNamesFrom([{ names: called, of: calledOf }]) };
   }
 
   // ---------- parts that fit (Session 37): gears and screw threads ----------
@@ -9863,7 +9948,7 @@
     seededRandom, jigsawGrid, jigsawCut, jigsawEdge, jigsawPiece, jigsawSVG, jigsawCutLines, ringField, ringDistance, outlineBand, strokeText,
     gridAround, heightSheet,
     meshEditor, meshTopology, paintCode, paintDecode, triangleGrid, paintHeights, stripeCuts, paintStripes, paintDirection, gradientCuts, gradientLayers, paintGradient, paintSwap, meshShells, paintShells,
-    EdgeMap, paintMesh, meshRegions, paintRegions, paintNoise, paintPictureWrap, paintCurvature, curvatureClasses, calmColours, palApart, paletteDetails, changesWith, paintTidy, layWays, meshParts, partClosed, partScore, partStops, partGuess, partHas, partNode, partSpot, partTris, partShape, partTwins, partSplit, partColours, labelValues, valuesInside, nearestFace, layerSlots, pauseColours, colourChanges, paintBrush, brushTris, strokeField, strokeTris, paintStroke, areaField, pictureUV, pictureWrapUV, pictureFields, symmetryCopies, areaTris, paintFill, fillTris, paintPicture, parseOBJ, parse3MFModel,
+    EdgeMap, paintMesh, meshRegions, paintRegions, paintNoise, paintPictureWrap, paintCurvature, curvatureClasses, calmColours, palApart, paletteDetails, cleanPartName, partNamesFrom, partNamed, placeWords, pairWords, changesWith, paintTidy, layWays, meshParts, partClosed, partScore, partStops, partGuess, partHas, partNode, partSpot, partTris, partShape, partTwins, partSplit, partColours, labelValues, valuesInside, nearestFace, layerSlots, pauseColours, colourChanges, paintBrush, brushTris, strokeField, strokeTris, paintStroke, areaField, pictureUV, pictureWrapUV, pictureFields, symmetryCopies, areaTris, paintFill, fillTris, paintPicture, parseOBJ, parse3MFModel,
     PHOTO_CAMS, PHOTO_ANGLES, photoCam, photoXY, photoRef, photoUV, PHOTO_K_MAX, srgbToLab, photoMask, photoModelMask, photoView, photoPalette, photoClasses, photoRaster, photoFit, photoFitCloseness, photoFitFull, photoFitClosenessSteps, photoFitFullSteps, paintFromPhotos, photoBend, photoBendApply, graphCut, cheapestLabels, photoLight, photoUnshade, photoLitBy, photoTriNormals, meshBVH, bvhRaycast,
     samInput, samPrompt, samMask, maskRLE, maskFromRLE, photoMaskTris,
     photoNetInput, photoNetOutput, photoMaskFromMap, keepFigure, cutoutWithMap, edgeOpacity, pictureBackground, cutoutByColour, plateColour, cutoutCombine, photoFixMap, photoFixMask,

@@ -4402,6 +4402,28 @@ slower. The number of solid layers under a flat top (5 and 3) is the slicers' us
 After that: the three buttons that change the model call `settleHistory` first (a click within 0.4 s of a stroke undid the stroke too); paint, fewer, parts check, strokes, the quick smoke test and the browser check from disk passed again.
 Tried merged into `claude/what-to-work-on-nmllfo` (0.74.0) in a scratch copy: only the version, changelog, manual, README and built files conflict; the new test and the steady, colours and fewer browser checks pass in the new interface.
 
+## Session 100, fifth part: names for the parts (v0.74.1, roadmap 0.75 "Names for the parts found")
+
+(0.72.0 to 0.73.4 reached `main` inside 0.74.0, #77. This branch was brought to exactly `main`'s files with a merge commit, then this on top.)
+
+**Names from the file.** `parseGLTF`, `parseOBJColours` and `parse3MFModel` return `names: { list, of }`: `of` says for each triangle which name in `list` it has (0: none). `partNamesFrom` picks the way of naming with the most real names (nodes, meshes, materials;
+o, g, usemtl; objects, Bambu's parts, Prusa's volumes), and wants two or more: one name for the whole model says nothing. `cleanPartName` makes them readable and drops what programs make up (mesh_0, Cube.003, tripo_node_…). In the app they hang on the model's data
+(`fileNames`, a WeakMap), are kept in the browser's store and in project files (`model.names`; a list that doesn't fit the triangles is dropped, every name is cleaned again and only shown as text), and follow the triangles through cutting and the model doctor.
+**Borders from the file.** `canonSays` gives `meshParts` a fourth input, `lab`: the piece each triangle belongs to and, in a painted 3MF, its filament. Where that changes is a border of full strength. `partSplit` takes `of` and picks the biggest branches that are one name
+all over first. The test figure's 19 named pieces come out as 19 of 19 (14 from the shape alone). An older project with a painted 3MF and a Part step can get slightly different borders because of this.
+**Crumbs.** Where the parts cover all but 1% of a model, `partSplit` gives what is left to the part beside it: no specks in a colour of their own.
+**No guesses.** Without names a part is called by where it is, seen from the front (`placeWords`), never "arm": that would be wrong on a teapot. Naming by look would need a model to download; not done.
+**The list** (`partsListFields`, `partRows`, `#partsList`). The `parts` step has `own: [{ at, slot, on?, copy? }]`, parts chosen one by one, remembered by the same spots as a Part step (a share of 0 is what is left of the model), and `only: true`, which paints
+only those. So a choice survives another number of parts, a new size and a saved project. A row is one part, or those that match, or the pieces of one name (a body under a belt).
+
+**The manual inside the app** (`manual_html` in `build.py`): points under a point ran together, and pictures under a point left their caption in the text. Lists now nest, and go on after an empty line or a picture.
+
+**Tested.** New: `tools-partnames-test.js` (in `test:paint`), `list` in `tools-parts-paint-check.js`, and the manual's points in `tools-look-test.js`. On the 0.74.1 app code: smoke (in six runs side by side, which together cover all 32 objects and 41 quick
+starts), project, paint, parts, together, strokes, fewer, sharp, photo, aimodel, click to colour (Node), speed, memo, cut, join, doctor, workshop, rough, card, print, look, pages, flower, bird, fume, the fingerprints (unchanged) and the audit of box and birdhouse
+(Paint tab). In Chromium, on the final build: the browser check from disk and under the website's rules, the parts check, save, style and paint-move. Not checked: real files from Bambu Studio, OrcaSlicer or PrusaSlicer (the test writes its own in their
+form), Firefox, Safari, a real phone, a print, and click to colour in Chromium (its model files are not here, so it skips).
+**Seen, not changed** (in 0.74.0 too): the interface's font, Manrope, is only built in at weight 800, so all normal text in the panels and the manual shows as bold and `<b>` doesn't stand out. It needs a 400 or 500 file in `fonts/` and a look at every panel.
+
 **Left from 0.75:** names for the parts found; a painted 3MF's own filaments as colours for the parts (`importPaint` is not used for this yet).
 
 

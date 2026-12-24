@@ -156,6 +156,36 @@ async function fewer(browser) {
   const wide = await page.evaluate(() => { const b = document.getElementById("layersPage"); return b.scrollWidth - b.clientWidth; }); ok(wide <= 1, "nothing sticks out of the panel", `${wide} px`);
   ok(!o.errs.length, "no errors", o.errs.join("; ") || undefined); await o.ctx.close(); return ["\nfewer colour changes", out];
 }
+// the list of the parts found (0.74.1): on a model whose file names its pieces, with the mouse, the keyboard, and on a phone
+async function list(browser) {
+  const out = [], ok = (...a) => out.push(a), P = f.solid.pos, I = f.solid.idx, L = [];
+  for (let i = 0; i < P.length; i += 3) L.push(`v ${P[i]} ${-P[i + 2]} ${P[i + 1]}`);
+  f.names.forEach((n, k) => { L.push("g " + n.replace(" ", "_") + "_mesh"); for (let t = 0; t < T.n; t++) if (cls[t] === k) L.push(`f ${I[3 * t] + 1} ${I[3 * t + 1] + 1} ${I[3 * t + 2] + 1}`); });
+  const named = path.join(dir, "named.obj"); fs.writeFileSync(named, L.join("\n"));
+  for (const phone of [false, true]) {
+    const o = await start(browser, phone ? { width: 390, height: 844 } : { width: 1400, height: 900 }, phone), { page, settle, pic } = o, say = phone ? "on a phone: " : "";
+    const r0 = await page.evaluate(() => window.MakerForge.rev); await page.setInputFiles("#stlInput", named); await page.waitForFunction(r => window.MakerForge.rev > r && !window.MakerForge.busy, r0, { timeout: 120000 }); await settle();
+    await page.evaluate(() => { [...document.querySelectorAll("#tabs button")].find(b => b.dataset.k === "paint").click(); document.getElementById("vFront").click(); const u = window.MakerForge.ui; if (u && u.open) u.open("Auto colour"); }); await page.waitForTimeout(300); await settle(); await o.still();
+    const press = async (sel, text) => { const b = page.locator(sel, text ? { hasText: text } : undefined).first(); await b.scrollIntoViewIfNeeded({ timeout: 4000 }); await b.click({ timeout: 4000 }); await page.waitForTimeout(120); await settle(); };
+    await press(".methods button", "Parts of the model"); await press("button", "Paint it: parts of the model");
+    const rows = () => page.evaluate(() => [...document.querySelectorAll("#partsList .prow-b")].map(b => b.querySelector("b").textContent)), area = () => page.evaluate(() => window.MakerForge.paint.info.area), n = await rows();
+    ok(["Head", "Hair", "Body", "Base", "Nose", "Left leg and right leg"].every(x => n.includes(x)), say + "a row for each piece, with the name its file gives it", `${n.length}: ${n.slice(0, 5).join(", ")}…`); await pic(phone ? "list-phone" : "list");
+    if (!phone) {
+      const row = page.locator("#partsList .prow-b", { hasText: /^Hair/ }).first(); await row.scrollIntoViewIfNeeded(); await row.hover(); await page.waitForTimeout(150); const lit = await page.evaluate(() => { let q = null; window.MakerForge.scene.traverse(m => { if (m.userData && /^row/.test(m.userData.lit || "") && m.visible) q = m; }); return q ? q.geometry.attributes.position.count / 3 : 0; });
+      ok(lit > 100, "pointing at a row lights its part up on the model", `${lit} triangles`); await pic("list-hover");
+    }
+    const slot = phone ? 0 : 1; await press("#partsList .pchip.pick >> nth=" + slot); const a0 = await area(); await press("#partsList .prow-b", /^Hair/); const a1 = await area(), op = await page.evaluate(() => window.MakerForge.state.paint.ops.map(q => [q.k, (q.own || []).length]));
+    ok(op.length === 1 && op[0][1] === 1 && (a1[slot] || 0) - (a0[slot] || 0) > 500, say + "a click paints it, in the same step", `${(a0[slot] || 0).toFixed(0)} → ${(a1[slot] || 0).toFixed(0)} mm²`);
+    if (!phone) {
+      const at = await page.evaluate(() => document.activeElement && document.activeElement.dataset.k); await page.keyboard.press("Tab"); await page.keyboard.press("Tab"); await page.keyboard.press("Enter"); await page.waitForTimeout(120); await settle();
+      const now = await page.evaluate(() => ({ own: window.MakerForge.paint.part.rows().rows.filter(r => r.mine).map(r => r.name + " " + r.slot), on: document.activeElement.dataset.k })); ok(at && now.own.join() === "Hair 1,Head 1" && now.on, "the keyboard goes on from there: Tab to the next row, Enter paints it", now.own.join(", "));
+      await press("#partsList .prow .icon"); ok((await page.evaluate(() => window.MakerForge.paint.part.rows().rows.filter(r => r.mine).map(r => r.name).join())) === "Head", "↺ gives a part back the colour it had");
+    }
+    const wide = await page.evaluate(() => { const b = document.getElementById("partsList"), low = [...b.querySelectorAll(".prow-b")].filter(q => q.offsetHeight < 44).length; return [b.scrollWidth - b.clientWidth, low]; }); ok(wide[0] <= 1 && !wide[1], say + "nothing sticks out, and every row is big enough for a finger", `${wide[0]} px`);
+    ok(!o.errs.length, say + "no errors", o.errs.join("; ") || undefined); await pic(phone ? "list-phone-after" : "list-after"); await o.ctx.close();
+  }
+  return ["\nthe list of parts", out];
+}
 // a shaky hand: the same trembling line drawn with Steady hand off, a little and a lot (Session 100)
 async function steady(browser) {
   const o = await start(browser, { width: 1400, height: 900 }), { page, settle, pic } = o, out = [], ok = (...a) => out.push(a);
@@ -174,7 +204,7 @@ async function steady(browser) {
 }
 (async () => {
   const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
-  try { const only = (process.env.ONLY || "desktop,phone,together,steady,colours,fewer").split(","); runs = Object.entries({ desktop, phone, together, steady, colours, fewer }).filter(([k]) => only.includes(k));
+  try { const only = (process.env.ONLY || "desktop,phone,together,steady,colours,fewer,list").split(","); runs = Object.entries({ desktop, phone, together, steady, colours, fewer, list }).filter(([k]) => only.includes(k));
     // three pages at a time: six at once made each too slow to follow the mouse
     for (let i = 0; i < runs.length; i += 3) for (const [title, out] of await Promise.all(runs.slice(i, i + 3).map(([, run]) => run(browser)))) { console.log(title); out.forEach(a => check(...a)); } }
   catch (e) { console.error(e); fails++; }

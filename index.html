@@ -20427,8 +20427,8 @@ function depthLoad(){
   if (depthState.session || depthHooks.run) return Promise.resolve();
   if (!depthState.loading) depthState.loading = (async () => {
     if (!(window.crypto && crypto.subtle)) throw new Error("the page has to be opened over https (or as a file) so the download can be checked");
-    let got = 0; const total = AI_FIGURE.depthMB; const step = n => { got += n; setBusy(true, `Downloading the AI depth model… ${Math.min(total, Math.round(got/1e6))} of ${total} MB (once)`); };
-    const [ort, model] = await Promise.all([ortRuntime(step), aiGet(AI_FIGURE.depth, step)]);
+    const step = aiProgress("AI depth model", AI_FIGURE.depthMB, " (once)");
+    const [ort, model] = await step.all([ortRuntime(step), aiGet(AI_FIGURE.depth, step)]);
     setBusy(true, "Starting the AI depth model…");
     depthState.session = await ort.InferenceSession.create(model, { executionProviders:["wasm"] });
   })().catch(err => { depthState.loading = null; depthState.error = err.message || String(err); throw err; });
@@ -21593,6 +21593,14 @@ async function aiGet(part, step){
   }
   throw last || new Error("nothing to download");
 }
+// how far a download of several files is, said on the status line. When one file fails the others still run for a moment: they say nothing
+// any more, or "Downloading…" took the place of what went wrong and stayed there (Session 98)
+function aiProgress(what, mb, more){
+  let got = 0, over = false;
+  const step = n => { got += n; if (!over) setBusy(true, `Downloading the ${what}… ${Math.min(mb, Math.round(got / 1e6))} of ${mb} MB${more}`); };
+  step.all = files => Promise.all(files).catch(err => { over = true; throw err; });
+  return step;
+}
 // the ONNX runtime, shared by the figure finder and the depth model (Session 38): downloaded and checked once
 let ortLoading = null;
 function ortRuntime(step){
@@ -21612,8 +21620,8 @@ function aiLoad(){
   if (aiState.session) return Promise.resolve();
   if (!aiState.loading) aiState.loading = (async () => {
     if (!(window.crypto && crypto.subtle)) throw new Error("the page has to be opened over https (or as a file) so the download can be checked");
-    let got = 0; const step = n => { got += n; setBusy(true, `Downloading the AI figure finder… ${Math.min(AI_FIGURE.mb, Math.round(got / 1e6))} of ${AI_FIGURE.mb} MB`); };
-    const [ort, model] = await Promise.all([ortRuntime(step), aiGet(AI_FIGURE.model, step)]);
+    const step = aiProgress("AI figure finder", AI_FIGURE.mb, "");
+    const [ort, model] = await step.all([ortRuntime(step), aiGet(AI_FIGURE.model, step)]);
     setBusy(true, "Starting the AI figure finder…");
     aiState.session = await ort.InferenceSession.create(model, { executionProviders:["wasm"] });
   })().catch(err => { aiState.loading = null; throw err; });
@@ -21631,8 +21639,8 @@ function samLoad(){
   if ((samState.enc && samState.dec) || (samHooks.encode && samHooks.decode)) return Promise.resolve();
   if (!samState.loading) samState.loading = (async () => {
     if (!(window.crypto && crypto.subtle)) throw new Error("the page has to be opened over https (or as a file) so the download can be checked");
-    let got = 0; const step = n => { got += n; setBusy(true, `Downloading the click-to-colour AI… ${Math.min(AI_FIGURE.samMB, Math.round(got/1e6))} of ${AI_FIGURE.samMB} MB (once)`); };
-    const [ort, enc, dec] = await Promise.all([ortRuntime(step), aiGet(AI_FIGURE.sam, step), aiGet(AI_FIGURE.samDecoder, step)]);
+    const step = aiProgress("click-to-colour AI", AI_FIGURE.samMB, " (once)");
+    const [ort, enc, dec] = await step.all([ortRuntime(step), aiGet(AI_FIGURE.sam, step), aiGet(AI_FIGURE.samDecoder, step)]);
     setBusy(true, "Starting the click-to-colour AI…");
     samState.enc = await ort.InferenceSession.create(enc, { executionProviders:["wasm"] });
     samState.dec = await ort.InferenceSession.create(dec, { executionProviders:["wasm"] });

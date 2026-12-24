@@ -4239,10 +4239,23 @@ under 88.5% before). A fourth counts triangles seen: 58%, the check asked for 60
 **Undo right after a change** (`undo`, `redo` call `settleHistory`): a change is recorded 0.4 s later, and Ctrl+Z before that took back the step before it
 too, with the new one lost to Redo. It was in 0.72 and earlier; found because `tools-parts-paint-check.js` failed only on a busy computer.
 
+**A failed AI download** (`aiProgress`, the figure finder, click to colour and depth): files that were still coming wrote "Downloading… 14 of 19 MB" over what went
+wrong, for good (0.72 too). Found because the check with `CSP=site` stood still for 4 minutes waiting for that line; it now holds one file back to make it happen.
+
 **Known, not fixed: "Make room" does not always make room** (0.72's, seen again here). When the browser is almost full, Chrome goes on counting deleted
 pictures for a while (4.0 MB in use where 1.9 is kept), so the next save can fail too. The app says so, the last good save stays whole and Save to a file works.
 The "making room" visit of `tools-save-check.js` fails for it now and then (1 of 4 runs on 0.72, 6 of 15 on this one); with 7 MB of room it is a hard case.
 Tried and taken out, neither helped: trying again for 7 s, and emptying the picture store and filling it again in one step.
+
+**Tested:** new `tools-parts-paint-test.js` (parts on known figures, the steps, hostile files, the photo's hidden sides, the cost line) and `tools-parts-paint-check.js`
+(Chromium: mouse, keys, a phone, the three objects shown put together; also passed with the browser slowed down three times). All pass: smoke, paint, sharp, photo,
+project, speed, memo, look, art, aimodel, join, rough, relief, workshop, frame, doctor, iconai, print, cut, the audits (board art, name plate), the fingerprints, the paint-move and
+style checks, and the browser check from disk with the phone window (277 pictures) and
+with `CSP=site` (267), no findings. On the final build: the browser checks, photo, relief, click to colour (without the browser), the parts check,
+art, rough, frame, join, workshop, iconai, doctor, look and the smoke test with `QUICK=1`. The rest ran on the builds before the last small fixes.
+The save check passes but for "making room" (above); its "a full browser" visit left room for two photos where it meant one, which failed now and then: fixed there.
+**Not run:** click to colour in Chromium (its model files are not in the repository), Firefox, Safari, a real phone, a slicer, a print. The part finder was measured on
+figures made in code, not on real scans or AI models.
 
 **Left as it is:** the first look at a very big flat object is slow: a sign takes about 6 s and the bird house 7 s (17 before). The put-together view of the bird house, lamp and
 extractor doesn't show the paint, so the Paint tab lays their parts out. A smooth face without folds is one part.

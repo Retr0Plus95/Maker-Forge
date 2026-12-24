@@ -816,7 +816,12 @@ function pageCoverage() {
     // a model file that is not the right one is refused before it runs (from the CDN, or from models/ under CSP=site)
     const bad = r2 => r2.fulfill({ status: 200, contentType: "application/octet-stream", headers: { "access-control-allow-origin": "*" }, body: Buffer.from("not the model") });
     await page.route(/(gh\/Retr0Plus95\/Maker-Forge@[^/]+|127\.0\.0\.1:\d+)\/models\/u2netp\.onnx/, bad);
-    const clicked = await aiClick(); await page.waitForTimeout(500); await aiIdle();
+    // (Session 98) the runtime arrives after the wrong model was refused: its progress must not take the place of what went wrong
+    const late = async r2 => { await new Promise(q => setTimeout(q, 1500)); await r2.fallback().catch(() => {}); };
+    await page.route(/ort-wasm-simd-threaded\.wasm/, late);
+    const clicked = await aiClick(); await page.waitForTimeout(3000); const line = await page.evaluate(() => [document.querySelector("#statusLine").textContent, document.querySelector("#progress").classList.contains("on")]); await aiIdle();
+    await page.unroute(/ort-wasm-simd-threaded\.wasm/, late);
+    if (/Downloading/.test(line[0]) || line[1]) findings.push({ where: "AI figure finder", what: `after a refused file it still says it is downloading: ${JSON.stringify(line)}` });
     const refused = await page.evaluate(() => ({ ai: !!window.MakerForge.paint.photo.op.views[0].ai, notice: document.querySelector("#notice").textContent }));
     await page.unroute(/(gh\/Retr0Plus95\/Maker-Forge@[^/]+|127\.0\.0\.1:\d+)\/models\/u2netp\.onnx/, bad);
     if (!clicked || refused.ai || !/was not the one it should be/.test(refused.notice)) findings.push({ where: "AI figure finder", what: `a wrong model file was not refused: ${JSON.stringify(refused)}` });

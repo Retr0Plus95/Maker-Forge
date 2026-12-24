@@ -42,6 +42,7 @@ The painter sees what you mean.
 - The **[** and **]** keys did nothing on a Swedish or German keyboard, where they need AltGr.
 - Two quick clicks with a paint tool were undone as one.
 - Undo pressed right after a change (within half a second) took back the change before it too, and Redo could not bring yours back.
+- When an AI download failed, the line at the bottom could go on saying "Downloading…" for good.
 - After clicking a tool button, Space pressed the button again instead of moving the view.
 
 ## 0.72.0

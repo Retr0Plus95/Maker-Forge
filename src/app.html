@@ -294,7 +294,7 @@ button.pill:hover{border-color:var(--accent)}
 .pd-say .yes{background:var(--accent)!important;color:#fff}
 .pd-tools,.pd-colours,.pd-step{display:flex;align-items:center;gap:3px}
 .pd-tools .ic{margin-right:4px}
-.pd-tool[aria-pressed="true"],.paintdock .pd-inside[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
+.pd-tool[aria-pressed="true"],.paintdock .pd-inside[aria-pressed="true"],.paintdock .pd-alike[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
 .paintdock .pd-sw{padding:4px;min-height:34px;border-radius:50%;line-height:0}
 .pd-sw .sw{display:block;width:24px;height:24px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent)}
 .paintdock .pd-sw[aria-pressed="true"]{border:2px solid var(--accent);padding:3px;background:var(--panel)}
@@ -737,6 +737,7 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
         <div class="pd-colours"></div>
         <div class="pd-step" hidden></div>
         <button class="pd-inside" hidden aria-pressed="false" aria-label="Stay inside the part" title="Stay inside the part: the brush paints only the part it starts on (key S)">🔒 <span class="tx">Stay inside</span></button>
+        <button class="pd-alike" hidden aria-pressed="true" aria-label="Paint copies alike" title="Paint copies alike: what you paint on one petal goes on all of them">⧉ <span class="tx">All alike</span></button>
       </div>
     </div>
     <div class="explode section" id="sectionBox" hidden><span>Cut at</span><input type="range" id="sectionR" min="0" max="100" step="1" value="50" aria-label="Height of the cut"><b id="sectionV"></b></div>
@@ -9694,7 +9695,7 @@ function partsFields(p){
   }
 }
 // ---- the blooming flower lamp (Session 85): PRCore.flower makes every part, the lamp at any bloom, the checks and the sketch ----
-let flowerInfo = null, renderedFlowerSig = "", flowerView = { key:"", meshes:[], mats:{} }, flowerAnim = 0;
+let flowerInfo = null, renderedFlowerSig = "", flowerAnim = 0;
 // the settings cleaned in place: the panel's controls keep the same object across redraws (a fresh copy each redraw left a
 // control drawn before it writing to the old one)
 function flowerCleanSet(F){
@@ -9707,28 +9708,10 @@ const flowerPetalSlot = () => clamp(Math.round(+state.base.flower.petalSlot || 0
 function buildFlower(){
   const F = state.base.flower; flowerCleanSet(F);
   const r = C.flower.make(F.set, { clearance:clamp(+F.clearance, 0, 1) });
-  flowerInfo = r; flowerView.key = "";
+  flowerInfo = r;
   const body = clamp(state.base.slot || 0, 0, state.slots.length - 1), petals = flowerPetalSlot(), list = [];
-  r.printed.forEach(q => { for (let k = 0; k < q.count; k++) list.push({ name:q.count > 1 ? `${q.name} ${k + 1}` : q.name, slot:q.role === "petal" ? petals : body, solid:q.solid, role:"part", key:q.key }); });
-  // laid out on plates of the bed (the box maker's packer): each part at its place, so the files print as they are
-  encPackPlates(list, state.printer.bed || [256, 256, 256]);
-  list.forEach(q => { const o = q.layout; q.solid = C.transformSolid(q.solid, 1, o[0], o[1], o[2]); delete q.layout; });
-  return list;
-}
-// the lamp itself, drawn instead of the plates (never printed: the files are the plates); kept per bloom
-function flowerSceneMeshes(){
-  const F = state.base.flower, t = Math.round(clamp(+F.bloom || 0, 0, 1) * 200) / 200, key = `${flowerInfo ? JSON.stringify(flowerInfo.settings) + flowerInfo.clearance : ""}|${t}|${state.slots.map(x => x.hex).join()}|${flowerPetalSlot()}`;
-  if (flowerView.key === key) return flowerView.meshes;
-  flowerView.meshes.forEach(m => m.geometry.dispose());
-  const A = flowerInfo.assembly(t), body = clamp(state.base.slot || 0, 0, state.slots.length - 1);
-  // the bought parts (servo, ring, board, rod) in their own colours: one material each, kept (the bloom redraws many times)
-  const bought = c => flowerView.mats[c] || (flowerView.mats[c] = new THREE.MeshStandardMaterial({ color:c, roughness:0.5, metalness:0.2, flatShading:true }));
-  flowerView.meshes = A.parts.map(q => {
-    const mat = q.role === "petal" ? slotMat(flowerPetalSlot()) : q.role === "body" ? slotMat(body) : bought(q.colour || "#9aa0a6");
-    const m = new THREE.Mesh(solidToGeometry(q.solid), mat); m.raycast = () => {}; m.userData.lampPart = q.name; return m;   // (not a see-through "ghost": the Start picture hid those)
-  });
-  flowerView.key = key; flowerView.angle = A.angle;
-  return flowerView.meshes;
+  r.printed.forEach(q => { for (let k = 0; k < q.count; k++) list.push({ name:q.count > 1 ? `${q.name} ${k + 1}` : q.name, slot:q.role === "petal" ? petals : body, solid:q.solid, role:"part", key:q.key, own:{ key:q.key, n:k, count:q.count } }); });
+  return layOnPlates(list);
 }
 function flowerAnimate(){
   if (flowerAnim){ cancelAnimationFrame(flowerAnim); flowerAnim = 0; return; }
@@ -9748,7 +9731,7 @@ function flowerFields(p){
   segField(p, [["lamp","The lamp"],["plates","Parts to print"]], ()=>F.show === "plates" ? "plates" : "lamp", v=>{ F.show = v; renderTab(); refreshScene(); }, "two");
   if (F.show !== "plates"){
     numField(p, { label:"Bloom (%)", min:0, max:100, step:1, get:()=>Math.round(clamp(+F.bloom || 0, 0, 1) * 100), set:v=>F.bloom = clamp(v / 100, 0, 1), onChange:()=>refreshScene(),
-      sub:()=>flowerView.angle != null ? `The petals open by ${flowerView.angle.toFixed(0)}° here. The files are always the parts laid out to print.` : "" });
+      sub:()=>flowerInfo ? `The petals open by ${togetherAt().A.angle.toFixed(0)}° here. The files are always the parts laid out to print.` : "" });
     buttonRow(p, [[flowerAnim ? "Stop" : "Open and close", ()=>{ flowerAnimate(); renderTab(); }]]);
   }
   for (const [k, sp] of Object.entries(spec)){
@@ -9790,7 +9773,7 @@ function flowerFields(p){
   });
 }
 // ---- the bird house (Session 89): PRCore.bird makes every part, the house put together, the checks, the list and the camera's sketch ----
-let birdInfo = null, renderedBirdSig = "", birdView = { key:"", meshes:[], mats:{} };
+let birdInfo = null, renderedBirdSig = "";
 function birdCleanSet(H){
   if (!H.set || typeof H.set !== "object" || Array.isArray(H.set)) H.set = {};
   const cl = C.bird.clean(H.set);
@@ -9801,27 +9784,10 @@ const birdRoofSlot = () => clamp(Math.round(+state.base.birdhouse.roofSlot || 0)
 function buildBirdhouse(){
   const H = state.base.birdhouse; birdCleanSet(H);
   const r = C.bird.make(H.set);
-  birdInfo = r; birdView.key = "";
+  birdInfo = r;
   const body = clamp(state.base.slot || 0, 0, state.slots.length - 1), list = [];
-  r.printed.forEach(q => list.push({ name:q.name, slot:q.key === "roof" || q.key === "frame" ? birdRoofSlot() : body, solid:q.solid, role:"part", key:q.key }));
-  // laid out on plates of the bed (the box maker's packer), so the files print as they are
-  encPackPlates(list, state.printer.bed || [256, 256, 256]);
-  list.forEach(q => { const o = q.layout; q.solid = C.transformSolid(q.solid, 1, o[0], o[1], o[2]); delete q.layout; });
-  return list;
-}
-// the house put together, drawn instead of the plates (never printed: the files are the plates)
-function birdSceneMeshes(){
-  const H = state.base.birdhouse, key = `${birdInfo ? JSON.stringify(birdInfo.settings) : ""}|${state.slots.map(x => x.hex).join()}|${birdRoofSlot()}|${state.base.slot}`;
-  if (birdView.key === key) return birdView.meshes;
-  birdView.meshes.forEach(m => m.geometry.dispose());
-  const A = birdInfo.assembly(), body = clamp(state.base.slot || 0, 0, state.slots.length - 1);
-  const bought = c => birdView.mats[c] || (birdView.mats[c] = new THREE.MeshStandardMaterial({ color:c, roughness:0.5, metalness:0.2, flatShading:true }));
-  birdView.meshes = A.parts.map(q => {
-    const mat = q.role === "roof" ? slotMat(birdRoofSlot()) : q.role === "body" ? slotMat(body) : bought(q.colour || "#9aa0a6");
-    const m = new THREE.Mesh(solidToGeometry(q.solid), mat); m.raycast = () => {}; m.userData.housePart = q.name; return m;
-  });
-  birdView.key = key;
-  return birdView.meshes;
+  r.printed.forEach(q => list.push({ name:q.name, slot:q.key === "roof" || q.key === "frame" ? birdRoofSlot() : body, solid:q.solid, role:"part", key:q.key, own:{ key:q.key, n:0, count:1 } }));
+  return layOnPlates(list);
 }
 const BIRD_LABELS = { bird:k => C.bird.birds[k].label, keyholes:k => k === "two" ? "Two keyholes" : "One keyhole", camera:k => k === "none" ? "None" : "ESP32-CAM, looking down at the nest",
   sensor:k => k === "none" ? "None" : "AM312, beside the camera", power:k => ({ "18650":"One 18650 cell, charged by USB-C", "2x18650":"Two 18650 cells, charged by USB-C", usbc:"A USB-C socket (5 V)", none:"None" })[k],
@@ -9852,7 +9818,7 @@ function birdFields(p){
 }
 // ---- the fume extractor (Session 95): the owner's Sir Sucks-a-Lot (Retr0Plus95/Solder-Fume-Extractor), made by PRCore.fume: the duct and
 // the tray in the main filament, the front panel and the rear cap in the panels' filament; the extractor put together in the view ----
-let fumeInfo = null, renderedFumeSig = "", fumeView = { key:"", meshes:[], mats:{} };
+let fumeInfo = null, renderedFumeSig = "";
 function fumeCleanSet(F){
   if (!F.set || typeof F.set !== "object" || Array.isArray(F.set)) F.set = {};
   const cl = C.fume.clean(F.set);
@@ -9863,27 +9829,10 @@ const fumePanelSlot = () => clamp(+state.base.fume.panelSlot || 0, 0, state.slot
 function buildFume(){
   const F = state.base.fume; fumeCleanSet(F);
   const r = C.fume.make(F.set);
-  fumeInfo = r; fumeView.key = "";
+  fumeInfo = r;
   const body = clamp(state.base.slot || 0, 0, state.slots.length - 1), list = [];
-  r.printed.forEach(q => list.push({ name:q.name, slot:q.key === "front" || q.key === "rear" ? fumePanelSlot() : body, solid:q.solid, role:"part", key:q.key }));
-  // laid out on plates of the bed (the box maker's packer), so the files print as they are
-  encPackPlates(list, state.printer.bed || [256, 256, 256]);
-  list.forEach(q => { const o = q.layout; q.solid = C.transformSolid(q.solid, 1, o[0], o[1], o[2]); delete q.layout; });
-  return list;
-}
-// the extractor put together, drawn instead of the plates (never printed: the files are the plates)
-function fumeSceneMeshes(){
-  const key = `${fumeInfo ? JSON.stringify(fumeInfo.settings) : ""}|${state.slots.map(x => x.hex).join()}|${fumePanelSlot()}|${state.base.slot}`;
-  if (fumeView.key === key) return fumeView.meshes;
-  fumeView.meshes.forEach(m => m.geometry.dispose());
-  const A = fumeInfo.assembly(), body = clamp(state.base.slot || 0, 0, state.slots.length - 1);
-  const bought = c => fumeView.mats[c] || (fumeView.mats[c] = new THREE.MeshStandardMaterial({ color:c, roughness:0.6, metalness:0.1, flatShading:true }));
-  fumeView.meshes = A.parts.map(q => {
-    const mat = q.role === "panel" ? slotMat(fumePanelSlot()) : q.role === "body" ? slotMat(body) : bought(q.colour || "#9aa0a6");
-    const m = new THREE.Mesh(solidToGeometry(q.solid), mat); m.raycast = () => {}; m.userData.fumePart = q.name; return m;
-  });
-  fumeView.key = key;
-  return fumeView.meshes;
+  r.printed.forEach(q => list.push({ name:q.name, slot:q.key === "front" || q.key === "rear" ? fumePanelSlot() : body, solid:q.solid, role:"part", key:q.key, own:{ key:q.key, n:0, count:1 } }));
+  return layOnPlates(list);
 }
 const FUME_LABELS = { fan:k => `${k} mm`, fans:k => k === "1" ? "One fan" : "Two fans, one behind the other", bay:k => k === "none" ? "None (the fans only)" : "Under the fans",
   display:k => k === "none" ? "None" : C.fume.displays[k].label, knob:k => k === "none" ? "None" : "A potentiometer and a knob", sw:k => k === "none" ? "None" : C.fume.switches[k].label,
@@ -10458,8 +10407,8 @@ function depthLoad(){
   if (depthState.session || depthHooks.run) return Promise.resolve();
   if (!depthState.loading) depthState.loading = (async () => {
     if (!(window.crypto && crypto.subtle)) throw new Error("the page has to be opened over https (or as a file) so the download can be checked");
-    let got = 0; const total = AI_FIGURE.depthMB; const step = n => { got += n; setBusy(true, `Downloading the AI depth model… ${Math.min(total, Math.round(got/1e6))} of ${total} MB (once)`); };
-    const [ort, model] = await Promise.all([ortRuntime(step), aiGet(AI_FIGURE.depth, step)]);
+    const step = aiProgress("AI depth model", AI_FIGURE.depthMB, " (once)");
+    const [ort, model] = await step.all([ortRuntime(step), aiGet(AI_FIGURE.depth, step)]);
     setBusy(true, "Starting the AI depth model…");
     depthState.session = await ort.InferenceSession.create(model, { executionProviders:["wasm"] });
   })().catch(err => { depthState.loading = null; depthState.error = err.message || String(err); throw err; });
@@ -10916,6 +10865,7 @@ function helperMain(){
         r = { lights, shaded, lab, info }; tr = shaded.filter(Boolean).map(q => q.buffer).concat(lab ? [lab.buffer] : []);
       }
       else if (fn === "parts"){ r = PRCore.meshParts(args[0], args[1]); tr = Object.values(r).filter(v => ArrayBuffer.isView(v)).map(v => v.buffer); }
+      else if (fn === "paintMesh"){ r = PRCore.paintMesh(...args); const all = o => Object.values(o).flatMap(v => ArrayBuffer.isView(v) ? [v.buffer] : v && typeof v === "object" ? all(v) : []); tr = [...new Set(all(r))]; }
       else if (fn === "ping") r = "pong";
       else throw new Error("no such job: " + fn);
       self.postMessage({ id, r }, tr);
@@ -11113,7 +11063,7 @@ const keyLight = new THREE.DirectionalLight(0xffffff,0.72); keyLight.position.se
 const fillLight = new THREE.DirectionalLight(0xffffff,0.28); fillLight.position.set(-140,80,-110); scene.add(fillLight);
 const modelGroup = new THREE.Group(); scene.add(modelGroup);
 let bedHelper = null, baseGeom = null, baseSoup = null, baseMesh = null;
-let partsVer = 0, modelParts = [], plateInfo = { pieces:1, holes:0 }, lastSize = new THREE.Vector3(60,4,30), userMoved = false;
+let partsVer = 0, modelParts = [], plateInfo = { pieces:1, holes:0 }, lastSize = new THREE.Vector3(60,4,30), userMoved = false;   // userMoved: false, true (turned by hand) or the view button pressed
 const slotMats = [], wireMats = [];
 // the section view: a plane that keeps everything below the cut; inside faces show through it
 const cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
@@ -11287,13 +11237,15 @@ function frameCamera(size, mode){
   else { const k = dd/Math.hypot(0.12,0.6,0.78); camera.position.set(c.x+0.12*k, c.y+0.6*k, c.z+0.78*k); }
   controls.update();
 }
-$("#vTop").onclick = ()=>frameCamera(lastSize,"top");
-$("#vFront").onclick = ()=>frameCamera(lastSize,"front");
-$("#vBack").onclick = ()=>frameCamera(lastSize,"back");
-$("#vLeft").onclick = ()=>frameCamera(lastSize,"left");
-$("#vRight").onclick = ()=>frameCamera(lastSize,"right");
-$("#vBottom").onclick = ()=>frameCamera(lastSize,"bottom");
-$("#vAngle").onclick = ()=>frameCamera(lastSize,"angle");
+// a view button: the model stays seen from that side, and fitted, until you turn it yourself (Session 100: a stroke used to turn it back)
+function viewFrom(mode){ userMoved = mode; frameCamera(lastSize, mode); }
+$("#vTop").onclick = ()=>viewFrom("top");
+$("#vFront").onclick = ()=>viewFrom("front");
+$("#vBack").onclick = ()=>viewFrom("back");
+$("#vLeft").onclick = ()=>viewFrom("left");
+$("#vRight").onclick = ()=>viewFrom("right");
+$("#vBottom").onclick = ()=>viewFrom("bottom");
+$("#vAngle").onclick = ()=>viewFrom("angle");
 $("#vWire").onclick = e => { viewOpts.wire = !viewOpts.wire; e.currentTarget.setAttribute("aria-pressed", viewOpts.wire); refreshScene(); };
 $("#vLayout").onclick = e => { viewOpts.layout = !viewOpts.layout; e.currentTarget.setAttribute("aria-pressed", viewOpts.layout); refreshScene(); };
 $("#vFlip").onclick = () => { flipChosen = true; setViewFlags({ flip:!viewOpts.flip }); userMoved = false; refreshScene(); };
@@ -11346,6 +11298,7 @@ function updateSection(){
 }
 // the Paint tab's layer view: the section cut at one layer's height (or off)
 function showLayerCut(on, z){
+  if (on && shownTogether()){ state.base[state.base.type].show = "plates"; userMoved = false; refreshScene(); renderTab(); }   // the layers are those of the parts as they print
   viewOpts.section = !!on;
   const b = $("#vSection"); if (b) b.setAttribute("aria-pressed", String(viewOpts.section));
   $("#sectionBox").hidden = !viewOpts.section;
@@ -11447,11 +11400,17 @@ renderer.domElement.addEventListener("pointerup", e => {
 const PAINT_MAX_TRIS = 900000, PAINT_LEAVE = 255;
 const PAINT_DETAIL = { coarse:2.5, normal:1.2, fine:0.6 };
 const paintUI = { slot:1, tool:"brush", r:3, facing:true, fill:"smooth", angle:30, method:"height", mirror:false, photo:0, photoShow:"photo", photoTool:"move", photoFixR:4, radial:1, smart:false, edge:40, lastTool:"brush", inside:false, same:false,
-  area:"box", through:false, rubOut:false };
+  area:"box", through:false, rubOut:false, alike:true };   // alike: paint on one petal goes on all of them (Session 100)
 const paintCache = new WeakMap();                  // original solid -> refined mesh, topology, brush grid
 // the same by what the solid holds (Session 69): a rebuild makes a new solid object for the same shape, which made a
 // painted model refine, cut and map its mesh again on every change (a second for the painted vase); a few kept
 const paintByContent = new Map(), PAINT_KEPT = 3;
+// and up to a million triangles more when the model is many small parts (Session 100)
+function keepFine(solid, pc, target){
+  const sig = solidSig(solid), ck = sig && sig + "|" + pc.key + "|" + (target ? 1 : 0); paintCache.set(solid, pc); if (!ck) return;
+  paintByContent.set(ck, pc); let n = 0; for (const q of paintByContent.values()) n += q.topo.n;
+  for (const [k, q] of paintByContent){ if (paintByContent.size <= PAINT_KEPT || (n <= 1e6 && paintByContent.size <= 40)) break; paintByContent.delete(k); n -= q.topo.n; }
+}
 const solidSig = s => C.memo ? C.memo.hash(s.pos) + "/" + C.memo.hash(s.idx) : null;
 let paintInfo = { tris:0, painted:0, edge:0, capped:false, area:{} };
 const paintOps = () => (state.paint && state.paint.on !== false && Array.isArray(state.paint.ops)) ? state.paint.ops : [];
@@ -11473,20 +11432,49 @@ const toolUsesParts = () => tab === "paint" && (paintUI.tool === "part" || (pain
 // the brush wants small triangles before it paints (to show what it will paint): set while a brush-type
 // tool is used on the Paint tab, dropped when leaving it or opening another model with nothing painted
 let paintPrepared = false, partsEdge = PAINT_DETAIL.normal;   // partsEdge: the detail the model's parts are found at (mm)
-function preparePaint(){
-  if (paintPrepared && modelParts.some(p => p.pc) && !(toolUsesParts() && paintInfo.edge > partsEdge + 1e-6)) return false;
-  paintPrepared = true; applyPaint(true); refreshScene();
+// h: what the pointer is on. Only that part of the model is made ready (Session 100: a bird house, all five parts of it, took 6 seconds
+// to paint one dot on the roof), without h every one. It is made on the helper thread, and true means "not yet: shown when it is there";
+// now: made at once if it isn't (a stroke is starting).
+const paintAsked = new WeakSet();                    // the parts (their solids) the brush has been on
+function preparePaint(h, now){
+  const T = paintTargets(), p = h && modelParts[h.part], want = h && T.length > 1 ? T.filter(q => q === p) : T;
+  if (paintPrepared && want.every(q => q.pc) && !(toolUsesParts() && paintInfo.edge > partsEdge + 1e-6)) return false;
+  const late = h && !now && want.find(q => !fineReady(q)); if (late && paintAhead(late)){ if (!ahead.want){ ahead.want = true; paintDock(); } return true; }
+  paintPrepared = true; want.forEach(q => paintAsked.add(q.solid0 || q.solid)); applyPaint(true); refreshScene();
   return true;
+}
+// the meshes the brush needs, made on the helper thread while you look at the model: one part after the other, the biggest first
+// (or `first`, the one the pointer is on). false when there is no helper thread: then each is made when it is needed
+const ahead = { job:null, tries:0, at:null, want:false };   // at: where the pointer is; want: it rests on a part that is not ready
+function finePlan(){ const was = paintPrepared; paintPrepared = true; try { return paintPlan(paintOps().filter(o => !o.hide), paintTargets()); } finally { paintPrepared = was; } }
+function fineReady(p){ const s = p.solid0 || p.solid, c = paintCache.get(s); return !!c && c.key === finePlan().key; }
+function paintAhead(first){
+  if (ahead.job) return true;
+  if (ahead.tries > 3 || tab !== "paint" || busy || state.paint.on === false || typeof Worker !== "function") return false;
+  const plan = finePlan(), size = p => { const b = C.solidBounds(p.solid0 || p.solid); return b.size[0]*b.size[1] + b.size[1]*b.size[2] + b.size[2]*b.size[0]; };
+  const p = first || plan.targets.filter(q => (paintCache.get(q.solid0 || q.solid) || {}).key !== plan.key).sort((a, b) => size(b) - size(a))[0]; if (!p) return false;
+  const solid = p.solid0 || p.solid, job = onHelper("paintMesh", [{ pos:solid.pos, idx:solid.idx }, plan.L, plan.E1, plan.cuts, PAINT_MAX_TRIS]); if (!job) return false;
+  ahead.job = { solid, key:plan.key }; paintDock();
+  job.then(r => { ahead.tries = 0; if (!((paintCache.get(solid) || {}).key === plan.key)) keepFine(solid, Object.assign(r, { key:plan.key, grid:null }), true); }).catch(() => { ahead.tries++; })
+    .finally(() => { ahead.job = null; if (tab === "paint" && !stroke && !busy) fineArrived(); paintDock(); });
+  return true;
+}
+// one is ready: what the pointer rests on lights up, a model of one part is shown so at once, and the next part is made
+function fineArrived(){
+  ahead.want = false; if (!painting()) return;
+  const T = paintTargets(), h = ahead.at && paintHit(ahead.at);
+  if (T.length === 1 && !T[0].pc && fineReady(T[0])) preparePaint();
+  if (h) preparePaint(h);
+  if (toolUsesParts()) T.forEach(p => { if (p.pc) partsOf(p.pc); });
+  if (h && !ahead.want) showBrush(paintHit(ahead.at));
+  paintAhead();
 }
 function paintEdgeFor(parts, ops){
   const d = state.paint.detail || "auto";
   if (d === "auto" && !paintNeedsFine(ops) && !paintPrepared) return Infinity;
   let want = PAINT_DETAIL[d] || PAINT_DETAIL.normal, area = 0;
   if (want > PAINT_DETAIL.normal && (toolUsesParts() || ops.some(opUsesParts))) want = PAINT_DETAIL.normal;   // a part's edge needs at least that
-  parts.forEach(p => { const s = p.solid0 || p.solid, P = s.pos, I = s.idx;
-    for (let i=0;i<I.length;i+=3){ const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3;
-      const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
-      area += Math.hypot(uy*vz-uz*vy, uz*vx-ux*vz, ux*vy-uy*vx)/2; } });
+  parts.forEach(p => { area += solidArea(p.solid0 || p.solid); });
   const floor = Math.sqrt(area/(0.22*PAINT_MAX_TRIS));          // about the finest the triangle budget allows
   paintInfo.capped = floor > want; partsEdge = Math.max(PAINT_DETAIL.normal, floor);
   return Math.max(want, floor);
@@ -11624,6 +11612,14 @@ async function aiGet(part, step){
   }
   throw last || new Error("nothing to download");
 }
+// how far a download of several files is, said on the status line. When one file fails the others still run for a moment: they say nothing
+// any more, or "Downloading…" took the place of what went wrong and stayed there (Session 98)
+function aiProgress(what, mb, more){
+  let got = 0, over = false;
+  const step = n => { got += n; if (!over) setBusy(true, `Downloading the ${what}… ${Math.min(mb, Math.round(got / 1e6))} of ${mb} MB${more}`); };
+  step.all = files => Promise.all(files).catch(err => { over = true; throw err; });
+  return step;
+}
 // the ONNX runtime, shared by the figure finder and the depth model (Session 38): downloaded and checked once
 let ortLoading = null;
 function ortRuntime(step){
@@ -11643,8 +11639,8 @@ function aiLoad(){
   if (aiState.session) return Promise.resolve();
   if (!aiState.loading) aiState.loading = (async () => {
     if (!(window.crypto && crypto.subtle)) throw new Error("the page has to be opened over https (or as a file) so the download can be checked");
-    let got = 0; const step = n => { got += n; setBusy(true, `Downloading the AI figure finder… ${Math.min(AI_FIGURE.mb, Math.round(got / 1e6))} of ${AI_FIGURE.mb} MB`); };
-    const [ort, model] = await Promise.all([ortRuntime(step), aiGet(AI_FIGURE.model, step)]);
+    const step = aiProgress("AI figure finder", AI_FIGURE.mb, "");
+    const [ort, model] = await step.all([ortRuntime(step), aiGet(AI_FIGURE.model, step)]);
     setBusy(true, "Starting the AI figure finder…");
     aiState.session = await ort.InferenceSession.create(model, { executionProviders:["wasm"] });
   })().catch(err => { aiState.loading = null; throw err; });
@@ -11662,8 +11658,8 @@ function samLoad(){
   if ((samState.enc && samState.dec) || (samHooks.encode && samHooks.decode)) return Promise.resolve();
   if (!samState.loading) samState.loading = (async () => {
     if (!(window.crypto && crypto.subtle)) throw new Error("the page has to be opened over https (or as a file) so the download can be checked");
-    let got = 0; const step = n => { got += n; setBusy(true, `Downloading the click-to-colour AI… ${Math.min(AI_FIGURE.samMB, Math.round(got/1e6))} of ${AI_FIGURE.samMB} MB (once)`); };
-    const [ort, enc, dec] = await Promise.all([ortRuntime(step), aiGet(AI_FIGURE.sam, step), aiGet(AI_FIGURE.samDecoder, step)]);
+    const step = aiProgress("click-to-colour AI", AI_FIGURE.samMB, " (once)");
+    const [ort, enc, dec] = await step.all([ortRuntime(step), aiGet(AI_FIGURE.sam, step), aiGet(AI_FIGURE.samDecoder, step)]);
     setBusy(true, "Starting the click-to-colour AI…");
     samState.enc = await ort.InferenceSession.create(enc, { executionProviders:["wasm"] });
     samState.dec = await ort.InferenceSession.create(dec, { executionProviders:["wasm"] });
@@ -12402,7 +12398,7 @@ async function addPaintPhotos(files){
   if (!state.paint) state.paint = DEFAULTS().paint;
   let o = photoOpOf(); const fresh = !o;
   if (fresh){ o = newPhotoOp(); state.paint.ops.push(o); }
-  paintUI.method = "photo";
+  paintUI.method = "photo"; paintUI.photoFor = state.base.type;
   const order = ["front","back","right","left","front","back"];
   for (const file of imgs){
     if (o.views.length >= PHOTO_MAX){ notify(`A step takes up to ${PHOTO_MAX} photos.`); break; }
@@ -12497,7 +12493,7 @@ function runPaintOps(p, pc, ops, B){
       // it (x = 0), for figures, faces and vases
       // kept inside a part (Session 98): nothing of it lands outside. Until the helper has found the parts, it waits
       const keep = o.in ? partMask(p, pc, o.in) : null; if (o.in && !keep) continue;
-      for (const c of C.symmetryCopies(o.pts || [], o.facing || null, o.mirror, o.radial)) C.paintStroke(topo, pc.grid, paint, c.pts, o.r || 3, sl, c.facing, o.edge || 0, keep);
+      for (const c of opCopies(o)) C.paintStroke(topo, pc.grid, paint, c.pts, o.r || 3, sl, c.facing, o.edge || 0, keep);
     }
     else if (o.k === "part"){
       const inn = partMask(p, pc, o.at), sl = o.slot === PAINT_LEAVE ? PAINT_LEAVE : S(o.slot);
@@ -12509,8 +12505,8 @@ function runPaintOps(p, pc, ops, B){
     else if (o.k === "area"){
       // a box or lasso drawn on the screen: which triangles it takes is kept with the mesh. A mesh cut along the
       // outlines (Sharp edges) is asked itself, so the pieces inside the outline are taken and those outside not
-      const key = JSON.stringify([o.m, o.poly, o.through]); if (!pc.area) pc.area = new Map();
-      let tris = pc.area.get(key); if (!tris){ tris = C.areaTris(pc.solid, o.m, o.poly, o.through); pc.area.set(key, tris); if (pc.area.size > 40) pc.area.delete(pc.area.keys().next().value); }
+      const key = JSON.stringify([o.m, o.poly, o.through, o.rev]); if (!pc.area) pc.area = new Map();
+      let tris = pc.area.get(key); if (!tris){ tris = C.areaTris(pc.solid, o.m, o.poly, o.through, o.others && !o.through ? o.others() : null); pc.area.set(key, tris); if (pc.area.size > 40) pc.area.delete(pc.area.keys().next().value); }
       const sl = o.slot === PAINT_LEAVE ? PAINT_LEAVE : S(o.slot);
       for (const t of tris) paint[t] = sl;
     }
@@ -12520,11 +12516,53 @@ function runPaintOps(p, pc, ops, B){
       if (tris) for (const t of tris) paint[t] = sl;
     }
     else if (o.k === "fill"){
-      for (const c of C.symmetryCopies([o.p], o.n || null, false, o.radial)){ const t0 = o.n ? C.nearestFace(pc.solid, topo, c.pts[0], c.facing, 8) : nearestTri(pc, c.pts[0]); if (t0 >= 0) C.paintFill(topo, paint, t0, o.slot === PAINT_LEAVE ? PAINT_LEAVE : S(o.slot), o.same ? -1 : (o.angle ?? 30), p.slot); }
+      for (const c of opCopies(o)){ const t0 = o.n ? C.nearestFace(pc.solid, topo, c.pts[0], c.facing, 8) : nearestTri(pc, c.pts[0]); if (t0 >= 0) C.paintFill(topo, paint, t0, o.slot === PAINT_LEAVE ? PAINT_LEAVE : S(o.slot), o.same ? -1 : (o.angle ?? 30), p.slot); }
     }
   }
   return paint;
 }
+/* ---- paint that belongs to a part, not to a place on the plates (Session 100) ----
+   On an object whose parts print apart (p.own), a stroke, a fill or a painted part is written in the part's own coordinates, with its
+   key (on) and which copy (copy; without it every copy: all the petals alike). So it stays where it was put when a setting moves
+   the parts on the plates, and it shows on both views. Mirrored and repeated strokes go round the object as it stands put together.
+   A box or lasso drawn on the put-together view is kept with that view (m) and its bloom (put). opFor gives a step as it falls on one
+   part, in the plates' coordinates that everything below works in; null when it has nothing to do with that part. */
+const ownTag = p => !p.own ? {} : p.own.count > 1 && !paintUI.alike ? { on:p.own.key, copy:p.own.n } : { on:p.own.key };
+const toOwn = (p, q) => p.own ? [0,1,2].map(k => +(q[k] - p.own.at[k]).toFixed(3)) : q.map(v => +v.toFixed(3));
+const ownSpots = (p, list) => p.own ? list.map(a => [...toOwn(p, a), ...a.slice(3)]) : list.slice();
+function ownCopies(p, o, pts, facing){
+  const w = p.own, out = [], lay = q => [q[0] + w.at[0], q[1] + w.at[1], q[2] + w.at[2]], mine = o.copy == null || o.copy === w.n;
+  if (mine) out.push({ pts:pts.map(lay), facing });
+  const many = o.copy == null && w.count > 1, radial = many ? 1 : o.radial, mirror = o.mirror === true;     // all alike already goes all the way round
+  if (!pts.length || !(mirror || radial > 1)) return out;
+  const v = togetherAt(0), T = v && v.place.get(w.key + "#" + w.n), q0 = togetherInfo().printed.find(q => q.key === w.key); if (!T || !q0) return out;
+  const B = q0.bounds || (q0.bounds = C.solidBounds(q0.solid)), far = (o.r || 1) + 1, near = P => P.some(q => [0,1,2].every(k => q[k] > B.mn[k] - far && q[k] < B.mx[k] + far));
+  const seen = mine ? [pts] : [], twin = P => seen.some(Q => [0, P.length - 1].every(i => Math.hypot(P[i][0]-Q[i][0], P[i][1]-Q[i][1], P[i][2]-Q[i][2]) < 0.02));
+  for (let n = 0; n < w.count; n++){
+    const A = many || n === (o.copy || 0) ? v.place.get(w.key + "#" + n) : null; if (!A) continue;
+    C.symmetryCopies(pts.map(q => onPlace(A, q)), facing ? onPlace({ m:A.m, t:[0,0,0] }, facing) : null, mirror, radial).slice(1).forEach(c => {
+      const P = c.pts.map(q => offPlace(T, q)); if (!near(P) || twin(P)) return;
+      seen.push(P); out.push({ pts:P.map(lay), facing:c.facing ? offPlace({ m:T.m, t:[0,0,0] }, c.facing) : null });
+    });
+  }
+  return out;
+}
+function opFor(p, o){
+  if (o.k === "area" && o.put != null){
+    const at = q => { const P = partPlace(q, o.put); return P ? new THREE.Matrix4().fromArray(o.m).multiply(placeMatrix(P)).elements.slice() : null; }, m = at(p);
+    return m && Object.assign({}, o, { m, rev:together.rev, others:() => modelParts.filter(q => q !== p && q.own).map(q => ({ solid:q.solid0 || q.solid, m:at(q) })).filter(q => q.m) });
+  }
+  if (!o.on) return o;
+  const w = p.own; if (!w || w.key !== o.on) return null;
+  const spots = list => { const i = modelParts.indexOf(p); return list.map(a => [a[0] + w.at[0], a[1] + w.at[1], a[2] + w.at[2], a[3], a[4], a[5], a[6], i]); };
+  if (o.k === "part") return o.copy == null || o.copy === w.n ? Object.assign({}, o, { at:spots(o.at) }) : null;
+  const copies = o.k === "fill" ? ownCopies(p, { copy:o.copy, radial:o.radial }, [o.p], o.n || null) : ownCopies(p, o, o.pts || [], o.facing || null);
+  return copies.length ? Object.assign({}, o, { copies }, o.in ? { in:spots(o.in) } : {}) : null;
+}
+const opCopies = o => o.copies || (o.k === "fill" ? C.symmetryCopies([o.p], o.n || null, false, o.radial) : C.symmetryCopies(o.pts || [], o.facing || null, o.mirror, o.radial));
+// a brush here on part p, or a point with a direction: with its mirrored and repeated copies, as they fall on p
+const spotCopies = (p, q, facing, o) => p.own ? ownCopies(p, Object.assign({}, o, ownTag(p)), [toOwn(p, q)], facing) : C.symmetryCopies([q], facing, o.mirror, o.radial);
+
 /* ---- the parts of a model (Session 98) ----
    C.meshParts groups the model into a tree of possible parts (an eye in a face in a head), from its shape alone. A painted part
    is remembered by a spot on it and its share of the model's surface, not by triangles: at = [[x,y,z, nx,ny,nz, share, model part], …].
@@ -12621,7 +12659,7 @@ function picFields(pic){ let f = picFieldCache.get(pic); if (!f){ f = C.pictureF
 function sharpKey(ops){
   const list = ops.filter(o => o.k === "brush" || o.k === "picture" || o.k === "area" || o.k === "part" || o.k === "parts");
   if (!list.length) return "";
-  return JSON.stringify(list.map(o => o.k === "brush" ? [o.pts, o.r, o.mirror, o.radial, o.in] : o.k === "part" ? [o.at] : o.k === "parts" ? [o.count, o.slots, o.turn] : o.k === "area" ? [o.m, o.poly] : [o.item, (state.items[o.item] || {})._imgKey, o.dir, o.wrap, o.scale, o.dx, o.dy, o.turn, o.start, (state.items[o.item] || {}).skip])) + "|" + state.slots.map(s => s.hex).join(",");
+  return JSON.stringify(list.map(o => o.k === "brush" ? (o.copies ? [o.copies.map(c => c.pts), o.r, o.in] : [o.pts, o.r, o.mirror, o.radial, o.in]) : o.k === "part" ? [o.at] : o.k === "parts" ? [o.count, o.slots, o.turn] : o.k === "area" ? [o.m, o.poly] : [o.item, (state.items[o.item] || {})._imgKey, o.dir, o.wrap, o.scale, o.dx, o.dy, o.turn, o.start, (state.items[o.item] || {}).skip])) + "|" + state.slots.map(s => s.hex).join(",");
 }
 function sharpenPart(p, pc, ops, key, B){
   const ed = C.meshEditor(pc.solid), cap = PAINT_MAX_TRIS * 1.15, borders = new Map();
@@ -12631,8 +12669,8 @@ function sharpenPart(p, pc, ops, key, B){
     if (ed.tris() > cap) break;
     if (o.k === "part" || (o.k === "brush" && o.in)) cutParts(partKey(o.at || o.in), () => partBorder(p, pc, o.at || o.in));
     if (o.k === "parts") cutParts(partLayerKey(o), () => partLayerBorders(pc, o));
-    if (o.k === "brush") for (const c of C.symmetryCopies(o.pts || [], o.facing || null, o.mirror, o.radial)){ const sf = C.strokeField(c.pts, o.r || 3); ed.cutField(sf.f, sf.box); }
-    else if (o.k === "area" && Array.isArray(o.m) && Array.isArray(o.poly) && o.poly.length >= 3) ed.cutField(C.areaField(o.m, o.poly));
+    if (o.k === "brush") for (const c of opCopies(o)){ const sf = C.strokeField(c.pts, o.r || 3); ed.cutField(sf.f, sf.box); }
+    else if (o.k === "area" && Array.isArray(o.m) && Array.isArray(o.poly) && o.poly.length >= 3 && (!o.others || C.areaTris(pc.solid, o.m, o.poly, o.through, o.through ? null : o.others()).length)) ed.cutField(C.areaField(o.m, o.poly));
     else if (o.k === "picture"){
       const pic = paintPicture(o); if (!pic) continue;
       const F = picFields(pic), wrap = o.wrap === "around" || o.wrap === "ball";
@@ -12662,6 +12700,31 @@ function flushSharpen(){
 }
 // after a build (or when only the paint changed): refine and cut where needed, then replay the steps
 let paintRev = 0;
+// how small the triangles are for these steps, where they are cut, and the name of a mesh made so
+function paintPlan(ops, targets){
+  const L = paintEdgeFor(targets, ops), cuts = paintCuts(ops);
+  return { targets, L, cuts, E1:partsEdge, key:(isFinite(L) ? L.toFixed(3) : "-") + "|" + cuts.join(",") };
+}
+// steps whose paint follows from themselves and the mesh alone (a photo or a picture can still arrive or change)
+const STEPS_ALONE = new Set(["brush","fill","part","parts","area","swap","height","stripes","dir","gradient","shells","regions","noise"]);
+const solidFacts = new WeakMap(), factsOf = s => { let f = solidFacts.get(s); if (!f) solidFacts.set(s, f = { b:C.solidBounds(s), area:null }); return f; };
+const solidArea = s => { const f = factsOf(s); if (f.area == null){ const P = s.pos, I = s.idx; let a = 0; for (let i=0;i<I.length;i+=3){ const p = 3*I[i], q = 3*I[i+1], r = 3*I[i+2], ux = P[q]-P[p], uy = P[q+1]-P[p+1], uz = P[q+2]-P[p+2], vx = P[r]-P[p], vy = P[r+1]-P[p+1], vz = P[r+2]-P[p+2]; a += Math.hypot(uy*vz-uz*vy, uz*vx-ux*vz, ux*vy-uy*vx)/2; } f.area = a; } return f.area; };
+// can this step reach this part at all? (by boxes: a yes may still paint nothing)
+function opTouches(p, o){
+  const b = factsOf(p.solid0 || p.solid).b, i = modelParts.indexOf(p);
+  if (o.k === "part") return (o.at || []).some(a => a[7] === i || !modelParts[a[7]]);
+  if (o.k === "brush" || o.k === "fill"){
+    const far = o.k === "fill" ? 8.5 : (o.r || 3) + 0.5;
+    return opCopies(o).some(c => c.pts.length && [0,1,2].every(k => { let lo = Infinity, hi = -Infinity; for (const q of c.pts){ if (q[k] < lo) lo = q[k]; if (q[k] > hi) hi = q[k]; } return hi > b.mn[k] - far && lo < b.mx[k] + far; }));
+  }
+  if (o.k === "area" && Array.isArray(o.m) && Array.isArray(o.poly)){
+    const M = o.m, lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
+    for (let c=0;c<8;c++){ const x = (c & 1 ? b.mx : b.mn)[0], y = (c & 2 ? b.mx : b.mn)[1], z = (c & 4 ? b.mx : b.mn)[2], w = M[3]*x + M[7]*y + M[11]*z + M[15]; if (!(w > 1e-9)) return true;
+      [0,1].forEach(k => { const v = (M[k]*x + M[4+k]*y + M[8+k]*z + M[12+k]) / w; lo[k] = Math.min(lo[k], v); hi[k] = Math.max(hi[k], v); }); }
+    return [0,1].every(k => o.poly.some(q => q[k] >= lo[k]) && o.poly.some(q => q[k] <= hi[k]));
+  }
+  return true;
+}
 function applyPaint(repaintOnly){
   const ops = paintOps().filter(o => !o.hide); paintRev++;
   const targets = paintTargets();
@@ -12673,49 +12736,42 @@ function applyPaint(repaintOnly){
     if (changed) partsVer++;
     return changed;
   }
-  const L = paintEdgeFor(targets, ops), cuts = paintCuts(ops), key = (isFinite(L) ? L.toFixed(3) : "-") + "|" + cuts.join(","), B = modelBoundsOf(modelParts);
-  let geomChanged = false, tris = 0, painted = 0; const area = {};
+  const { L, cuts, key, E1 } = paintPlan(ops, targets), B = modelBoundsOf(modelParts), look = JSON.stringify([state.slots.map(q => q.hex), state.printer.layer]);
+  let geomChanged = false, tris = 0, painted = 0; const area = {}, count = st => { tris += st.tris; painted += st.painted; for (const s in st.area) area[s] = (area[s] || 0) + st.area[s]; };
   modelParts.forEach(p => {
-    if (!targets.includes(p) && !p.importPaint){
-      if (p.paint){ p.solid = p.solid0; p.paint = null; if (p.geom !== baseGeom) p.geom.dispose(); p.geom = solidToGeometry(p.solid); geomChanged = true; }
+    const target = targets.includes(p);
+    // the steps that fall on this part (Session 100: a part nothing is painted on, and the brush has not been on, stays as it was built)
+    let mine = target ? ops.map(o => opFor(p, o)).filter(o => o && opTouches(p, o)) : []; if (mine.every(o => o.k === "swap" && o.from !== p.slot)) mine = [];
+    if (!p.importPaint && !mine.length && !(target && paintPrepared && (targets.length === 1 || paintAsked.has(p.solid0)))){
+      if (p.paint){ p.solid = p.solid0; p.paint = null; p.paintSig = null; if (p.geom !== baseGeom) p.geom.dispose(); p.geom = solidToGeometry(p.solid); geomChanged = true; }
+      p.pc = null; if (target) count({ tris:p.solid0.idx.length/3, painted:0, area:{ [p.slot]:solidArea(p.solid0) } });
       return;
     }
     let pc = paintCache.get(p.solid0);
     if (!pc || pc.key !== key){
-      const sig = solidSig(p.solid0), ck = sig && sig + "|" + key + "|" + (targets.includes(p) ? 1 : 0), hit = ck && paintByContent.get(ck);
-      if (hit){ pc = hit; paintByContent.delete(ck); paintByContent.set(ck, hit); }
-      else {
-        const ed = C.meshEditor(p.solid0);
-        // the model's parts are always found on the mesh at normal detail, before any cut (canon), so that a painted part stays
-        // the same part when the detail or the height bands change (Session 98); finer triangles know which of those they lie in
-        const E1 = partsEdge, cutting = targets.includes(p) && cuts.length > 0; let canon = null;
-        if (isFinite(L)){
-          if (L < E1 - 1e-6){ ed.refine(E1, PAINT_MAX_TRIS); canon = ed.solid(); ed.mark(); ed.refine(L, PAINT_MAX_TRIS); }
-          else { ed.refine(L, PAINT_MAX_TRIS); if (cutting){ canon = ed.solid(); ed.mark(); } }
-        }
-        if (cutting) ed.cutMany(1, cuts);
-        const solid = ed.solid();
-        pc = { key, solid, topo:C.meshTopology(solid), grid:null, src:ed.source() };
-        if (canon) pc.canon = { solid:canon, topo:null, map:ed.sinceMark() };
-        if (ck){ paintByContent.set(ck, pc); while (paintByContent.size > PAINT_KEPT) paintByContent.delete(paintByContent.keys().next().value); }
-      }
-      paintCache.set(p.solid0, pc);
+      const sig = solidSig(p.solid0), ck = sig && sig + "|" + key + "|" + (target ? 1 : 0), hit = ck && paintByContent.get(ck);
+      if (hit){ pc = hit; paintByContent.delete(ck); paintByContent.set(ck, hit); paintCache.set(p.solid0, pc); }
+      else keepFine(p.solid0, pc = Object.assign(C.paintMesh(p.solid0, L, E1, target ? cuts : [], PAINT_MAX_TRIS), { key, grid:null }), target);
     }
     let use = pc;
-    let sk = state.paint.sharp !== false && targets.includes(p) ? sharpKey(ops) : "";
-    if (sk && ops.some(opUsesParts) && !partsOf(pc)) sk += "|parts to come";      // cut again once the helper has found them
+    let sk = state.paint.sharp !== false && target ? sharpKey(mine) : "";
+    if (sk && mine.some(opUsesParts) && !partsOf(pc)) sk += "|parts to come";      // cut again once the helper has found them
     if (sk){
       if (pc.sharp && pc.sharp.key === sk) use = pc.sharp;
-      else if (sharpNow || pc.topo.n < SHARP_NOW_TRIS){ pc.sharp = sharpenPart(p, pc, ops, sk, B); use = pc.sharp; }
+      else if (sharpNow || pc.topo.n < SHARP_NOW_TRIS){ pc.sharp = sharpenPart(p, pc, mine, sk, B); use = pc.sharp; }
       else { pc.sharp = null; scheduleSharpen(); }
     }
+    // the same steps on the same mesh: it is painted so already (Session 100: a stroke on one petal painted all twenty parts again)
+    const psig = mine.every(o => STEPS_ALONE.has(o.k)) ? sk.endsWith("|parts to come") ? null : JSON.stringify([mine, p.slot]) + look : null;
+    if (psig && p.paintSig === psig && p.pc === use && p.paint && p.paintCount){ count(p.paintCount); return; }
     if (p.solid !== use.solid) geomChanged = true;
     p.solid = use.solid; p.pc = use;
-    p.paint = runPaintOps(p, use, targets.includes(p) ? ops : [], B);
+    p.paint = runPaintOps(p, use, mine, B);
     if (p.geom && p.geom !== baseGeom) p.geom.dispose();
     p.geom = paintedGeometry(p);
-    tris += use.topo.n;
-    for (let t=0;t<use.topo.n;t++){ const s = p.paint[t] === PAINT_LEAVE ? p.slot : p.paint[t]; if (p.paint[t] !== PAINT_LEAVE) painted++; area[s] = (area[s]||0) + use.topo.area[t]; }
+    const st = { tris:use.topo.n, painted:0, area:{} };
+    for (let t=0;t<use.topo.n;t++){ const s = p.paint[t] === PAINT_LEAVE ? p.slot : p.paint[t]; if (p.paint[t] !== PAINT_LEAVE) st.painted++; st.area[s] = (st.area[s]||0) + use.topo.area[t]; }
+    p.paintSig = psig; p.paintCount = st; count(st);
   });
   paintInfo = { tris, painted, edge:L, capped:paintInfo.capped, area };
   if (geomChanged) partsVer++;
@@ -12833,9 +12889,9 @@ window.addEventListener("blur", dropHold);
 function paintHit(e){
   const r = renderer.domElement.getBoundingClientRect();
   ray.setFromCamera({ x:((e.clientX-r.left)/r.width)*2-1, y:-((e.clientY-r.top)/r.height)*2+1 }, camera);
-  const meshes = modelGroup.children.filter(m => m.isMesh && m.userData.part != null);
+  const meshes = modelGroup.children.filter(m => m.isMesh && (m.userData.part != null || m.userData.bought));
   const hit = ray.intersectObjects(meshes, false)[0];
-  if (!hit) return null;
+  if (!hit || hit.object.userData.part == null) return null;                 // (a knob or a fan is in the way: nothing to paint there)
   const mesh = hit.object, inv = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
   const local = mesh.worldToLocal(hit.point.clone());
   const dir = ray.ray.direction.clone().transformDirection(inv);
@@ -12879,7 +12935,7 @@ function previewTris(h){
   if (!p.pc.grid) p.pc.grid = C.triangleGrid(p.pc.topo, Math.max(1, paintUI.r));
   const set = new Set(), facing = paintUI.facing ? h.dir : null, hot = paintUI.inside ? partHover(h) : null, keep = hot ? partMask(p, p.pc, partSpots(hot)) : null;
   if (paintUI.inside && !keep) return null;
-  for (const c of C.symmetryCopies([h.p], facing, paintUI.mirror, paintUI.radial)) for (const t of C.brushTris(p.pc.topo, p.pc.grid, c.pts[0], paintUI.r, c.facing, paintUI.smart ? paintUI.edge : 0, keep)) set.add(t);
+  for (const c of spotCopies(p, h.p, facing, { mirror:paintUI.mirror, radial:paintUI.radial, r:paintUI.r })) for (const t of C.brushTris(p.pc.topo, p.pc.grid, c.pts[0], paintUI.r, c.facing, paintUI.smart ? paintUI.edge : 0, keep)) set.add(t);
   return { part:p, tris:[...set] };
 }
 // what a fill would take, before the click (Session 98)
@@ -12911,7 +12967,7 @@ function lightUp(m, i, r, hex, mix){
 const brushHex = () => paintUI.tool === "erase" || (paintUI.tool === "part" && paintUI.rubOut) ? "#ffffff" : (state.slots[paintUI.slot] || {}).hex || "#ffffff";
 function showPreview(h){
   const tool = paintUI.tool, shows = ["brush","erase","fill","part"].includes(tool);
-  if (h && !stroke && shows && (!modelParts[h.part]?.pc || toolUsesParts()) && preparePaint()) return;   // shown from the next move
+  if (h && !stroke && shows && (!modelParts[h.part]?.pc || toolUsesParts()) && preparePaint(h)) return;   // shown from the next move, or when its mesh has arrived
   const r = stroke || !shows ? null : tool === "part" ? partInHand() ? null : partLit(partHover(h)) : tool === "fill" ? fillLit(h) : previewTris(h);
   previewCount = r ? r.tris.length : 0;
   lightUp(brushPreview, h && h.part, r, brushHex(), 0.35);
@@ -12940,7 +12996,7 @@ function partCopies(q){
   q.spots = [[node, q.t]];
   if (paintUI.mirror || paintUI.radial > 1){
     const B = C.solidBounds(q.c.solid), far = 0.05 * Math.hypot(B.mx[0]-B.mn[0], B.mx[1]-B.mn[1], B.mx[2]-B.mn[2]);
-    C.symmetryCopies([cen], nrm, paintUI.mirror, paintUI.radial).slice(1).forEach(k => {
+    spotCopies(q.part, cen, nrm, { mirror:paintUI.mirror, radial:paintUI.radial }).slice(1).forEach(k => {
       const t = C.nearestFace(q.c.solid, T, k.pts[0], k.facing, far); if (t < 0) return;
       const n = C.partNode(q.R, t, q.R.A[node]/q.R.total); if (n >= 0 && !q.spots.some(z => z[0] === n)) q.spots.push([n, t]);
     });
@@ -12977,8 +13033,8 @@ function partPaint(h){
   const q = partHover(h);
   if (!q){ if (h && modelParts[h.part] && modelParts[h.part].pc && !partsOf(modelParts[h.part].pc)) notify("Still finding the parts of this model. Try again in a moment."); return false; }
   if (state.paint.on === false) state.paint.on = true;
-  const slot = paintUI.rubOut ? PAINT_LEAVE : paintUI.slot, twins = partLike(q, slot), op = { k:"part", at:partSpots(q).slice(), slot };
-  if (paintUI.same){ twins.forEach(n => op.at.push(partSpot(q, n, C.partSpot(q.R, q.c.topo, n)))); twins.length = 0; }
+  const slot = paintUI.rubOut ? PAINT_LEAVE : paintUI.slot, twins = partLike(q, slot), op = Object.assign({ k:"part", at:ownSpots(q.part, partSpots(q)), slot }, ownTag(q.part));
+  if (paintUI.same){ op.at.push(...ownSpots(q.part, twins.map(n => partSpot(q, n, C.partSpot(q.R, q.c.topo, n))))); twins.length = 0; }
   state.paint.ops.push(op);
   partPick.last = { op, q, twins }; repaint(true); pushHistory(); showGlow(h);
   return true;
@@ -12989,7 +13045,7 @@ function partStep(d){
   const at = clamp(q.at + d, 0, q.stops.length - 1); if (at === q.at) return false;
   q.at = at; q.sized = true; partCopies(q);
   if (L){
-    L.op.at = partSpots(q).slice(); L.twins = [];
+    L.op.at = ownSpots(q.part, partSpots(q)); L.twins = [];
     repaint(true); L.twins = partLike(q, L.op.slot); pushHistory();
   }
   partPick.hot = q; if (!L) lightUp(brushPreview, q.i, partLit(q), brushHex(), 0.35); showGlow(null); partCostSoon(); paintDock();
@@ -12999,7 +13055,7 @@ function partStep(d){
 function partTakeTwins(yes){
   const L = partLastOn(); if (!L || !L.twins.length) return false;
   const add = L.twins; L.twins = [];
-  if (yes){ add.forEach(n => L.op.at.push(partSpot(L.q, n, C.partSpot(L.q.R, L.q.c.topo, n)))); repaint(true); pushHistory(); }
+  if (yes){ L.op.at.push(...ownSpots(L.q.part, add.map(n => partSpot(L.q, n, C.partSpot(L.q.R, L.q.c.topo, n))))); repaint(true); pushHistory(); }
   showGlow(null); paintDock(); return true;
 }
 /* what a part would cost: the colour changes the print has now, and with the part under the pointer in the brush's colour (every layer
@@ -13044,19 +13100,22 @@ function pickTool(t){
 // the parts found before they are asked for, once the panel has been drawn
 function partsAhead(){
   if (!toolUsesParts() || !modelParts.length) return;
-  setTimeout(() => { if (!toolUsesParts() || busy) return; preparePaint(); paintTargets().forEach(p => { if (p.pc) partsOf(p.pc); }); paintDock(); }, 40);
+  setTimeout(() => { if (!toolUsesParts() || busy) return; if (!paintAhead() && paintTargets().length === 1) preparePaint(); paintTargets().forEach(p => { if (p.pc) partsOf(p.pc); }); paintDock(); }, 40);
 }
 function paintDock(){
   const d = $("#paintDock"); if (!d) return;
   const on = tab === "paint" && modelParts.length > 0, st = d.closest(".stage");
   d.hidden = !on; st.classList.toggle("painting", on); if (!on){ dockSig = ""; return; }
   const L = partLastOn(), step = dockStep(), hand = partInHand(), brushy = paintUI.tool === "brush" || paintUI.tool === "erase", twins = L ? L.twins.length : 0;
+  const getting = ahead.want && !!ahead.job && !stroke;
   const wait = toolUsesParts() && paintTargets().some(p => p.pc && partCanon(p.pc).job), cost = paintUI.tool === "part" && !hand ? partPick.cost : null;
   const say = wait ? "Finding the parts of this model…"
+    : getting ? "Getting the model ready to paint…"
     : twins ? `${twins === 1 ? "One more part" : `${twins} more parts`} like this`
     : cost && Math.abs(cost.more) >= 1 ? (cost.more > 0 ? `Adds about ${cost.more.toLocaleString()} colour change${cost.more === 1 ? "" : "s"} (${Math.round(cost.grams)} g)` : `Saves about ${(-cost.more).toLocaleString()} colour change${cost.more === -1 ? "" : "s"}`)
     : cost ? "No extra colour changes" : "";
-  const sig = JSON.stringify([paintUI.tool, paintUI.slot, state.slots.map(q => [q.hex, q.name]), step, paintUI.inside, say, twins > 0, paintUI.rubOut]);
+  const many = (brushy || paintUI.tool === "fill" || paintUI.tool === "part") && alikeParts().length > 0;
+  const sig = JSON.stringify([paintUI.tool, paintUI.slot, state.slots.map(q => [q.hex, q.name]), step, paintUI.inside, say, twins > 0, paintUI.rubOut, many, paintUI.alike]);
   if (sig === dockSig) return; dockSig = sig;
   const had = d.contains(document.activeElement) ? document.activeElement.dataset.d : null;
   const el = (tag, cls, k, text, title) => { const b = document.createElement(tag); if (cls) b.className = cls; if (k) b.dataset.d = k; if (text != null) b.textContent = text; if (title){ b.title = title; b.setAttribute("aria-label", title); } return b; };
@@ -13074,6 +13133,7 @@ function paintDock(){
   const sb = d.querySelector(".pd-step"); sb.textContent = ""; sb.hidden = !step;
   if (step){ const a = el("button", "", "less", "−", step.less), z = el("button", "", "more", "+", step.more); a.disabled = step.lo; z.disabled = step.hi; a.onclick = () => toolStep(-1); z.onclick = () => toolStep(1); sb.append(a, el("span", "", "", step.label), z); }
   const ins = d.querySelector(".pd-inside"); ins.hidden = !brushy; ins.setAttribute("aria-pressed", String(paintUI.inside));
+  const ali = d.querySelector(".pd-alike"); ali.hidden = !many; ali.setAttribute("aria-pressed", String(paintUI.alike));
   if (had){ const f = d.querySelector(`[data-d="${had}"]`); if (f && !f.disabled) f.focus({ preventScroll:true }); }
   fitDock();
 }
@@ -13084,6 +13144,7 @@ function fitDock(){
   d.closest(".stage").style.setProperty("--dock", (d.offsetHeight || 0) + "px");
 }
 $("#paintDock .pd-inside").onclick = () => { paintUI.inside = !paintUI.inside; partPick.hot = null; renderTab(); paintControls(); partsAhead(); };
+$("#paintDock .pd-alike").onclick = () => { paintUI.alike = !paintUI.alike; renderTab(); paintDock(); };
 // the box or lasso being drawn, over the view
 const areaSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
 areaSvg.setAttribute("class", "areaSel"); areaSvg.setAttribute("aria-hidden", "true");
@@ -13102,8 +13163,8 @@ function paintArea(polyNdc, through, rubOut){
   const M = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(modelGroup.matrixWorld);
   if (!M.elements.every(v => isFinite(v))){ notify("The view is not ready yet: try again in a moment."); return false; }
   if (state.paint.on === false) state.paint.on = true;
-  state.paint.ops.push({ k:"area", m:M.elements.map(v => +v.toPrecision(9)), poly:polyNdc.map(q => [+q[0].toFixed(5), +q[1].toFixed(5)]),
-    slot:rubOut ? PAINT_LEAVE : paintUI.slot, through:!!through });
+  state.paint.ops.push(Object.assign({ k:"area", m:M.elements.map(v => +v.toPrecision(9)), poly:polyNdc.map(q => [+q[0].toFixed(5), +q[1].toFixed(5)]),
+    slot:rubOut ? PAINT_LEAVE : paintUI.slot, through:!!through }, shownTogether() && !viewOpts.layout ? { put:bloomNow() } : {}));
   if (!modelParts.some(p => p.pc) || !isFinite(paintInfo.edge)){ applyPaint(true); refreshScene(); }
   repaint(true); pushHistory();
   return true;
@@ -13118,22 +13179,34 @@ function showBrush(h){
 }
 function strokeAt(h){
   if (!stroke || !h) return;
-  let o = stroke.op; const last = o.pts[o.pts.length-1], far = last ? Math.hypot(h.p[0]-last[0], h.p[1]-last[1], h.p[2]-last[2]) : 0;
+  let o = stroke.op; const on = modelParts[h.part];
+  if (on && !on.pc && paintTargets().includes(on)) preparePaint(h, true);           // onto a part the brush has not been on yet
+  // onto another part of an object put together: a stroke of its own, in that part's coordinates (a brush kept inside its part stops there)
+  if (on && on.own && h.part !== stroke.part){
+    if (o.in){ stroke.off = true; return; }
+    // (back where it left this part a moment ago, along a seam: the same one goes on)
+    const was = stroke.on.get(h.part), z = was && was.pts[was.pts.length-1], q = toOwn(on, h.p);
+    if (z && Math.hypot(q[0]-z[0], q[1]-z[1], q[2]-z[2]) < 2*o.r) o = was;
+    else { o = Object.assign({}, o, { pts:[], facing:o.facing ? h.dir.map(v => +v.toFixed(4)) : null }); delete o.on; delete o.copy; Object.assign(o, ownTag(on)); state.paint.ops.push(o); stroke.ops.push(o); }
+    stroke.on.set(stroke.part, stroke.op); stroke.op = o; stroke.part = h.part; stroke.off = stroke.jump = false;
+  }
+  const at = on ? toOwn(on, h.p) : h.p, last = o.pts[o.pts.length-1], far = last ? Math.hypot(at[0]-last[0], at[1]-last[1], at[2]-last[2]) : 0;
   // the pointer left the model and came back, or stepped from an arm to the body behind it: the brush was lifted. Before Session 98
   // the stroke ran on in a straight line through the air, and painted whatever lay along it
   if (last && (stroke.off || stroke.jump) && far > 1.2*o.r){ o = Object.assign({}, o, { pts:[] }); state.paint.ops.push(o); stroke.op = o; stroke.ops.push(o); }
   else if (last && far < o.r*0.3) return;
   stroke.off = stroke.jump = false;
   if (o.pts.length >= 5000) return;
-  o.pts.push(h.p.map(v => +v.toFixed(3)));
-  const spots = C.symmetryCopies([h.p], o.facing, o.mirror, o.radial);
+  o.pts.push(at.map(v => +v.toFixed(3)));
+  const dab = Object.assign({}, o, { pts:[at] });
   paintTargets().forEach(p => {
-    if (!p.pc || !p.paint) return;
+    const o = opFor(p, dab), spots = o && opCopies(o);
+    if (!o || !p.pc || !p.paint) return;
     if (!p.pc.grid) p.pc.grid = C.triangleGrid(p.pc.topo, Math.max(1, paintUI.r));
     const changed = [], keep = o.in ? partMask(p, p.pc, o.in) : null; if (o.in && !keep) return;
     for (const c of spots) for (const t of C.brushTris(p.pc.topo, p.pc.grid, c.pts[0], o.r, c.facing, o.edge || 0, keep))
       if (p.paint[t] !== o.slot){ p.paint[t] = o.slot; changed.push(t); }
-    if (changed.length) recolourTris(p, changed);
+    if (changed.length){ recolourTris(p, changed); p.paintSig = null; }
   });
 }
 /* A quick stroke (Session 98): the browser reports the pointer a few times in a hundredth of a second at best, so a fast hand left points far
@@ -13168,13 +13241,14 @@ function paintBegins(){ settleHistory(); const a = document.activeElement; if (a
 let tapDown = null;
 function tapPaint(e){
   const h = paintHit(e); if (!h) return; paintBegins();
-  if (paintUI.tool === "part"){ if (preparePaint() || !modelParts[h.part]?.pc) return partPaint(paintHit(e)); partPaint(h); }
+  if (paintUI.tool === "part"){ if (preparePaint(h, true) || !modelParts[h.part]?.pc) return partPaint(paintHit(e)); partPaint(h); }
   else if (paintUI.tool === "fill") paintFillAt(h);
 }
 function paintFillAt(h){
   if (state.paint.on === false) state.paint.on = true;
   const n = [h.fn.x, h.fn.y, h.fn.z].map(v => +v.toFixed(3));
-  state.paint.ops.push(Object.assign({ k:"fill", p:h.p.map(v => +v.toFixed(3)), n, slot:paintUI.slot, same:paintUI.fill === "same", angle:paintUI.angle }, paintUI.radial > 1 ? { radial:paintUI.radial } : {}));
+  const on = modelParts[h.part]; if (!on) return;
+  state.paint.ops.push(Object.assign({ k:"fill", p:toOwn(on, h.p), n, slot:paintUI.slot, same:paintUI.fill === "same", angle:paintUI.angle }, paintUI.radial > 1 ? { radial:paintUI.radial } : {}, ownTag(on)));
   repaint(true); pushHistory();
 }
 renderer.domElement.addEventListener("pointerdown", e => {
@@ -13193,16 +13267,16 @@ renderer.domElement.addEventListener("pointerdown", e => {
   // kept inside the part it starts on: that part has to be known first
   let inn = {};
   if (paintUI.inside){
-    const fresh = preparePaint(), q = partHover(fresh ? paintHit(e) : h);
+    const fresh = preparePaint(h, true), q = partHover(fresh ? paintHit(e) : h);
     if (!q){ notify("Still finding the parts of this model. Try again in a moment, or switch off Stay inside the part."); return; }
-    inn = { in:partSpots(q).slice() };
+    inn = { in:ownSpots(q.part, partSpots(q)) };
   }
   const op = Object.assign({ k:"brush", slot:paintUI.tool === "erase" ? PAINT_LEAVE : paintUI.slot, r:paintUI.r, facing, pts:[], mirror:paintUI.mirror === true },
-    radial, paintUI.smart ? { edge:paintUI.edge } : {}, inn);
+    radial, paintUI.smart ? { edge:paintUI.edge } : {}, inn, modelParts[h.part] ? ownTag(modelParts[h.part]) : {});
   state.paint.ops.push(op);
-  // the first stroke on a model: split it into triangles small enough to paint, then start
-  if (!modelParts.some(p => p.pc) || !isFinite(paintInfo.edge)){ applyPaint(true); refreshScene(); }
-  stroke = { op, ops:[op], t0:performance.now(), id:e.pointerId, at:null, off:false, jump:false };
+  // the first stroke on a part: split it into triangles small enough to paint, then start
+  preparePaint(h, true); if (!isFinite(paintInfo.edge)){ applyPaint(true); refreshScene(); }
+  stroke = { op, ops:[op], part:h.part, on:new Map(), t0:performance.now(), id:e.pointerId, at:null, off:false, jump:false };
   try { renderer.domElement.setPointerCapture(e.pointerId); } catch(err){}
   // Shift: a straight line on the screen from where the last stroke ended
   if (e.shiftKey && strokeEnd && modelGroup.children.some(m => m.userData.part === strokeEnd.part)){
@@ -13213,6 +13287,7 @@ renderer.domElement.addEventListener("pointerdown", e => {
 });
 renderer.domElement.addEventListener("pointermove", e => {
   if (!painting()) return;
+  ahead.at = { clientX:e.clientX, clientY:e.clientY };
   if (tapDown && e.pointerId === tapDown.id && Math.hypot(e.clientX-tapDown.x, e.clientY-tapDown.y) > 6){ tapDown = null; brushPreview.visible = false; partPick.hot = null; }
   if (stroke && stroke.id != null && e.pointerId !== stroke.id) return;           // only the finger that started it paints
   if (areaDraw){
@@ -13562,16 +13637,63 @@ function partOffset(p, i){
   if (viewOpts.explode) return [0, i*viewOpts.explode*0.35, 0];
   return [0,0,0];
 }
-// an object shown put together, though its parts are printed apart
-const shownTogether = () => ["flower", "birdhouse", "fume"].includes(state.base.type) && (state.base[state.base.type] || {}).show !== "plates";
+/* ---- objects whose parts print apart and are shown put together (Session 100): the lamp, the bird house, the extractor ----
+   The parts are laid out on plates, and that is what the files hold. p.own says which printed part a model part is: its key, which
+   copy (the third petal), how many there are, and where on the plates it was laid (at). togetherAt(t) says where each goes in the
+   object, and the view draws the model's parts there: with their paint, and a click on them lands on the part itself. */
+const TOGETHER = { flower:["lamp", "The lamp"], birdhouse:["house", "The house"], fume:["together", "The extractor"] };
+const togetherInfo = () => ({ flower:flowerInfo, birdhouse:birdInfo, fume:fumeInfo })[state.base.type] || null;
+// (photos are matched to the parts as they are laid out, so that step shows them so)
+const shownTogether = () => !!TOGETHER[state.base.type] && (state.base[state.base.type] || {}).show !== "plates" && !(tab === "paint" && paintUI.method === "photo");
+const bloomNow = () => state.base.type === "flower" ? Math.round(clamp(+state.base.flower.bloom || 0, 0, 1) * 200) / 200 : 0;
+const together = { info:null, at:new Map(), geo:new Map(), mats:{} };
+function layOnPlates(list){
+  // "from a photo", suggested for a plain model opened before, is not a wish to lay this object out
+  if (paintUI.method === "photo" && paintUI.photoFor !== state.base.type && !state.paint.ops.some(o => o.k === "photo")) paintUI.method = "height";
+  encPackPlates(list, state.printer.bed || [256, 256, 256]);
+  list.forEach(q => { const o = q.layout; q.solid = C.transformSolid(q.solid, 1, o[0], o[1], o[2]); q.own.at = o; delete q.layout; });
+  return list;
+}
+// the object at a bloom (0 closed to 1 open; the others have none): its parts, where each printed one goes, and its size
+function togetherAt(t){
+  const info = togetherInfo(); if (!info) return null;
+  if (together.info !== info){ together.info = info; together.at.clear(); together.geo.forEach(g => g.dispose()); together.geo.clear(); together.rev = (together.rev || 0) + 1; }
+  if (t == null) t = bloomNow();
+  let v = together.at.get(t);
+  if (!v){
+    const A = info.assembly(t); v = { A, place:new Map(A.parts.filter(q => q.place).map(q => [q.key + "#" + q.n, q.place])), box:null };
+    together.at.set(t, v); if (together.at.size > 12) together.at.delete([...together.at.keys()].find(k => k !== 0 && k !== t));
+  }
+  return v;
+}
+const onPlace = (P, q) => { const m = P.m; return [m[0]*q[0] + m[1]*q[1] + m[2]*q[2] + P.t[0], m[3]*q[0] + m[4]*q[1] + m[5]*q[2] + P.t[1], m[6]*q[0] + m[7]*q[1] + m[8]*q[2] + P.t[2]]; };
+const offPlace = (P, q) => { const m = P.m, x = q[0] - P.t[0], y = q[1] - P.t[1], z = q[2] - P.t[2]; return [m[0]*x + m[3]*y + m[6]*z, m[1]*x + m[4]*y + m[7]*z, m[2]*x + m[5]*y + m[8]*z]; };
+// where a model part goes, from where it lies on the plates
+function partPlace(p, t){
+  const v = p.own && togetherAt(t), P = v && v.place.get(p.own.key + "#" + p.own.n); if (!P) return null;
+  const a = onPlace({ m:P.m, t:[0, 0, 0] }, p.own.at); return { m:P.m, t:[P.t[0] - a[0], P.t[1] - a[1], P.t[2] - a[2]] };
+}
+const placeMatrix = P => new THREE.Matrix4().set(P.m[0], P.m[1], P.m[2], P.t[0], P.m[3], P.m[4], P.m[5], P.t[1], P.m[6], P.m[7], P.m[8], P.t[2], 0, 0, 0, 1);
+// what the view shows: the model's own parts where they go, and what you buy (never printed, and nothing behind it is painted)
+function togetherMeshes(){
+  const v = togetherAt(), bought = c => together.mats[c] || (together.mats[c] = new THREE.MeshStandardMaterial({ color:c, roughness:0.5, metalness:0.2, flatShading:true }));
+  const out = []; modelParts.forEach((p, i) => { const P = partPlace(p); if (!P) return;
+    const mesh = new THREE.Mesh(p.geom, p.paint ? paintMat() : slotMat(p.slot)); mesh.userData.part = i; mesh.raycast = boxedRaycast;
+    placeMatrix(P).decompose(mesh.position, mesh.quaternion, mesh.scale); mesh.scale.set(1, 1, 1); out.push(mesh); });
+  v.A.parts.filter(q => q.role === "bought").forEach(q => {
+    let g = together.geo.get(q.solid); if (!g) together.geo.set(q.solid, g = solidToGeometry(q.solid));
+    const m = new THREE.Mesh(g, bought(q.colour || "#9aa0a6")); m.raycast = boxedRaycast; m.userData.bought = q.name; out.push(m); });
+  if (!v.box){
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity], by = new Map(together.info.printed.map(q => [q.key, q.solid.pos]));
+    const add = (pos, P) => { for (let i=0;i<pos.length;i+=3){ const q = P ? onPlace(P, [pos[i], pos[i+1], pos[i+2]]) : [pos[i], pos[i+1], pos[i+2]]; for (let k=0;k<3;k++){ if (q[k] < mn[k]) mn[k] = q[k]; if (q[k] > mx[k]) mx[k] = q[k]; } } };
+    v.A.parts.forEach(q => q.place ? add(by.get(q.key), q.place) : add(q.solid.pos)); v.box = new THREE.Box3(new THREE.Vector3(...mn), new THREE.Vector3(...mx));
+  }
+  return { meshes:out, box:v.box };
+}
 function refreshScene(){
   while (modelGroup.children.length) modelGroup.children.pop();
   const box = new THREE.Box3();
-  const painting = tab === "paint";            // the lamp, the bird house or the extractor put together is a picture: painting needs the parts themselves (Session 98)
-  const lampView = state.base.type === "flower" && flowerInfo && state.base.flower.show !== "plates" && !painting && !viewOpts.layout && modelParts.length;
-  const houseView = state.base.type === "birdhouse" && birdInfo && state.base.birdhouse.show !== "plates" && !painting && !viewOpts.layout && modelParts.length;
-  const fumeShow = state.base.type === "fume" && fumeInfo && state.base.fume.show !== "plates" && !painting && !viewOpts.layout && modelParts.length;
-  if (lampView || houseView || fumeShow) (lampView ? flowerSceneMeshes() : houseView ? birdSceneMeshes() : fumeSceneMeshes()).forEach(m => { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); modelGroup.add(m); });
+  if (shownTogether() && togetherInfo() && !viewOpts.layout && modelParts.some(p => p.own)){ const v = togetherMeshes(); v.meshes.forEach(m => modelGroup.add(m)); box.copy(v.box); }
   else modelParts.forEach((p,i)=>{
     const mesh = new THREE.Mesh(p.geom, p.paint ? paintMat() : slotMat(p.slot));
     mesh.userData.part = i; mesh.raycast = boxedRaycast;
@@ -13629,7 +13751,7 @@ function refreshScene(){
   $("#stSize").textContent = empty ? "–" : `${mm(size.x)} × ${mm(size.z)} × ${mm(size.y)}`;
   if (measurePts.length) clearMeasure();
   if (viewOpts.section) updateSection();
-  if (!userMoved) frameCamera(size,"angle");
+  if (userMoved !== true) frameCamera(size, userMoved || "angle");
   makeBed();
 }
 
@@ -14461,7 +14583,7 @@ function freshStyles(doc){
   } catch (e) { return 0; }
 }
 freshStyles(document);
-$("#tabs").querySelectorAll("button").forEach(b=>b.onclick = ()=>{ const was = tab; tab = b.dataset.k; if ((was === "paint") !== (tab === "paint") && shownTogether()){ userMoved = false; refreshScene(); } if (tab !== "paint" && !paintOps().length) paintPrepared = false; partPick.last = partPick.hot = null; renderTab(); });
+$("#tabs").querySelectorAll("button").forEach(b=>b.onclick = ()=>{ const was = tab; tab = b.dataset.k; if (TOGETHER[state.base.type] && paintUI.method === "photo" && (was === "paint") !== (tab === "paint")){ userMoved = false; refreshScene(); } if (tab !== "paint" && !paintOps().length) paintPrepared = false; partPick.last = partPick.hot = null; ahead.at = null; renderTab(); if (tab === "paint") setTimeout(() => { if (painting()) paintAhead(); }, 250); });
 // arrow keys walk the tabs and the page icons, like any list of tabs
 function arrowNav(box, sel, vertical){
   box.addEventListener("keydown", e => {
@@ -19358,6 +19480,22 @@ function newPaintOp(k){
   if (k === "curve") return { k, edges:Math.min(1, state.slots.length-1), hollows:state.slots.length > 2 ? 2 : PAINT_LEAVE, flat:PAINT_LEAVE, radius:4, band:1 };
   return null;
 }
+// painting an object whose parts print apart: as it stands or laid out, how far the lamp is open, and whether every petal gets the same
+const alikeParts = () => modelParts.filter(q => q.own && q.own.count > 1 && q.own.n === 0);
+function togetherPaintFields(p){
+  const T = state.base.type, B = state.base[T], [k, name] = TOGETHER[T], many = alikeParts();
+  segField(p, [[k, name],["plates","Parts to print"]], () => B.show === "plates" ? "plates" : k, v => { B.show = v; userMoved = false; refreshScene(); renderTab(); }, "two");
+  if (T === "flower" && shownTogether()) numField(p, { label:"Bloom (%)", min:0, max:100, step:1, get:()=>Math.round(clamp(+B.bloom || 0, 0, 1) * 100), set:v=>B.bloom = clamp(v / 100, 0, 1), onChange:()=>refreshScene(),
+    sub:()=>"Open it to reach the inside of the petals." });
+  if (many.length) checkField(p, `Paint copies alike: what you paint on one goes on all of them (${many.map(q => `${q.own.count} ${q.name.replace(/ 1$/, "").toLowerCase()}s`).join(", ")})`, () => paintUI.alike, v => { paintUI.alike = v; paintDock(); });
+  note(p, paintUI.method === "photo" ? "The parts are laid out as they print, to match your photos." : shownTogether() ? "Paint it as it stands: each stroke stays with its part, also when you change the settings. Colours by height, stripes and pictures go on the parts as they print."
+    : "The parts as they print. What you paint here shows on them put together too.");
+}
+// which part a step belongs to, on an object whose parts print apart
+function paintOnText(o){
+  if (!o.on) return ""; const info = togetherInfo(), q = info && info.printed.find(x => x.key === o.on); if (!q) return ", on a part this model does not have";
+  const nm = q.name.toLowerCase(); return q.count > 1 ? o.copy == null ? `, on every ${nm}` : `, on ${nm} ${o.copy + 1}` : `, on the ${nm}`;
+}
 function paintOpText(o){
   const nm = s => s === PAINT_LEAVE ? "keep" : ((state.slots[s]||{}).name || `filament ${s+1}`);
   if (o.k === "height") return `${o.slots.length} bands: ${o.slots.map(nm).join(", ")}`;
@@ -19365,11 +19503,11 @@ function paintOpText(o){
   if (o.k === "gradient") return `${nm(o.a)} to ${nm(o.b)}, ${o.from} to ${o.to} mm`;
   if (o.k === "swap") return `${nm(o.from)} becomes ${nm(o.to)}`;
   if (o.k === "dir") return `tops ${nm(o.up)}, sides ${nm(o.side)}, undersides ${nm(o.down)}`;
-  if (o.k === "brush") return `${o.slot === PAINT_LEAVE ? "eraser" : nm(o.slot)}, ${o.r} mm, ${o.pts.length} points${o.mirror ? ", mirrored" : ""}${o.radial > 1 ? `, ${o.radial} times round` : ""}${o.edge ? ", stops at sharp edges" : ""}${o.in ? ", inside its part" : ""}`;
-  if (o.k === "part") return `${o.slot === PAINT_LEAVE ? "rubbed out" : nm(o.slot)}${o.at.length > 1 ? `, ${o.at.length} parts` : ""}`;
+  if (o.k === "brush") return `${o.slot === PAINT_LEAVE ? "eraser" : nm(o.slot)}, ${o.r} mm, ${o.pts.length} points${o.mirror ? ", mirrored" : ""}${o.radial > 1 ? `, ${o.radial} times round` : ""}${o.edge ? ", stops at sharp edges" : ""}${o.in ? ", inside its part" : ""}${paintOnText(o)}`;
+  if (o.k === "part") return `${o.slot === PAINT_LEAVE ? "rubbed out" : nm(o.slot)}${o.at.length > 1 ? `, ${o.at.length} parts` : ""}${paintOnText(o)}`;
   if (o.k === "parts") return `about ${o.count} parts in ${[...new Set(o.slots)].map(nm).join(", ")}`;
-  if (o.k === "fill") return `${o.slot === PAINT_LEAVE ? "eraser" : nm(o.slot)}, ${o.same ? "same colour" : "smooth area"}${o.radial > 1 ? `, ${o.radial} times round` : ""}`;
-  if (o.k === "area") return `${o.slot === PAINT_LEAVE ? "rubbed out" : nm(o.slot)}, ${o.poly.length === 4 ? "a box" : "a lasso"}${o.through ? ", right through" : ", the side seen"}`;
+  if (o.k === "fill") return `${o.slot === PAINT_LEAVE ? "eraser" : nm(o.slot)}, ${o.same ? "same colour" : "smooth area"}${o.radial > 1 ? `, ${o.radial} times round` : ""}${paintOnText(o)}`;
+  if (o.k === "area") return `${o.slot === PAINT_LEAVE ? "rubbed out" : nm(o.slot)}, ${o.poly.length === 4 ? "a box" : "a lasso"}${o.through ? ", right through" : ", the side seen"}${o.put != null ? ", put together" : ""}`;
   if (o.k === "photoarea"){ const v = photoViewOf(o.asset); return `${o.slot === PAINT_LEAVE ? "rubbed out" : nm(o.slot)}, ${o.name ? o.name + ", " : ""}${o.through ? "right through" : "the side seen"}${v ? ", on " + v.name : ", its photo is gone"}`; }
   if (o.k === "picture") return `${(state.items[o.item]||{}).name || "missing artwork"}, ${o.wrap === "around" ? `round the model (${o.turn || 360}°)` : o.wrap === "ball" ? `over a ball (${o.turn || 360}°)` : `from the ${o.dir}`}`;
   if (o.k === "curve") return `edges ${nm(o.edges)}, hollows ${nm(o.hollows)}, the rest ${nm(o.flat)}`;
@@ -19907,7 +20045,7 @@ function tabPaint(p){
   PAINT_METHODS.forEach(([k, name, text]) => {
     const b = document.createElement("button"); b.className = "method"; b.setAttribute("aria-pressed", String(paintUI.method === k));
     b.innerHTML = `<b>${esc(name)}</b><span>${esc(text)}</span>`;
-    b.onclick = () => { paintUI.method = k; renderTab(); };
+    b.onclick = () => { const was = shownTogether(); paintUI.method = k; paintUI.photoFor = state.base.type; if (shownTogether() !== was){ userMoved = false; refreshScene(); } renderTab(); };
     list.appendChild(b);
   });
   const ops = state.paint.ops, last = ops.length && ops[ops.length-1].k === paintUI.method ? ops[ops.length-1] : null;
@@ -19927,7 +20065,7 @@ function tabPaint(p){
     : paintUI.tool === "recolour" ? "Click a colour on the model: all of it changes to the brush colour below (key R). Undo brings it back."
     : paintUI.tool === "area" ? "Drag a box, or draw a loop, over the model: everything inside is painted (key A). Right-drag or hold Space to turn the view."
     : "Drag on the model to paint; hold Shift and click for a straight line from where you stopped. Drag beside it, right-drag or hold Space to turn the view; the middle button slides it, the wheel zooms. − and + change the brush size.");
-  if (shownTogether()) note(p, "Here the parts are laid out as they print, so that each can be painted. The other tabs show them put together, in their filaments but without the paint; the files have it.");
+  if (TOGETHER[state.base.type]) togetherPaintFields(p);
   paletteRow(p);
   if (paintUI.tool === "area"){
     segField(p, [["box","▭ Box"],["lasso","◌ Lasso"]], () => paintUI.area, v => { paintUI.area = v; renderTab(); }, "two");
@@ -20660,6 +20798,8 @@ function cleanPaint(P0){
   // spots that remember parts of the model: where, which way it faces, its share of the surface, which piece of the model
   const spots = a => { const out = (Array.isArray(a) ? a : []).slice(0, Math.min(200, spotsLeft)).filter(q => Array.isArray(q) && v3(q.slice(0, 3)) && v3(q.slice(3, 6)) && typeof q[6] === "number" && q[6] > 0)
     .map(q => [...v3(q.slice(0, 3)), ...v3(q.slice(3, 6)).map(x => Math.min(1, Math.max(-1, x))), Math.min(1, Math.max(1e-7, q[6])), Math.round(num(q[7], 0, 200, 0))]); spotsLeft -= out.length; return out; };
+  // a step kept with one of the parts that print apart: its key, and which copy (Session 100)
+  const onPart = o => typeof o.on === "string" && /^[a-z]{1,16}$/.test(o.on) ? Object.assign({ on:o.on }, typeof o.copy === "number" ? { copy:Math.round(num(o.copy, 0, 60, 0)) } : {}) : {};
   const cleanOp = o => {
     switch (o.k){
       case "height": { const sl = slots(o.slots, 8); if (sl.length < 2) return null;
@@ -20679,20 +20819,20 @@ function cleanPaint(P0){
       case "brush": { const pts = (Array.isArray(o.pts) ? o.pts : []).slice(0, Math.min(5000, budget)).map(v3).filter(Boolean); budget -= pts.length;
         const radial = Math.round(num(o.radial, 1, 12, 1)), edge = num(o.edge, 0, 89, 0);
         return pts.length ? Object.assign({ k:"brush", slot:slotOrKeep(o.slot), r:num(o.r, 0.2, 50, 3), facing:v3(o.facing), pts, mirror:o.mirror === true },
-          radial > 1 ? { radial } : {}, edge > 0 ? { edge } : {}, Array.isArray(o.in) ? { in:spots(o.in) } : {}) : null; }
-      case "part": { const at = spots(o.at); return at.length ? { k:"part", at, slot:slotOrKeep(o.slot) } : null; }
+          radial > 1 ? { radial } : {}, edge > 0 ? { edge } : {}, Array.isArray(o.in) ? { in:spots(o.in) } : {}, onPart(o)) : null; }
+      case "part": { const at = spots(o.at); return at.length ? Object.assign({ k:"part", at, slot:slotOrKeep(o.slot) }, onPart(o)) : null; }
       case "parts": { const sl = slots(o.slots).filter(v => v !== PAINT_LEAVE);
         return sl.length ? { k:"parts", count:Math.round(num(o.count, 2, 60, 12)), slots:sl, turn:Math.round(num(o.turn, 0, 7, 0)) } : null; }
       case "area": {
         const m = Array.isArray(o.m) && o.m.length === 16 && o.m.every(x => typeof x === "number" && isFinite(x)) ? o.m.map(x => Math.min(1e6, Math.max(-1e6, x))) : null;
         const poly = (Array.isArray(o.poly) ? o.poly : []).slice(0, 2000).filter(q => Array.isArray(q) && q.length === 2 && q.every(x => typeof x === "number" && isFinite(x))).map(q => q.map(x => Math.min(10, Math.max(-10, x))));
-        return m && poly.length >= 3 ? { k:"area", m, poly, slot:slotOrKeep(o.slot), through:o.through === true } : null; }
+        return m && poly.length >= 3 ? Object.assign({ k:"area", m, poly, slot:slotOrKeep(o.slot), through:o.through === true }, typeof o.put === "number" ? { put:num(o.put, 0, 1, 0) } : {}) : null; }
       case "photoarea": {
         const w = Math.round(num(o.w, 8, 1024, 0)), h = Math.round(num(o.h, 8, 1024, 0)), rle = typeof o.rle === "string" && o.rle.length <= 300000 && /^[0-9a-z.]*$/.test(o.rle) ? o.rle : "";
         const asset = typeof o.asset === "string" && /^[\w-]{1,40}$/.test(o.asset) ? o.asset : "";
         return w && h && rle && asset ? { k:"photoarea", asset, w, h, rle, slot:slotOrKeep(o.slot), through:o.through === true } : null; }
       case "fill": { const pt = v3(o.p), radial = Math.round(num(o.radial, 1, 12, 1));
-        return pt ? Object.assign({ k:"fill", p:pt, slot:slotOrKeep(o.slot), same:o.same === true, angle:num(o.angle, 1, 89, 30) }, radial > 1 ? { radial } : {}, v3(o.n) ? { n:v3(o.n) } : {}) : null; }
+        return pt ? Object.assign({ k:"fill", p:pt, slot:slotOrKeep(o.slot), same:o.same === true, angle:num(o.angle, 1, 89, 30) }, radial > 1 ? { radial } : {}, v3(o.n) ? { n:v3(o.n) } : {}, onPart(o)) : null; }
       case "model": {
         const fin = x => typeof x === "number" && isFinite(x);
         const pal = (Array.isArray(o.pal) ? o.pal : []).filter(c => c && typeof c === "object").slice(0, 8).map(c => {
@@ -21652,7 +21792,7 @@ window.MakerForge = {
   floatingGroups,
   get trustedTypes(){ return { on:TT.on, stripped:TT.stripped.slice() }; },
   get rev(){ return buildRev; },
-  get busy(){ return busy || queued || rebuildPending || exampleBusy > 0 || photoJobsOut > 0 || partJobsOut > 0 || photoFitting > 0 || photoBusy > 0; },
+  get busy(){ return busy || queued || rebuildPending || exampleBusy > 0 || photoJobsOut > 0 || partJobsOut > 0 || !!ahead.job || photoFitting > 0 || photoBusy > 0; },
   thumb: modelThumb,
   art: { cutout: aiCutout, uncut: aiUncut, hasBackground: pictureHasBackground, wraps: wrapsRound },
   ai: { state:AI, ask:aiAsk, fromWords:aiFromWords, cleanPlan:aiCleanPlan, iconToRecipe:aiIconToRecipe, iconSchema:AI_ICON_SCHEMA, boxSchema:AI_BOX_SCHEMA },
@@ -21685,6 +21825,7 @@ window.MakerForge = {
   paint: { ui: paintUI, repaint: () => repaint(true),
     part: { pick:partPick, hover:partHover, paint:partPaint, step:partStep, twins:partTakeTwins, cost:partCost, of:i => partsOf(modelParts[i].pc), spots:partSpots, tool:pickTool, dock:paintDock,
       get helperMin(){ return partsHelperMin; }, set helperMin(n){ partsHelperMin = n; }, get jobs(){ return partJobsOut; } }, changed: paintChanged, get info(){ return paintInfo; }, flushSharpen, get sharpPending(){ return !!sharpTimer; }, importModel: importModelFile, buildZip, swapText: colourChangesText,
+    opFor, place: partPlace, together: togetherAt, get shownTogether(){ return shownTogether(); },
     hit: paintHit, pick: paintPick, recolour: paintRecolour, colourAt, area: paintArea, previewTris, prepare: preparePaint, get previewCount(){ return previewCount; }, cleanPrinter, showLayerCut, get prefs(){ return prefs; }, applyPrefs, findDefault, cleanPaint, opText: paintOpText,
     photo: { ai: { hooks: aiHooks, find: aiFindFigures, config: AI_FIGURE, state: aiState, sha256: sha256Hex, get: aiGet, mapOf: aiMapOf },
       sam: { hooks: samHooks, select: samSelect, state: samState, get click(){ return photoClick; }, add: photoClickAdd, tris: photoAreaTris },

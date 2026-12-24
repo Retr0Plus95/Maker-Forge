@@ -3109,8 +3109,35 @@
   // make triangles small enough to paint, and to cut the surface along the heights where a colour
   // band starts, so the band edges are straight in the slicer.
   const EB = 67108864;                                  // 2^26: vertex ids and triangle ids stay below it
+  // a Map for edges (keys a * EB + b, values any number), kept in typed arrays: a Map makes an object of every key this big, which
+  // was most of the time it took to cut a model small enough to paint (Session 100). Its keys come out in the order they came in, as
+  // a Map's do, so that what is built from them comes out the same.
+  class EdgeMap {
+    constructor(room) { let c = 64; while (c < (room || 0) * 1.1) c *= 2; this.make(c); }
+    make(c) { this.K = new Float64Array(c); this.V = new Float64Array(c); this.H = new Int32Array(2 * c); this.mask = 2 * c - 1; this.n = 0; this.live = 0; }
+    at(k) { const h = Math.imul((k % 4294967296) ^ Math.imul((k / 4294967296) | 0, 0x5bd1e995), 0x9e3779b1); return (h ^ (h >>> 15)) & this.mask; }
+    find(k) { const H = this.H, K = this.K, m = this.mask; for (let i = this.at(k), e; (e = H[i]) !== 0; i = (i + 1) & m) if (K[e - 1] === k) return e - 1; return -1; }
+    get(k) { const e = this.find(k); return e < 0 ? undefined : this.V[e]; }
+    has(k) { return this.find(k) >= 0; }
+    set(k, v) {
+      const e = this.find(k); if (e >= 0) { this.V[e] = v; return this; }
+      if (this.n === this.K.length) this.pack();
+      const H = this.H, m = this.mask; let i = this.at(k); while (H[i] !== 0) i = (i + 1) & m;
+      this.K[this.n] = k; this.V[this.n] = v; H[i] = ++this.n; this.live++; return this;
+    }
+    delete(k) { const e = this.find(k); if (e < 0) return false; this.K[e] = -1; this.live--; return true; }      // its place stays until the next pack
+    // full: what was deleted goes, and twice the room when that is not much
+    pack() {
+      const K = this.K, V = this.V, n = this.n; this.make(this.live > K.length * 0.6 ? 2 * K.length : K.length);
+      const H = this.H, m = this.mask; let j = 0;
+      for (let e = 0; e < n; e++) if (K[e] >= 0) { this.K[j] = K[e]; this.V[j] = V[e]; let i = this.at(K[e]); while (H[i] !== 0) i = (i + 1) & m; H[i] = ++j; }
+      this.n = this.live = j;
+    }
+    get size() { return this.live; }
+    keys() { const out = [], K = this.K; for (let e = 0; e < this.n; e++) if (K[e] >= 0) out.push(K[e]); return out; }
+  }
   function meshEditor(solid) {
-    const P = Array.from(solid.pos), T = Array.from(solid.idx), E = new Map();
+    const P = Array.from(solid.pos), T = Array.from(solid.idx), E = new EdgeMap(T.length);
     const S = Array.from({ length: T.length / 3 }, (_, t) => t);    // the original triangle each one came from
     let S2 = null;                                                   // and the one it came from since mark() (Session 98)
     let fresh = null;                                                // the triangles split since swapDiagonals last looked, while refining
@@ -3165,7 +3192,7 @@
       let L = eIdx.get(c); if (!L) eIdx.set(c, L = []); L.push(k);
     }
     function edgesIn(box) {
-      if (!box) return [...E.keys()];
+      if (!box) return E.keys();
       if (!eIdx) {
         let s = 0, n = 0; for (const k of E.keys()) { if (n++ > 2000) break; s += Math.sqrt(d2(Math.floor(k / EB), k % EB)); }
         eCell = Math.max(0.5, 3 * s / Math.max(1, Math.min(n, 2001))); eIdx = new Map(); for (const k of E.keys()) eAdd(k);
@@ -3173,7 +3200,7 @@
       const g = eMax / 2, out = new Set();
       const i0 = Math.floor((box[0] - g) / eCell), i1 = Math.floor((box[3] + g) / eCell), j0 = Math.floor((box[1] - g) / eCell), j1 = Math.floor((box[4] + g) / eCell);
       const k0 = Math.floor((box[2] - g) / eCell), k1 = Math.floor((box[5] + g) / eCell);
-      if ((i1 - i0 + 1) * (j1 - j0 + 1) * (k1 - k0 + 1) > eIdx.size) return [...E.keys()];
+      if ((i1 - i0 + 1) * (j1 - j0 + 1) * (k1 - k0 + 1) > eIdx.size) return E.keys();
       for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (let k = k0; k <= k1; k++) { const L = eIdx.get(eCellKey(i, j, k)); if (L) for (const e of L) out.add(e); }
       return [...out];
     }
@@ -3361,10 +3388,24 @@
     };
   }
   // per triangle: centre, unit normal, area, and the neighbour across each edge (-1: none or non-manifold)
+  // a solid made ready to paint: cut to triangles of at most L mm and along the heights in cuts (Infinity and [] for neither). The parts of
+  // a model are always found on the mesh at normal detail E1, before any cut (canon), so that a painted part stays the same part when the
+  // detail or the height bands change (Session 98); finer triangles know which of those they lie in
+  function paintMesh(solid, L, E1, cuts, max) {
+    const ed = meshEditor(solid), cutting = !!cuts && cuts.length > 0; let canon = null;
+    if (isFinite(L)) {
+      if (L < E1 - 1e-6) { ed.refine(E1, max); canon = ed.solid(); ed.mark(); ed.refine(L, max); }
+      else { ed.refine(L, max); if (cutting) { canon = ed.solid(); ed.mark(); } }
+    }
+    if (cutting) ed.cutMany(1, cuts);
+    const s = ed.solid(), out = { solid: s, topo: meshTopology(s), src: ed.source() };
+    if (canon) out.canon = { solid: canon, topo: null, map: ed.sinceMark() };
+    return out;
+  }
   function meshTopology(solid) {
     const P = solid.pos, I = solid.idx, n = I.length / 3;
     const cen = new Float32Array(n * 3), nrm = new Float32Array(n * 3), area = new Float32Array(n), nbr = new Int32Array(n * 3).fill(-1);
-    const E = new Map(), key = (a, b) => a < b ? a * EB + b : b * EB + a;
+    const E = new EdgeMap(n * 1.6), key = (a, b) => a < b ? a * EB + b : b * EB + a;
     let total = 0;
     for (let t = 0; t < n; t++) {
       const a = I[3 * t] * 3, b = I[3 * t + 1] * 3, c = I[3 * t + 2] * 3;
@@ -3812,8 +3853,9 @@
   // everything inside an outline drawn on the screen: M (16 numbers, column-major like three.js) takes the
   // model's own coordinates to the screen (-1..1 both ways, z -1 near to 1 far), poly is the box or lasso in
   // those screen units. Only what can be seen from there (a depth test at up to 1024 pixels over the
-  // outline), or everything inside when `through`. Returns the triangles.
-  function areaTris(solid, M, poly, through) {
+  // outline), or everything inside when `through`. others = [{ solid, m }]: what stands in front of it, each with its
+  // own matrix to the same screen (the parts of an object put together, Session 100). Returns the triangles.
+  function areaTris(solid, M, poly, through, others) {
     const P = solid.pos, I = solid.idx, nv = P.length / 3, n = I.length / 3;
     const X = new Float32Array(nv), Y = new Float32Array(nv), Z = new Float32Array(nv), ok = new Uint8Array(nv);
     for (let i = 0; i < nv; i++) {
@@ -3862,8 +3904,14 @@
         if (z < depth[k]) { depth[k] = z; id[k] = t; }
       }
     }
+    if (others) for (const o of others) shadeOver(o.solid, o.m, x0, y1, sc, W, H, depth, id);
     const seen = new Uint8Array(n);
     for (let k = 0; k < W * H; k++) if (id[k] >= 0) seen[id[k]] = 1;
+    // how much nearer something has to be to hide a triangle smaller than a pixel: 6 pixels' worth of depth. The screen's own depth
+    // runs to 1 far too fast for one number: 2e-4 of it, used until Session 100, was 100 mm on a model half a metre away, and the
+    // floor behind a wall was painted with the wall
+    const r3 = Math.hypot(M[3], M[7], M[11]), far = r3 > 1e-9, A = far ? (M[2] * M[3] + M[6] * M[7] + M[10] * M[11]) / (r3 * r3) : 0, B = Math.abs(M[14] - A * M[15]);
+    const px6 = 6 / (sc * Math.max(1e-9, Math.hypot(M[1], M[5], M[9]))), slack = z => { if (!far) return px6 * Math.hypot(M[2], M[6], M[10]); const w = B / Math.max(1e-9, Math.abs(z - A)); return B * px6 * r3 / w; };
     for (const t of cand) {
       if (seen[t]) { out.push(t); continue; }
       // smaller than a pixel: its middle, if nothing clearly nearer covers it
@@ -3871,9 +3919,28 @@
       const xx = Math.floor((px(a) + px(b) + px(c)) / 3), yy = Math.floor((py(a) + py(b) + py(c)) / 3);
       if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
       const z = (Z[a] + Z[b] + Z[c]) / 3, k = yy * W + xx;
-      if (id[k] < 0 || z <= depth[k] + 2e-4) out.push(t);
+      if (id[k] === -1 || z <= depth[k] + slack(z)) out.push(t);
     }
     return out;
+  }
+  // another solid drawn over a depth buffer: where it is nearer, the pixel is its own (id -2), so what is behind it is not seen
+  function shadeOver(solid, M, x0, y1, sc, W, H, depth, id) {
+    const P = solid.pos, I = solid.idx, nv = P.length / 3, X = new Float32Array(nv), Y = new Float32Array(nv), Z = new Float32Array(nv), ok = new Uint8Array(nv);
+    for (let i = 0; i < nv; i++) {
+      const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2], w = M[3] * x + M[7] * y + M[11] * z + M[15]; if (!(w > 1e-9)) continue;
+      X[i] = ((M[0] * x + M[4] * y + M[8] * z + M[12]) / w - x0) * sc; Y[i] = (y1 - (M[1] * x + M[5] * y + M[9] * z + M[13]) / w) * sc; Z[i] = (M[2] * x + M[6] * y + M[10] * z + M[14]) / w; ok[i] = 1;
+    }
+    for (let t = 0; t < I.length / 3; t++) {
+      const a = I[3 * t], b = I[3 * t + 1], c = I[3 * t + 2]; if (!ok[a] || !ok[b] || !ok[c]) continue;
+      const area = (X[b] - X[a]) * (Y[c] - Y[a]) - (X[c] - X[a]) * (Y[b] - Y[a]); if (!(area < -1e-12)) continue;     // y runs down here: seen from outside is below 0
+      const mnx = Math.max(0, Math.floor(Math.min(X[a], X[b], X[c]))), mxx = Math.min(W - 1, Math.ceil(Math.max(X[a], X[b], X[c])));
+      const mny = Math.max(0, Math.floor(Math.min(Y[a], Y[b], Y[c]))), mxy = Math.min(H - 1, Math.ceil(Math.max(Y[a], Y[b], Y[c])));
+      for (let yy = mny; yy <= mxy; yy++) for (let xx = mnx; xx <= mxx; xx++) {
+        const sx = xx + 0.5, sy = yy + 0.5, w0 = ((X[b] - sx) * (Y[c] - sy) - (X[c] - sx) * (Y[b] - sy)) / area, w1 = ((X[c] - sx) * (Y[a] - sy) - (X[a] - sx) * (Y[c] - sy)) / area, w2 = 1 - w0 - w1;
+        if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+        const z = w0 * Z[a] + w1 * Z[b] + w2 * Z[c], k = yy * W + xx; if (z < depth[k] - 1e-7) { depth[k] = z; id[k] = -2; }
+      }
+    }
   }
   // a stroke and its copies: `radial` times round the vertical axis through the middle (x = z = 0), each
   // also mirrored across x = 0 when `mirror`; returns [{ pts, facing }] with the stroke itself first
@@ -7785,6 +7852,18 @@
     dot:(a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross:(a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] };
   // a frame matrix whose columns are the images of x, y, z
   const cols = (a, b, c) => [a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]];
+  // an object made of parts that print apart (the lamp, the bird house, the extractor): the part `raw` turned by m and laid down on the bed
+  // (bed: from raw to how it prints), and one of its copies put together (place: from how it prints to where it goes, so that the paint
+  // on a printed part shows there and a stroke made there lands on the printed part, Session 100). Its solid there is made when asked for
+  function layDown(q, raw, m, t) {
+    q.solid = affineSolid(raw, m, t || [0, 0, 0]); const b = solidBounds(q.solid), d = [-(b.mn[0] + b.mx[0]) / 2, -b.mn[1], -(b.mn[2] + b.mx[2]) / 2];
+    q.solid = affineSolid(q.solid, PART_I, d); q.bed = { m, t:t ? v3.add(t, d) : d }; q.raw = raw;
+    return q;
+  }
+  function putTogether(q, n, name, role, m, t) {
+    const B = q.bed.m, M = mmul(m, [B[0], B[3], B[6], B[1], B[4], B[7], B[2], B[5], B[8]]); let made = null;
+    return { name, role, key:q.key, n, place:{ m:M, t:v3.sub(t, mvec(M, q.bed.t)) }, get solid() { return made || (made = affineSolid(q.raw, m, t)); } };
+  }
   // a teardrop hole in a profile's (a, b) plane, its point towards +b (up when the profile stands): radius r about (ca, cb). Its roof
   // is 50° from level, not 45°: exactly 45° reads as overhang to the print check by a rounding
   const tearAB = (r, ca, cb, n, roof) => { n = n || 20; const rho = (roof || 50) * Math.PI / 180, a0 = Math.PI / 2 + rho, a1 = Math.PI / 2 - rho + Math.PI * 2, L = [];
@@ -8082,45 +8161,45 @@
     const yHubC = P.yPiv + P.yHub0, yRunTop = yHubC + runner.pinY, ySlider0 = P.yC + P.oc.xStart - P.blockPin;
     const rod = Math.ceil(yRunTop - (ySlider0 + P.blockH - 8) + 0.5);
     // the printed parts, in their own frames (each prints as it is), with a count
+    const lay = (key, name, count, raw, role, m, t) => layDown({ key, name, count, role }, raw, m || PART_I, t);
     const printed = [
-      { key:"petal", name:"Petal", count:P.N, solid:affineSolid(petal.solid, rotZ(petal.psi), [0, 0, 0]), role:"petal" },
-      { key:"head", name:"Head", count:1, solid:affineSolid(head.solid, PART_I, [0, -head.bottom, 0]), role:"body" },
-      { key:"runner", name:"Runner", count:1, solid:runner.solid, role:"body" },
-      { key:"link", name:"Petal link", count:P.N, solid:link.solid, role:"body" },
-      { key:"stem", name:"Stem", count:1, solid:stem, role:"body" },
-      { key:"base", name:"Base", count:1, solid:affineSolid(base.shell, rotXpi, [0, base.Hb, 0]), role:"body" },
-      { key:"floor", name:"Base floor", count:1, solid:base.floor, role:"body" },
-      { key:"crank", name:"Crank", count:1, solid:crank.solid, role:"body" },
-      { key:"conrod", name:"Crank rod", count:1, solid:conrod.solid, role:"body" },
-      { key:"slider", name:"Rod block", count:1, solid:slider.solid, role:"body" }
-    ];
-    printed.forEach(p => { const b = solidBounds(p.solid); p.solid = affineSolid(p.solid, PART_I, [-(b.mn[0] + b.mx[0]) / 2, -b.mn[1], -(b.mn[2] + b.mx[2]) / 2]); });
+      lay("petal", "Petal", P.N, petal.solid, "petal", rotZ(petal.psi)),
+      lay("head", "Head", 1, head.solid, "body", PART_I, [0, -head.bottom, 0]),
+      lay("runner", "Runner", 1, runner.solid, "body"),
+      lay("link", "Petal link", P.N, link.solid, "body"),
+      lay("stem", "Stem", 1, stem, "body"),
+      lay("base", "Base", 1, base.shell, "body", rotXpi, [0, base.Hb, 0]),
+      lay("floor", "Base floor", 1, base.floor, "body"),
+      lay("crank", "Crank", 1, crank.solid, "body"),
+      lay("conrod", "Crank rod", 1, conrod.solid, "body"),
+      lay("slider", "Rod block", 1, slider.solid, "body")
+    ], byKey = Object.fromEntries(printed.map(p => [p.key, p]));
+    const bought = flowerBought(P, s, base).map(q => Object.assign({ role:"bought" }, q)), rodSolid = prismXZ(pCirc(FL.rod / 2, 0, 0, 16), [], 0, rod);
     // the lamp at a bloom t (0 closed, 1 open): every printed part where it goes, and the bought ones
     const assembly = t => {
       t = Math.max(0, Math.min(1, +t || 0));
       const th = (P.oc.start + (P.oc.end - P.oc.start) * t) * P.D, x = crankSliderX(P.r, P.oc.b, P.oc.e, th / P.D), drop = P.oc.xStart - x;
       const a = P.angleFor(drop), yH = P.yPiv + P.hubY(a, P.l), out = [];
-      const put = (name, solid, M, tr, role) => out.push({ name, solid:affineSolid(solid, M, tr), role });
+      const put = (key, M, tr, n) => { const q = byKey[key]; out.push(putTogether(q, n || 0, q.count > 1 ? `${q.name} ${(n || 0) + 1}` : q.name, q.role, M, tr)); };
       for (let i = 0; i < P.N; i++){
         const Ry = rotY(i / P.N * Math.PI * 2), L = P.lugAt(a), lugP = [P.Rp + L[0], P.yPiv + L[1], 0], hubP = [P.Rh, yH, 0];
-        put(`Petal ${i + 1}`, petal.solid, mmul(Ry, rotZ(-a)), mvec(Ry, [P.Rp, P.yPiv, 0]), "petal");
+        put("petal", mmul(Ry, rotZ(-a)), mvec(Ry, [P.Rp, P.yPiv, 0]), i);
         const d = v3.sub(lugP, hubP), len = Math.hypot(d[0], d[1]), u = [d[0] / len, d[1] / len, 0], zz = [0, 0, 1], nn = v3.cross(u, zz);
         const M = mmul(Ry, cols(u, zz, nn)), o = v3.add(hubP, v3.mul(zz, -FL.linkT / 2));
-        put(`Petal link ${i + 1}`, link.solid, M, mvec(Ry, o), "body");
+        put("link", M, mvec(Ry, o), i);
       }
-      put("Head", head.solid, PART_I, [0, P.yDisc, 0], "body");
-      put("Runner", runner.solid, rotXpi, [0, yH + runner.pinY, 0], "body");
-      put("Stem", stem, PART_I, [0, P.stemBottom, 0], "body");
-      put("Base", base.shell, PART_I, [0, 0, 0], "body");
-      put("Base floor", base.floor, PART_I, [0, 0, 0], "body");
+      put("head", PART_I, [0, P.yDisc, 0]);
+      put("runner", rotXpi, [0, yH + runner.pinY, 0]);
+      put("stem", PART_I, [0, P.stemBottom, 0]);
+      put("base", PART_I, [0, 0, 0]);
+      put("floor", PART_I, [0, 0, 0]);
       const piv = [-P.oc.e, P.yC, base.zs], arm = [Math.sin(th), Math.cos(th), 0], zz = [0, 0, 1];
-      put("Crank", crank.solid, cols(arm, zz, v3.cross(arm, zz)), piv, "body");
+      put("crank", cols(arm, zz, v3.cross(arm, zz)), piv);
       const cp = v3.add(piv, v3.mul(arm, P.r)), sp = [0, P.yC + x, 0], dd = v3.sub(sp, cp), dl = Math.hypot(dd[0], dd[1]), du = [dd[0] / dl, dd[1] / dl, 0];
-      put("Crank rod", conrod.solid, cols(du, zz, v3.cross(du, zz)), [cp[0], cp[1], -8.4], "body");
-      put("Rod block", slider.solid, PART_I, [0, P.yC + x - P.blockPin, 0], "body");
+      put("conrod", cols(du, zz, v3.cross(du, zz)), [cp[0], cp[1], -8.4]);
+      put("slider", PART_I, [0, P.yC + x - P.blockPin, 0]);
       const y0r = P.yC + x - P.blockPin + P.blockH - 8;
-      out.push({ name:`${FL.rod} mm rod`, solid:prismXZ(pCirc(FL.rod / 2, 0, 0, 16), [], y0r, y0r + rod), role:"bought", colour:"#b0b4ba" });
-      flowerBought(P, s, base).forEach(q => out.push(Object.assign({ role:"bought" }, q)));
+      out.push({ name:`${FL.rod} mm rod`, solid:affineSolid(rodSolid, PART_I, [0, y0r, 0]), role:"bought", colour:"#b0b4ba" }, ...bought);
       return { parts:out, t, angle:a / P.D, drop, crank:th / P.D, hub:yH };
     };
     const info = flowerInfo(P, s, c, { rod, base, runner, petal, assembly });
@@ -8473,24 +8552,17 @@
     if (P.solar){ const fw = P.solar.w / 2 + 0.6, fd = P.solar.d / 2 + 0.6, rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
       frame = mergeSolids([prismXZ(rect(-fw - 3, -fd - 3, fw + 3, fd + 3), [rect(-fw + 6, -fd + 6, fw - 6, fd - 6)], 0, 1.6),
         prismXZ(rect(-fw - 3, -fd - 3, fw + 3, fd + 3), [rect(-fw, -fd, fw, fd)], 1.59, 1.6 + 3.2)]); }
-    const printed = [
-      { key:"body", name:"Body", count:1, solid:body },
-      { key:"front", name:"Front", count:1, solid:front.solid },
-      { key:"loft", name:"Loft", count:1, solid:loftSolid },
-      { key:"roof", name:"Roof", count:1, solid:roof.solid },
-      ...(frame ? [{ key:"frame", name:"Solar panel frame", count:1, solid:frame }] : [])
-    ];
-    printed.forEach(p => { const b = solidBounds(p.solid); p.solid = affineSolid(p.solid, PART_I, [-(b.mn[0] + b.mx[0]) / 2, -b.mn[1], -(b.mn[2] + b.mx[2]) / 2]); });
+    const lay = (key, name, raw, role) => layDown({ key, name, count:1, role }, raw, PART_I);
+    const printed = [lay("body", "Body", body, "body"), lay("front", "Front", front.solid, "body"), lay("loft", "Loft", loftSolid, "body"), lay("roof", "Roof", roof.solid, "roof"),
+      ...(frame ? [lay("frame", "Solar panel frame", frame, "roof")] : [])];
     // the house put together: the front in its grooves (mirrored in x: a turn), the loft on the body, the roof on the loft
     const assembly = () => {
-      const out = [{ name:"Body", solid:body, role:"body" },
-        { name:"Front", solid:affineSolid(front.solid, [-1, 0, 0, 0, 0, 1, 0, 1, 0], [0, t, D / 2]), role:"body" },
-        { name:"Loft", solid:affineSolid(loftSolid, PART_I, [0, yTop, 0]), role:"body" },
-        { name:"Roof", solid:affineSolid(roof.solid, roofM, roofT), role:"roof" }];
+      const put = (i, M, tr) => putTogether(printed[i], 0, printed[i].name, printed[i].role, M, tr);
+      const out = [put(0, PART_I, [0, 0, 0]), put(1, [-1, 0, 0, 0, 0, 1, 0, 1, 0], [0, t, D / 2]), put(2, PART_I, [0, yTop, 0]), put(3, roofM, roofT)];
       loft.bought.forEach(q => out.push({ name:q.name, solid:affineSolid(q.solid, PART_I, [0, yTop, 0]), role:"bought", colour:q.colour }));
       if (P.solar){ const sp = [-P.solar.w / 2, P.solar.w / 2, -1.6 - 2.6, -1.6, -P.solar.d / 2, P.solar.d / 2];
         // the frame on the roof's top (local y below 0), upside down to it; the panel in it
-        out.push({ name:"Solar panel frame", solid:affineSolid(affineSolid(frame, [1, 0, 0, 0, -1, 0, 0, 0, -1], [0, 0, 0]), roofM, roofT), role:"roof" });
+        out.push(put(4, mmul(roofM, rotXpi), roofT));
         out.push({ name:P.solar.label, solid:affineSolid(pBox(sp[0], sp[1], sp[2], sp[3], sp[4], sp[5]), roofM, roofT), role:"bought", colour:"#24304d" }); }
       return { parts:out };
     };
@@ -9020,20 +9092,16 @@
   }
   // turned to print: the duct, the rear cap and the tray stand on what is at the back; the front panel lies on its face
   const FUME_BACK_DOWN = [1, 0, 0, 0, 0, 1, 0, -1, 0], FUME_FACE_DOWN = [1, 0, 0, 0, 0, -1, 0, 1, 0];
-  const fumeOnBed = (s, M) => { const r = affineSolid(s, M, [0, 0, 0]), b = solidBounds(r); return affineSolid(r, PART_I, [-(b.mn[0] + b.mx[0]) / 2, -b.mn[1], -(b.mn[2] + b.mx[2]) / 2]); };
   function fumeMake(raw){
     const s = fumeClean(raw), P = fumePlan(s);
     const body = fumeBody(P), front = fumeFront(P), rear = fumeRear(P), tray = fumeTray(P);
-    const printed = [
-      { key:"body", name:"Duct body", solid:fumeOnBed(body, FUME_BACK_DOWN) },
-      { key:"front", name:"Front panel", solid:fumeOnBed(front.solid, FUME_FACE_DOWN) },
-      { key:"rear", name:"Rear cap", solid:fumeOnBed(rear, FUME_BACK_DOWN) },
-      { key:"tray", name:"Filter tray", solid:fumeOnBed(tray, FUME_BACK_DOWN) }
-    ];
+    const lay = (key, name, raw, role, m) => layDown({ key, name, role }, raw, m);
+    const printed = [lay("body", "Duct body", body, "body", FUME_BACK_DOWN), lay("front", "Front panel", front.solid, "panel", FUME_FACE_DOWN),
+      lay("rear", "Rear cap", rear, "panel", FUME_BACK_DOWN), lay("tray", "Filter tray", tray, "body", FUME_BACK_DOWN)];
     const info = fumeInfo(P, front.open);
     // put together, as it stands on the bench: the printed parts and what you buy, for the view (never printed)
     const assembly = () => {
-      const parts = [{ name:"Duct body", role:"body", solid:body }, { name:"Front panel", role:"panel", solid:front.solid }, { name:"Rear cap", role:"panel", solid:rear }, { name:"Filter tray", role:"body", solid:tray }];
+      const parts = printed.map(q => putTogether(q, 0, q.name, q.role, PART_I, [0, 0, 0]));
       const box = (x0, x1, y0, y1, z0, z1) => prismXY(fumeRect(x0, x1, y0, y1), [], z0, z1), h = P.fan / 2;
       for (let i = 0; i < P.n; i++){ const z0 = P.fanZ0 + 25 * i;
         parts.push({ name:`Fan ${i + 1}`, role:"bought", colour:"#2b2f36", solid:prismXY(fumeOct(P.fan, 5, 0, P.yC), [pCirc(h - 4, 0, P.yC, 48)], z0, z0 + 25) });
@@ -9577,7 +9645,7 @@
     seededRandom, jigsawGrid, jigsawCut, jigsawEdge, jigsawPiece, jigsawSVG, jigsawCutLines, ringField, ringDistance, outlineBand, strokeText,
     gridAround, heightSheet,
     meshEditor, meshTopology, paintCode, paintDecode, triangleGrid, paintHeights, stripeCuts, paintStripes, paintDirection, gradientCuts, gradientLayers, paintGradient, paintSwap, meshShells, paintShells,
-    meshRegions, paintRegions, paintNoise, paintPictureWrap, paintCurvature, curvatureClasses, meshParts, partClosed, partScore, partStops, partGuess, partHas, partNode, partSpot, partTris, partShape, partTwins, partSplit, partColours, labelValues, valuesInside, nearestFace, layerSlots, pauseColours, colourChanges, paintBrush, brushTris, strokeField, strokeTris, paintStroke, areaField, pictureUV, pictureWrapUV, pictureFields, symmetryCopies, areaTris, paintFill, fillTris, paintPicture, parseOBJ, parse3MFModel,
+    EdgeMap, paintMesh, meshRegions, paintRegions, paintNoise, paintPictureWrap, paintCurvature, curvatureClasses, meshParts, partClosed, partScore, partStops, partGuess, partHas, partNode, partSpot, partTris, partShape, partTwins, partSplit, partColours, labelValues, valuesInside, nearestFace, layerSlots, pauseColours, colourChanges, paintBrush, brushTris, strokeField, strokeTris, paintStroke, areaField, pictureUV, pictureWrapUV, pictureFields, symmetryCopies, areaTris, paintFill, fillTris, paintPicture, parseOBJ, parse3MFModel,
     PHOTO_CAMS, PHOTO_ANGLES, photoCam, photoXY, photoRef, photoUV, PHOTO_K_MAX, srgbToLab, photoMask, photoModelMask, photoView, photoPalette, photoClasses, photoRaster, photoFit, photoFitCloseness, photoFitFull, photoFitClosenessSteps, photoFitFullSteps, paintFromPhotos, photoBend, photoBendApply, graphCut, cheapestLabels, photoLight, photoUnshade, photoLitBy, photoTriNormals, meshBVH, bvhRaycast,
     samInput, samPrompt, samMask, maskRLE, maskFromRLE, photoMaskTris,
     photoNetInput, photoNetOutput, photoMaskFromMap, keepFigure, cutoutWithMap, edgeOpacity, pictureBackground, cutoutByColour, plateColour, cutoutCombine, photoFixMap, photoFixMask,

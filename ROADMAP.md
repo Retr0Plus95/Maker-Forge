@@ -114,8 +114,8 @@ Each gets: a plan view, a catalogue with pictures, recipes, a fit test, Fix what
 - DIN, 19-inch rack, VESA and Eurorack panels as starting points.
 
 ### 0.75 Painter and colour, complete
-- What 0.73 left: a steadying brush (a line smoothed as you draw), the paint on the put-together view of the bird house, lamp and extractor,
-  parts told apart by colour as well as shape on a model that has its own colours, names for the parts found.
+- What 0.73 left: the paint on the put-together view of the bird house, lamp and extractor (**done in 0.73.1**, Session 100: painted as it
+  stands), a steadying brush (a line smoothed as you draw), parts told apart by colour as well as shape on a model that has its own colours, names for the parts found.
 - Paint on shaped boxes and every generator; colour by height, by part, by picture, by AI ("make it look like oak").
 - Filament library with real swatches and translucency; a preview of how thin colours show through.
 - Fewer swaps: the app reorders colours and suggests where a colour change by layer does the job of an AMS.

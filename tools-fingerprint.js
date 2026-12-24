@@ -27,7 +27,7 @@ function print(MF) {
   for (const v of $$("#objectSel option").map(o => o.value).filter(v => v !== "stl" && v !== "none")) {
     const s = document.querySelector("#objectSel"); s.value = v; s.dispatchEvent(new win.Event("change")); await settle(); now["object " + v] = print(MF);
   }
-  for (const k of $$("#presetGallery button").map(b => b.dataset.k)) { $$("#presetGallery button").find(b => b.dataset.k === k).click(); await settle(); now["preset " + k] = print(MF); }
+  for (const k of $$("#presetGallery button.preset").map(b => b.dataset.k)) { $$("#presetGallery button").find(b => b.dataset.k === k).click(); await settle(); now["preset " + k] = print(MF); }
   if (update || !fs.existsSync(FILE)) { fs.writeFileSync(FILE, JSON.stringify(now, null, 1) + "\n"); console.log(`wrote ${Object.keys(now).length} fingerprints to tools-fingerprints.json`); process.exit(0); }
   const was = JSON.parse(fs.readFileSync(FILE, "utf8")), moved = [];
   for (const k of new Set([...Object.keys(was), ...Object.keys(now)])) {

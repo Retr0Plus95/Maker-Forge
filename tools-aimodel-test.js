@@ -106,6 +106,11 @@ const { makeGLB } = require("./tools-photo-figure.js")(C), TEX = require("./tool
   const opOf = () => MF.state.paint.ops.find(o => o.k === "model");
   const sixColours = async () => { const o = opOf(); o.colours = 6; MF.model.pick(o); MF.paint.repaint(); await settle(); await sleep(200); await settle(); };
 
+  // opened while another object is still being built
+  { const s = document.querySelector("#objectSel"), on = () => document.querySelector("#progress").classList.contains("on"); await settle(); s.value = "nameplate"; s.dispatchEvent(new win.Event("change"));
+    for (let i = 0; i < 1e5 && !on(); i++) await new Promise(r => setImmediate(r)); const was = on();
+    await MF.paint.importModel(file(glbVertex, "early.glb"), []); await settle(); check(was && opOf() && MF.parts[0].paint, "a model opened while another object is being built comes in its colours too"); }
+
   // 1. a GLB with vertex colours
   await MF.paint.importModel(file(glbVertex, "figure.glb"), []); await settle();
   let o = opOf(), part = MF.parts[0];
@@ -146,7 +151,7 @@ const { makeGLB } = require("./tools-photo-figure.js")(C), TEX = require("./tool
   check(Math.abs(across - 80) < 0.5 && /80 mm/.test(document.querySelector("#notice").textContent), "a model two metres tall is made 80 mm across, and the app says so", `${across.toFixed(1)} mm`);
   // 6. the Paint tab: the step's settings
   $$("#tabs button").find(b => b.dataset.k === "paint").click(); await sleep(100);
-  const pageBtn = $$("#secrail button").find(b => b.dataset.title === "Auto colour"); if (pageBtn) pageBtn.click(); await sleep(60);
+  MF.ui.open("Auto colour"); await sleep(60);
   check($$(".method b").some(b => b.textContent === "The model's own colours") && /Number of colours/.test(document.querySelector("#panel").textContent) && /Use my loaded filaments/.test(document.querySelector("#panel").textContent),
     "the Paint tab shows the step with its number of colours and a choice of filaments");
   const mine = $$("#panel .seg button").find(b => /Use my loaded filaments/.test(b.textContent)); const hexBefore = MF.state.slots.map(s => s.hex).join();

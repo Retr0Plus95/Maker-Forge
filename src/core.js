@@ -2743,6 +2743,10 @@
     // for labels on boxes and strips (jigsaw rows skip I and O so they cannot be misread as 1 and 0)
     I: [[1, 6, 3, 6], [2, 6, 2, 0], [1, 0, 3, 0]], O: [[0, 0, 4, 0, 4, 6, 0, 6, 0, 0]],
     "-": [[0.5, 3, 3.5, 3]], "+": [[0.5, 3, 3.5, 3], [2, 1.5, 2, 4.5]], "/": [[0, 0, 4, 6]], ".": [[1.8, 0, 2.2, 0]],
+    // the letters with marks over them (Session 99): lower, so the mark stays inside the line's height
+    "Å": [[0, 0, 0, 2.6, 2, 4, 4, 2.6, 4, 0], [0, 1.8, 4, 1.8], [1.4, 5, 2.6, 5, 2.6, 6.1, 1.4, 6.1, 1.4, 5]], "Ä": [[0, 0, 0, 2.6, 2, 4, 4, 2.6, 4, 0], [0, 1.8, 4, 1.8], [0.7, 5.8, 1, 5.8], [3, 5.8, 3.3, 5.8]],
+    "Ö": [[0, 0, 4, 0, 4, 4.2, 0, 4.2, 0, 0], [0.7, 5.8, 1, 5.8], [3, 5.8, 3.3, 5.8]], "Ü": [[0, 4.2, 0, 0, 4, 0, 4, 4.2], [0.7, 5.8, 1, 5.8], [3, 5.8, 3.3, 5.8]],
+    "É": [[4, 4.2, 0, 4.2, 0, 0, 4, 0], [0, 2.1, 3, 2.1], [1.6, 5.3, 2.8, 6.2]],
     ":": [[1.8, 1, 2.2, 1], [1.8, 4.5, 2.2, 4.5]], "%": [[0, 0, 4, 6], [0.5, 5, 1, 5.5], [3, 0.5, 3.5, 1]], " ": []
   };
   // text -> line segments in millimetres, centred on (cx, cy); mirror for reading from the back
@@ -3105,20 +3109,55 @@
   // make triangles small enough to paint, and to cut the surface along the heights where a colour
   // band starts, so the band edges are straight in the slicer.
   const EB = 67108864;                                  // 2^26: vertex ids and triangle ids stay below it
-  function meshEditor(solid) {
-    const P = Array.from(solid.pos), T = Array.from(solid.idx), E = new Map();
-    const S = Array.from({ length: T.length / 3 }, (_, t) => t);    // the original triangle each one came from
+  // a Map for edges (keys a * EB + b, values any number), kept in typed arrays: a Map makes an object of every key this big, which
+  // was most of the time it took to cut a model small enough to paint (Session 100). Its keys come out in the order they came in, as
+  // a Map's do, so that what is built from them comes out the same.
+  class EdgeMap {
+    constructor(room) { let c = 64; while (c < (room || 0) * 1.1) c *= 2; this.make(c); }
+    make(c) { this.K = new Float64Array(c); this.V = new Float64Array(c); this.H = new Int32Array(2 * c); this.mask = 2 * c - 1; this.n = 0; this.live = 0; }
+    at(k) { const h = Math.imul((k % 4294967296) ^ Math.imul((k / 4294967296) | 0, 0x5bd1e995), 0x9e3779b1); return (h ^ (h >>> 15)) & this.mask; }
+    find(k) { const H = this.H, K = this.K, m = this.mask; for (let i = this.at(k), e; (e = H[i]) !== 0; i = (i + 1) & m) if (K[e - 1] === k) return e - 1; return -1; }
+    get(k) { const e = this.find(k); return e < 0 ? undefined : this.V[e]; }
+    has(k) { return this.find(k) >= 0; }
+    set(k, v) {
+      const e = this.find(k); if (e >= 0) { this.V[e] = v; return this; }
+      if (this.n === this.K.length) this.pack();
+      const H = this.H, m = this.mask; let i = this.at(k); while (H[i] !== 0) i = (i + 1) & m;
+      this.K[this.n] = k; this.V[this.n] = v; H[i] = ++this.n; this.live++; return this;
+    }
+    delete(k) { const e = this.find(k); if (e < 0) return false; this.K[e] = -1; this.live--; return true; }      // its place stays until the next pack
+    // full: what was deleted goes, and twice the room when that is not much
+    pack() {
+      const K = this.K, V = this.V, n = this.n; this.make(this.live > K.length * 0.6 ? 2 * K.length : K.length);
+      const H = this.H, m = this.mask; let j = 0;
+      for (let e = 0; e < n; e++) if (K[e] >= 0) { this.K[j] = K[e]; this.V[j] = V[e]; let i = this.at(K[e]); while (H[i] !== 0) i = (i + 1) & m; H[i] = ++j; }
+      this.n = this.live = j;
+    }
+    // a copy to come back to: `kept` holds it small, `of` makes a table of it again, in the same order
+    kept() { return { K: this.K.slice(0, this.n), V: this.V.slice(0, this.n) }; }
+    static of(s) { const E = new EdgeMap(s.K.length + 1000), H = E.H, m = E.mask; E.K.set(s.K); E.V.set(s.V); E.n = s.K.length;
+      for (let e = 0; e < E.n; e++) if (E.K[e] >= 0) { let i = E.at(E.K[e]); while (H[i] !== 0) i = (i + 1) & m; H[i] = e + 1; E.live++; } return E; }
+    get size() { return this.live; }
+    keys() { const out = [], K = this.K; for (let e = 0; e < this.n; e++) if (K[e] >= 0) out.push(K[e]); return out; }
+  }
+  // `from` (what keep() gave) starts where that editor was, as if it had never gone on: the same cuts after it give the same mesh (Session 100)
+  function meshEditor(solid, from) {
+    const P = Array.from(from ? from.P : solid.pos), T = Array.from(from ? from.T : solid.idx), E = from ? EdgeMap.of(from.E) : new EdgeMap(T.length);
+    const S = from ? Array.from(from.S) : Array.from({ length: T.length / 3 }, (_, t) => t);    // the original triangle each one came from
+    let S2 = null;                                                   // and the one it came from since mark() (Session 98)
+    let fresh = null;                                                // the triangles split since swapDiagonals last looked, while refining
+    const nv0 = from ? from.nv0 : P.length / 3, born = from ? Array.from(from.born) : [];                             // each corner added: the two it lies between and how far along (Session 98)
     const key = (a, b) => a < b ? a * EB + b : b * EB + a;
     const pack = (t0, t1) => (t0 + 1) + (t1 >= 0 ? (t1 + 1) * EB : 0);
     const note = (k, t) => {                             // one or two triangles per edge; more is non-manifold (-1)
       const e = E.get(k);
       if (e === undefined) E.set(k, t + 1); else if (e > 0 && e < EB) E.set(k, e + (t + 1) * EB); else E.set(k, -1);
     };
-    for (let t = 0; t < T.length / 3; t++) { const a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2]; note(key(a, b), t); note(key(b, c), t); note(key(c, a), t); }
-    const swap = (k, from, to) => {
+    if (!from) for (let t = 0; t < T.length / 3; t++) { const a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2]; note(key(a, b), t); note(key(b, c), t); note(key(c, a), t); }
+    const swap = (k, was, to) => {
       const e = E.get(k); if (e === undefined || e < 0) return;
       let t0 = e % EB - 1, t1 = Math.floor(e / EB) - 1;
-      if (t0 === from) t0 = to; else if (t1 === from) t1 = to;
+      if (t0 === was) t0 = to; else if (t1 === was) t1 = to;
       E.set(k, pack(t0, t1));
     };
     // split edge a-b at (x, y, z); returns the new vertex, or -1 when the edge is not a clean one
@@ -3127,7 +3166,9 @@
       if (e === undefined || e < 0) return -1;
       const ts = [e % EB - 1, Math.floor(e / EB) - 1];
       if (ts[0] === ts[1]) return -1;
-      const m = P.length / 3; P.push(x, y, z); E.delete(k);
+      const m = P.length / 3, ab = Math.sqrt(d2(a, b));
+      born.push(a, b, ab > 0 ? Math.min(1, Math.hypot(x - P[3 * a], y - P[3 * a + 1], z - P[3 * a + 2]) / ab) : 0);
+      P.push(x, y, z); E.delete(k);
       const am = [], mb = [];
       for (const t of ts) {
         if (t < 0) continue;
@@ -3135,7 +3176,7 @@
         for (let r = 0; r < 3 && !((u === a && v === b) || (u === b && v === a)); r++) { const q = u; u = v; v = w; w = q; }
         const t2 = T.length / 3;
         T[3 * t] = u; T[3 * t + 1] = m; T[3 * t + 2] = w;
-        T.push(m, v, w); S.push(S[t]);
+        T.push(m, v, w); S.push(S[t]); if (S2) S2.push(S2[t]); if (fresh) fresh.push(t, t2);
         swap(key(v, w), t, t2);
         E.set(key(m, w), pack(t, t2));
         (u === a ? am : mb).push(t); (v === a ? am : mb).push(t2);
@@ -3147,7 +3188,9 @@
     }
     // edges filed by where their middles are (built the first time a cut asks for a region), so a cut along a
     // brush stroke looks only at the edges near it, not at every edge of a big model
-    let eIdx = null, eCell = 4, eMax = 0;
+    const idxKept = () => { let n = 0; eIdx.forEach(L => { n += L.length; }); const c = new Float64Array(eIdx.size), len = new Int32Array(eIdx.size), all = new Float64Array(n); let i = 0, j = 0; eIdx.forEach((L, k) => { c[i] = k; len[i++] = L.length; all.set(L, j); j += L.length; }); return { c, len, all }; };
+    const idxOf = q => { const m = new Map(); let j = 0; for (let i = 0; i < q.c.length; i++) { m.set(q.c[i], Array.from(q.all.subarray(j, j + q.len[i]))); j += q.len[i]; } return m; };
+    let eIdx = from && from.idx ? idxOf(from.idx) : null, eCell = from ? from.eCell : 4, eMax = from ? from.eMax : 0;
     const eCellKey = (i, j, k) => ((i + 32768) * 65536 + (j + 32768)) * 65536 + (k + 32768);
     function eAdd(k) {
       const a = Math.floor(k / EB), b = k % EB, x = (P[3 * a] + P[3 * b]) / 2, y = (P[3 * a + 1] + P[3 * b + 1]) / 2, z = (P[3 * a + 2] + P[3 * b + 2]) / 2;
@@ -3156,7 +3199,7 @@
       let L = eIdx.get(c); if (!L) eIdx.set(c, L = []); L.push(k);
     }
     function edgesIn(box) {
-      if (!box) return [...E.keys()];
+      if (!box) return E.keys();
       if (!eIdx) {
         let s = 0, n = 0; for (const k of E.keys()) { if (n++ > 2000) break; s += Math.sqrt(d2(Math.floor(k / EB), k % EB)); }
         eCell = Math.max(0.5, 3 * s / Math.max(1, Math.min(n, 2001))); eIdx = new Map(); for (const k of E.keys()) eAdd(k);
@@ -3164,16 +3207,43 @@
       const g = eMax / 2, out = new Set();
       const i0 = Math.floor((box[0] - g) / eCell), i1 = Math.floor((box[3] + g) / eCell), j0 = Math.floor((box[1] - g) / eCell), j1 = Math.floor((box[4] + g) / eCell);
       const k0 = Math.floor((box[2] - g) / eCell), k1 = Math.floor((box[5] + g) / eCell);
-      if ((i1 - i0 + 1) * (j1 - j0 + 1) * (k1 - k0 + 1) > eIdx.size) return [...E.keys()];
+      if ((i1 - i0 + 1) * (j1 - j0 + 1) * (k1 - k0 + 1) > eIdx.size) return E.keys();
       for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (let k = k0; k <= k1; k++) { const L = eIdx.get(eCellKey(i, j, k)); if (L) for (const e of L) out.add(e); }
       return [...out];
     }
+    // swap the diagonals that make needles, among the triangles just split and whatever touches them: only inside one original
+    // triangle (and one marked one), which is flat, so the surface stays exactly what it was
+    function swapDiagonals() {
+      const todo = []; for (const t of fresh) for (let e = 0; e < 3; e++) todo.push(T[3 * t + e], T[3 * t + (e + 1) % 3]);
+      fresh.length = 0;
+      let guard = 8 * todo.length + 1000;
+      while (todo.length && guard-- > 0) {
+        const y = todo.pop(), x = todo.pop(), k = key(x, y), e = E.get(k); if (e === undefined || e < EB) continue;
+        const t = e % EB - 1, q = Math.floor(e / EB) - 1; if (t < 0 || t === q || S[t] !== S[q] || (S2 && S2[t] !== S2[q])) continue;
+        let a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2];                                   // t = a b c, with the shared edge a b
+        for (let r = 0; r < 3 && !((a === x && b === y) || (a === y && b === x)); r++) { const w = a; a = b; b = c; c = w; }
+        const q0 = T[3 * q], q1 = T[3 * q + 1], d = q0 !== a && q0 !== b ? q0 : q1 !== a && q1 !== b ? q1 : T[3 * q + 2]; if (d === a || d === b || d === c) continue;
+        // the angles at c and d add up to more than 180°: the other diagonal makes the better two triangles
+        const cx = P[3 * c], cy = P[3 * c + 1], cz = P[3 * c + 2], dx = P[3 * d], dy = P[3 * d + 1], dz = P[3 * d + 2], ax = P[3 * a], ay = P[3 * a + 1], az = P[3 * a + 2], bx = P[3 * b], by = P[3 * b + 1], bz = P[3 * b + 2];
+        const ux = ax - cx, uy = ay - cy, uz = az - cz, vx = bx - cx, vy = by - cy, vz = bz - cz, wx = ax - dx, wy = ay - dy, wz = az - dz, zx = bx - dx, zy = by - dy, zz = bz - dz;
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, mx = zy * wz - zz * wy, my = zz * wx - zx * wz, mz = zx * wy - zy * wx;
+        const sc = Math.sqrt(nx * nx + ny * ny + nz * nz), sd = Math.sqrt(mx * mx + my * my + mz * mz), cc = ux * vx + uy * vy + uz * vz, cd = wx * zx + wy * zy + wz * zz;
+        if (sc * cd + sd * cc >= -1e-9 * (Math.abs(cc) + sc) * (Math.abs(cd) + sd) || E.has(key(c, d))) continue;
+        // both new ones (a d c, d b c) must face the way the old ones did, with some area
+        const Nx = nx + mx, Ny = ny + my, Nz = nz + mz, lim = 1e-6 * (Nx * Nx + Ny * Ny + Nz * Nz), ex = cx - dx, ey = cy - dy, ez = cz - dz;
+        if ((ey * wz - ez * wy) * Nx + (ez * wx - ex * wz) * Ny + (ex * wy - ey * wx) * Nz <= lim || (zy * ez - zz * ey) * Nx + (zz * ex - zx * ez) * Ny + (zx * ey - zy * ex) * Nz <= lim) continue;
+        T[3 * t] = a; T[3 * t + 1] = d; T[3 * t + 2] = c; T[3 * q] = d; T[3 * q + 1] = b; T[3 * q + 2] = c;
+        E.delete(k); E.set(key(c, d), pack(t, q)); swap(key(b, c), t, q); swap(key(a, d), q, t); if (eIdx) eAdd(key(c, d));
+        todo.push(a, d, d, b, b, c, c, a);
+      }
+    }
+    const nearEnd = l => Math.min(0.05, 0.03 / (l || 1));            // how close to an edge's end a crossing is left alone
     function d2(a, b) { const dx = P[3 * a] - P[3 * b], dy = P[3 * a + 1] - P[3 * b + 1], dz = P[3 * a + 2] - P[3 * b + 2]; return dx * dx + dy * dy + dz * dz; }
     return {
       // cut the surface where fn(x, y, z) crosses 0 (Session 41: paint edges that follow a brush stroke or a
       // picture's colours instead of the triangles). Only edges in box ([x0, y0, z0, x1, y1, z1], optional)
-      // are looked at. Each crossing is found on its edge by a few halvings (the field need not be straight);
-      // one that falls within 5% of an end is left, so no sliver is made. Returns how many edges were split.
+      // are looked at. Each crossing is found on its edge (the field need not be straight); one that falls
+      // within 5% of an end, and 0.03 mm, is left, so no sliver is made. Returns how many edges were split.
       cutField(fn, box) {
         const val = new Map(), at = v => { let f = val.get(v); if (f === undefined) { f = +fn(P[3 * v], P[3 * v + 1], P[3 * v + 2]); if (!isFinite(f)) f = 1e9; val.set(v, f); } return f; };
         const todo = [];
@@ -3182,37 +3252,93 @@
           const a = Math.floor(k / EB), b = k % EB, fa = at(a), fb = at(b);
           if ((fa < 0 && fb > 0) || (fa > 0 && fb < 0)) todo.push(a, b);
         }
-        let n = 0;
-        for (let i = 0; i < todo.length; i += 2) {
-          const a = todo[i], b = todo[i + 1]; if (!E.has(key(a, b))) continue;
-          const fa = at(a), fb = at(b), A = [P[3 * a], P[3 * a + 1], P[3 * a + 2]], B = [P[3 * b], P[3 * b + 1], P[3 * b + 2]];
-          let lo = 0, hi = 1, flo = fa, t = fa / (fa - fb);
-          for (let it = 0; it < 6; it++) {                   // false position, kept inside the bracket
+        // the outline's pieces: an edge between two corners that lie on it, and how fast the field changes there (its units are not always mm)
+        let n = 0, pieces = [], slope = new Map();
+        const across = (a, b) => { const e = E.get(key(a, b)), r = []; if (e > 0) for (const t of [e % EB - 1, Math.floor(e / EB) - 1]) if (t >= 0) for (let q = 0; q < 3; q++) { const w = T[3 * t + q]; if (w !== a && w !== b) r.push(w); } return r; };
+        const cross = (a, b) => {
+          if (!E.has(key(a, b))) return;
+          const fa = at(a), fb = at(b), A = [P[3 * a], P[3 * a + 1], P[3 * a + 2]], B = [P[3 * b], P[3 * b + 1], P[3 * b + 2]], len = Math.sqrt(d2(a, b));
+          // false position, kept inside the bracket; an end that stays put twice counts half (Illinois), so a bent field is found as
+          // exactly as a straight one (Session 98; halving after the first guess left up to 0.03 mm)
+          let lo = 0, hi = 1, fl = fa, fh = fb, side = 0, t = fa / (fa - fb); const tiny = 1e-5 * Math.min(1, Math.abs(fa - fb));
+          for (let it = 0; it < 10; it++) {
             const f = +fn(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
-            if (!isFinite(f) || Math.abs(f) < 1e-6) break;
-            if ((f < 0) === (flo < 0)) { lo = t; flo = f; } else hi = t;
-            t = (lo + hi) / 2;
+            if (!isFinite(f) || Math.abs(f) < tiny) break;
+            if ((f < 0) === (fa < 0)) { lo = t; fl = f; if (side === 1) fh /= 2; side = 1; } else { hi = t; fh = f; if (side === -1) fl /= 2; side = -1; }
+            t = lo + (hi - lo) * fl / (fl - fh);
           }
-          if (t < 0.05 || t > 0.95) continue;
-          const m = split(a, b, A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
-          if (m >= 0) { val.set(m, 0); n++; }
+          const near = nearEnd(len); if (!(t >= near && t <= 1 - near)) return;
+          const w = across(a, b), m = split(a, b, A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
+          if (m >= 0) { val.set(m, 0); slope.set(m, Math.min(1e6, Math.abs(fa - fb) / (len || 1))); n++; for (const o of w) if (slope.has(o)) pieces.push(m, o); }
+        };
+        for (let i = 0; i < todo.length; i += 2) cross(todo[i], todo[i + 1]);
+        // where the outline bends between two of its corners (a tight curve, a corner of a picture's colour) its middle is off:
+        // over 0.03 mm, a corner is put in the middle and the outline found again through the two halves (Session 98)
+        for (let round = 0; round < 3 && pieces.length; round++) {
+          const list = pieces; pieces = [];
+          for (let i = 0; i < list.length; i += 2) {
+            const a = list[i], b = list[i + 1]; if (!E.has(key(a, b)) || d2(a, b) < 0.01) continue;
+            const x = (P[3 * a] + P[3 * b]) / 2, y = (P[3 * a + 1] + P[3 * b + 1]) / 2, z = (P[3 * a + 2] + P[3 * b + 2]) / 2, f = +fn(x, y, z);
+            if (!isFinite(f) || Math.abs(f) <= 0.03 * Math.max(slope.get(a), slope.get(b))) continue;
+            const w = across(a, b), m = split(a, b, x, y, z); if (m < 0) continue; val.set(m, f); n++;
+            for (const o of w) if ((at(o) < 0 && f > 0) || (at(o) > 0 && f < 0)) cross(m, o);
+          }
         }
         return n;
       },
-      // bisect the longest edge of every triangle longer than maxEdge, until none is (or maxTris)
+      // values kept at the corners (Session 98: labelValues makes them): field = { v: Int16Array, n: how many corners it knows }.
+      // carry(field) works out the corners added since; cutValues(field) cuts the surface where they cross 0 (straight along
+      // each edge, so a border worked out on the mesh itself comes out smooth). A crossing nearly at an end is left, as in cutField
+      carry(f) {
+        const N = P.length / 3; if (f.v.length < N) { const v = new Int16Array(Math.ceil(N * 1.1) + 64); v.set(f.v.subarray(0, f.n)); f.v = v; }
+        for (; f.n < N; f.n++) { const j = 3 * (f.n - nv0), t = born[j + 2]; f.v[f.n] = Math.round(f.v[born[j]] * (1 - t) + f.v[born[j + 1]] * t); }
+        return f;
+      },
+      cutValues(f) {
+        this.carry(f);
+        const todo = [], v = f.v; let n = 0;
+        for (let i = 0; i < T.length; i += 3) {
+          const x = v[T[i]], y = v[T[i + 1]], z = v[T[i + 2]]; if ((x >= 0 && y >= 0 && z >= 0) || (x <= 0 && y <= 0 && z <= 0)) continue;
+          if (x * y < 0) todo.push(T[i], T[i + 1]); if (y * z < 0) todo.push(T[i + 1], T[i + 2]); if (z * x < 0) todo.push(T[i + 2], T[i]);
+        }
+        for (let i = 0; i < todo.length; i += 2) {
+          const a = todo[i], b = todo[i + 1], va = f.v[a], t = va / (va - f.v[b]), near = nearEnd(Math.sqrt(d2(a, b)));
+          if (t < near || t > 1 - near || !E.has(key(a, b))) continue;         // (the edge's other triangle listed it too)
+          const m = split(a, b, P[3 * a] + (P[3 * b] - P[3 * a]) * t, P[3 * a + 1] + (P[3 * b + 1] - P[3 * a + 1]) * t, P[3 * a + 2] + (P[3 * b + 2] - P[3 * a + 2]) * t);
+          if (m >= 0) { this.carry(f); f.v[m] = 0; n++; }
+        }
+        return n;
+      },
+      // bisect the longest edge of every triangle longer than maxEdge, until none is (or maxTris). The longest edges of the whole
+      // mesh go first, and after each round the diagonals that make needles are swapped (Session 98): halving a long thin strip made
+      // three of it, again and again, so a plain 70 mm cylinder took 900,000 triangles and was still not done
       refine(maxEdge, maxTris) {
         const L2 = maxEdge * maxEdge * 1.0404;          // 2% slack: edges already at the limit (say after a 3mf round trip) stay
-        for (let pass = 0; pass < 64; pass++) {
-          let n = 0; const nT = T.length / 3;
-          for (let t = 0; t < nT; t++) {
-            const a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2], ab = d2(a, b), bc = d2(b, c), ca = d2(c, a);
-            let u = a, v = b, l = ab; if (bc > l) { u = b; v = c; l = bc; } if (ca > l) { u = c; v = a; l = ca; }
-            if (l <= L2) continue;
-            if (split(u, v, (P[3 * u] + P[3 * v]) / 2, (P[3 * u + 1] + P[3 * v + 1]) / 2, (P[3 * u + 2] + P[3 * v + 2]) / 2) >= 0) n++;
-            if (T.length / 3 >= maxTris) return false;
+        let lim = 0; for (let i = 0; i < T.length; i += 3) lim = Math.max(lim, d2(T[i], T[i + 1]), d2(T[i + 1], T[i + 2]), d2(T[i + 2], T[i]));
+        if (lim <= L2) return true;
+        fresh = [];
+        for (let last = false; !last;) {
+          lim = Math.max(L2, lim / 2); last = lim === L2;
+          // first only the edges between two original triangles, so that a strip is cut straight across;
+          // then what is too long inside them, a round behind (in a strip those edges are all but as long as its sides)
+          for (let pass = 0, inside = false; pass < 128; pass++) {
+            let n = 0; const nT = T.length / 3, top = inside && !last ? 2.01 * lim : lim;
+            for (let t = 0; t < nT; t++) {
+              const a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2], ab = d2(a, b), bc = d2(b, c), ca = d2(c, a); if (ab <= top && bc <= top && ca <= top) continue;
+              let u = a, v = b, l = ab; if (bc > l) { u = b; v = c; l = bc; } if (ca > l) { u = c; v = a; l = ca; }
+              if (!inside) {
+                l = lim; u = -1;
+                for (let r = 0; r < 3; r++) { const x = T[3 * t + r], y = T[3 * t + (r + 1) % 3], g = r === 0 ? ab : r === 1 ? bc : ca; if (g <= l) continue;
+                  const e = E.get(key(x, y)), o = e >= EB ? (e % EB - 1 === t ? Math.floor(e / EB) - 1 : e % EB - 1) : -1; if (o >= 0 && S[o] === S[t]) continue; l = g; u = x; v = y; }
+                if (u < 0) continue;
+              }
+              if (split(u, v, (P[3 * u] + P[3 * v]) / 2, (P[3 * u + 1] + P[3 * v + 1]) / 2, (P[3 * u + 2] + P[3 * v + 2]) / 2) >= 0) n++;
+              if (T.length / 3 >= maxTris) { fresh = null; return false; }
+            }
+            if (n) swapDiagonals(); if (!n) { if (inside) break; inside = true; }
           }
-          if (!n) break;
         }
+        fresh = null;
         return true;
       },
       // cut the surface along the plane coordinate[axis] = h; points within eps of it are moved onto it
@@ -3264,14 +3390,31 @@
       },
       tris: () => T.length / 3,
       solid: () => ({ pos: new Float32Array(P), idx: new Uint32Array(T) }),
-      source: () => Int32Array.from(S)
+      source: () => Int32Array.from(S),
+      mark: () => { S2 = Array.from({ length: T.length / 3 }, (_, t) => t); }, sinceMark: () => S2 ? Int32Array.from(S2) : null,
+      // everything needed to go on from here later (`from`), in plain number arrays: about 70 bytes a triangle, a third of what the editor itself takes
+      keep: () => ({ P: Float64Array.from(P), T: Int32Array.from(T), S: Int32Array.from(S), born: Float64Array.from(born), nv0, E: E.kept(), idx: eIdx && idxKept(), eCell, eMax })
     };
   }
   // per triangle: centre, unit normal, area, and the neighbour across each edge (-1: none or non-manifold)
+  // a solid made ready to paint: cut to triangles of at most L mm and along the heights in cuts (Infinity and [] for neither). The parts of
+  // a model are always found on the mesh at normal detail E1, before any cut (canon), so that a painted part stays the same part when the
+  // detail or the height bands change (Session 98); finer triangles know which of those they lie in
+  function paintMesh(solid, L, E1, cuts, max) {
+    const ed = meshEditor(solid), cutting = !!cuts && cuts.length > 0; let canon = null;
+    if (isFinite(L)) {
+      if (L < E1 - 1e-6) { ed.refine(E1, max); canon = ed.solid(); ed.mark(); ed.refine(L, max); }
+      else { ed.refine(L, max); if (cutting) { canon = ed.solid(); ed.mark(); } }
+    }
+    if (cutting) ed.cutMany(1, cuts);
+    const s = ed.solid(), out = { solid: s, topo: meshTopology(s), src: ed.source() };
+    if (canon) out.canon = { solid: canon, topo: null, map: ed.sinceMark() };
+    return out;
+  }
   function meshTopology(solid) {
     const P = solid.pos, I = solid.idx, n = I.length / 3;
     const cen = new Float32Array(n * 3), nrm = new Float32Array(n * 3), area = new Float32Array(n), nbr = new Int32Array(n * 3).fill(-1);
-    const E = new Map(), key = (a, b) => a < b ? a * EB + b : b * EB + a;
+    const E = new EdgeMap(n * 1.6), key = (a, b) => a < b ? a * EB + b : b * EB + a;
     let total = 0;
     for (let t = 0; t < n; t++) {
       const a = I[3 * t] * 3, b = I[3 * t + 1] * 3, c = I[3 * t + 2] * 3;
@@ -3561,8 +3704,8 @@
   // the triangles one dab of the brush covers: within r of p, facing the viewer when `facing` (the view
   // direction) is given; with edge (degrees) only those joined to the one nearest p without crossing an
   // edge sharper than that (the "smart" brush: it stops at the rim of a face, a fold, an eye socket)
-  function brushTris(topo, grid, p, r, facing, edge) {
-    const ok = t => !facing || topo.nrm[3 * t] * facing[0] + topo.nrm[3 * t + 1] * facing[1] + topo.nrm[3 * t + 2] * facing[2] <= 0.05, out = [];
+  function brushTris(topo, grid, p, r, facing, edge, keep) {
+    const ok = t => keep && !keep[t] ? false : !facing || topo.nrm[3 * t] * facing[0] + topo.nrm[3 * t + 1] * facing[1] + topo.nrm[3 * t + 2] * facing[2] <= 0.05, out = [];
     if (!(edge > 0)) { grid.near(p[0], p[1], p[2], r, t => { if (ok(t)) out.push(t); }); return out; }
     const inR = new Set(); let t0 = -1, bd = Infinity;
     grid.near(p[0], p[1], p[2], r, t => {
@@ -3619,14 +3762,15 @@
   // the brush, exactly (Session 41): every triangle whose middle is inside the stroke's shape (strokeField),
   // facing the camera when `facing` is given; with `edge`, only those reached from under the stroke without
   // crossing a fold sharper than edge degrees. Long jumps between points are filled in, not left as gaps.
-  function strokeTris(topo, grid, sf, facing, edge) {
-    const ok = t => !facing || topo.nrm[3 * t] * facing[0] + topo.nrm[3 * t + 1] * facing[1] + topo.nrm[3 * t + 2] * facing[2] <= 0.05;
+  function strokeTris(topo, grid, sf, facing, edge, keep) {
+    const ok = t => keep && !keep[t] ? false : !facing || topo.nrm[3 * t] * facing[0] + topo.nrm[3 * t + 1] * facing[1] + topo.nrm[3 * t + 2] * facing[2] <= 0.05;
     const R = sf.r, inside = new Set(), seeds = [], P = sf.pts;
     const probe = (q, rad) => grid.near(q[0], q[1], q[2], rad, t => { if (!inside.has(t) && ok(t) && sf.f(topo.cen[3 * t], topo.cen[3 * t + 1], topo.cen[3 * t + 2]) <= 0) inside.add(t); });
+    // the places looked round are up to R apart: halfway between two, the stroke's edge is 1.12 R from both (Session 98: 1.05 left nicks there)
     for (let i = 0; i < P.length; i++) {
-      probe(P[i], R * 1.05);
+      probe(P[i], R * 1.15);
       if (i) { const a = P[i - 1], b = P[i], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.ceil(L / R);
-        for (let k = 1; k < n; k++) probe([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, a[2] + (b[2] - a[2]) * k / n], R * 1.05); }
+        for (let k = 1; k < n; k++) probe([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, a[2] + (b[2] - a[2]) * k / n], R * 1.15); }
     }
     if (!(edge > 0)) return [...inside];
     for (const q of P) { let t0 = -1, bd = Infinity; grid.near(q[0], q[1], q[2], R, t => { if (!inside.has(t)) return; const d = (topo.cen[3 * t] - q[0]) ** 2 + (topo.cen[3 * t + 1] - q[1]) ** 2 + (topo.cen[3 * t + 2] - q[2]) ** 2; if (d < bd) { bd = d; t0 = t; } }); if (t0 >= 0) seeds.push(t0); }
@@ -3640,8 +3784,8 @@
     }
     return out;
   }
-  function paintStroke(topo, grid, paint, pts, r, slot, facing, edge) {
-    let n = 0; for (const t of strokeTris(topo, grid, strokeField(pts, r), facing, edge)) if (paint[t] !== slot) { paint[t] = slot; n++; }
+  function paintStroke(topo, grid, paint, pts, r, slot, facing, edge, keep) {
+    let n = 0; for (const t of strokeTris(topo, grid, strokeField(pts, r), facing, edge, keep)) if (paint[t] !== slot) { paint[t] = slot; n++; }
     return n;
   }
   // where a point lands on a picture projected straight through the model ("front", "back", "left", "right",
@@ -3718,8 +3862,9 @@
   // everything inside an outline drawn on the screen: M (16 numbers, column-major like three.js) takes the
   // model's own coordinates to the screen (-1..1 both ways, z -1 near to 1 far), poly is the box or lasso in
   // those screen units. Only what can be seen from there (a depth test at up to 1024 pixels over the
-  // outline), or everything inside when `through`. Returns the triangles.
-  function areaTris(solid, M, poly, through) {
+  // outline), or everything inside when `through`. others = [{ solid, m }]: what stands in front of it, each with its
+  // own matrix to the same screen (the parts of an object put together, Session 100). Returns the triangles.
+  function areaTris(solid, M, poly, through, others) {
     const P = solid.pos, I = solid.idx, nv = P.length / 3, n = I.length / 3;
     const X = new Float32Array(nv), Y = new Float32Array(nv), Z = new Float32Array(nv), ok = new Uint8Array(nv);
     for (let i = 0; i < nv; i++) {
@@ -3768,8 +3913,14 @@
         if (z < depth[k]) { depth[k] = z; id[k] = t; }
       }
     }
+    if (others) for (const o of others) shadeOver(o.solid, o.m, x0, y1, sc, W, H, depth, id);
     const seen = new Uint8Array(n);
     for (let k = 0; k < W * H; k++) if (id[k] >= 0) seen[id[k]] = 1;
+    // how much nearer something has to be to hide a triangle smaller than a pixel: 6 pixels' worth of depth. The screen's own depth
+    // runs to 1 far too fast for one number: 2e-4 of it, used until Session 100, was 100 mm on a model half a metre away, and the
+    // floor behind a wall was painted with the wall
+    const r3 = Math.hypot(M[3], M[7], M[11]), far = r3 > 1e-9, A = far ? (M[2] * M[3] + M[6] * M[7] + M[10] * M[11]) / (r3 * r3) : 0, B = Math.abs(M[14] - A * M[15]);
+    const px6 = 6 / (sc * Math.max(1e-9, Math.hypot(M[1], M[5], M[9]))), slack = z => { if (!far) return px6 * Math.hypot(M[2], M[6], M[10]); const w = B / Math.max(1e-9, Math.abs(z - A)); return B * px6 * r3 / w; };
     for (const t of cand) {
       if (seen[t]) { out.push(t); continue; }
       // smaller than a pixel: its middle, if nothing clearly nearer covers it
@@ -3777,9 +3928,28 @@
       const xx = Math.floor((px(a) + px(b) + px(c)) / 3), yy = Math.floor((py(a) + py(b) + py(c)) / 3);
       if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
       const z = (Z[a] + Z[b] + Z[c]) / 3, k = yy * W + xx;
-      if (id[k] < 0 || z <= depth[k] + 2e-4) out.push(t);
+      if (id[k] === -1 || z <= depth[k] + slack(z)) out.push(t);
     }
     return out;
+  }
+  // another solid drawn over a depth buffer: where it is nearer, the pixel is its own (id -2), so what is behind it is not seen
+  function shadeOver(solid, M, x0, y1, sc, W, H, depth, id) {
+    const P = solid.pos, I = solid.idx, nv = P.length / 3, X = new Float32Array(nv), Y = new Float32Array(nv), Z = new Float32Array(nv), ok = new Uint8Array(nv);
+    for (let i = 0; i < nv; i++) {
+      const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2], w = M[3] * x + M[7] * y + M[11] * z + M[15]; if (!(w > 1e-9)) continue;
+      X[i] = ((M[0] * x + M[4] * y + M[8] * z + M[12]) / w - x0) * sc; Y[i] = (y1 - (M[1] * x + M[5] * y + M[9] * z + M[13]) / w) * sc; Z[i] = (M[2] * x + M[6] * y + M[10] * z + M[14]) / w; ok[i] = 1;
+    }
+    for (let t = 0; t < I.length / 3; t++) {
+      const a = I[3 * t], b = I[3 * t + 1], c = I[3 * t + 2]; if (!ok[a] || !ok[b] || !ok[c]) continue;
+      const area = (X[b] - X[a]) * (Y[c] - Y[a]) - (X[c] - X[a]) * (Y[b] - Y[a]); if (!(area < -1e-12)) continue;     // y runs down here: seen from outside is below 0
+      const mnx = Math.max(0, Math.floor(Math.min(X[a], X[b], X[c]))), mxx = Math.min(W - 1, Math.ceil(Math.max(X[a], X[b], X[c])));
+      const mny = Math.max(0, Math.floor(Math.min(Y[a], Y[b], Y[c]))), mxy = Math.min(H - 1, Math.ceil(Math.max(Y[a], Y[b], Y[c])));
+      for (let yy = mny; yy <= mxy; yy++) for (let xx = mnx; xx <= mxx; xx++) {
+        const sx = xx + 0.5, sy = yy + 0.5, w0 = ((X[b] - sx) * (Y[c] - sy) - (X[c] - sx) * (Y[b] - sy)) / area, w1 = ((X[c] - sx) * (Y[a] - sy) - (X[a] - sx) * (Y[c] - sy)) / area, w2 = 1 - w0 - w1;
+        if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+        const z = w0 * Z[a] + w1 * Z[b] + w2 * Z[c], k = yy * W + xx; if (z < depth[k] - 1e-7) { depth[k] = z; id[k] = -2; }
+      }
+    }
   }
   // a stroke and its copies: `radial` times round the vertical axis through the middle (x = z = 0), each
   // also mirrored across x = 0 when `mirror`; returns [{ pts, facing }] with the stroke itself first
@@ -3796,7 +3966,12 @@
   // fill: from triangle t0 across edges that bend less than `angle` ("smooth") or, with angle < 0,
   // across neighbours that have the same colour as t0 ("same colour")
   function paintFill(topo, paint, t0, slot, angle, base) {
-    if (t0 < 0 || t0 >= topo.n) return 0;
+    const hit = fillTris(topo, paint, t0, angle, base); for (const t of hit) paint[t] = slot;
+    return hit.length;
+  }
+  // the triangles a fill from t0 would take (also shown before the click, Session 98)
+  function fillTris(topo, paint, t0, angle, base) {
+    if (t0 < 0 || t0 >= topo.n) return [];
     const same = angle < 0, lim = Math.cos(Math.max(0, angle) * Math.PI / 180), col = t => paint[t] === LEAVE ? base : paint[t], c0 = col(t0);
     const seen = new Uint8Array(topo.n), stack = [t0], hit = []; seen[t0] = 1;
     while (stack.length) {
@@ -3807,8 +3982,7 @@
         if (ok) { seen[u] = 1; stack.push(u); }
       }
     }
-    for (const t of hit) paint[t] = slot;
-    return hit.length;
+    return hit;
   }
   // a picture projected straight through the model (like a slide projector): pix[j*w+i] is a
   // filament index or -1; box = [u0, v0, u1, v1] is where the picture lands, in the axes of `dir`
@@ -3902,6 +4076,375 @@
     }
     return cls;
   }
+  // ---- the parts of a model (Session 98) ----
+  // An arm, a boot, an ear: what a person would paint in one colour, found from the shape alone. A part ends where the
+  // skin folds inwards (the crease round an arm where it meets the body), at a hard edge, or where the model narrows.
+  // The model is grouped into small patches that cross no fold, and the patches are joined two by two, the pair with
+  // the least between them first, until one is left: a tree in which every branch is a possible part, small (an eye)
+  // inside big (a head). A click then climbs the tree from its triangle and stops at the branches whose own border is
+  // stronger than any seam inside them (partStops): those are the sizes worth offering, about six of them.
+  // Returns plain arrays (the helper thread can make it): leaf (each triangle's patch), up and kids (the tree; nodes 0..nl-1
+  // are the patches), A (area), H (what joining it cost), BL, BS and BO (its border's length, length times strength, and how much of it runs along no fold at all), Q (its sum of
+  // positions and of their products, for its size and shape), S and L (each triangle edge's strength 0..1 and length),
+  // tri, lo and hi (node i's triangles are tri[lo[i]..hi[i])), w (the width a fold is looked for over, mm), total.
+  // rgb (Session 100, optional): each triangle's own colour (0..255), for a model that came with colours. A clear change of colour ends a part
+  // too, so a stripe, an eye or a badge that is only painted on is found.
+  function meshParts(solid, topo, rgb) {
+    const n = topo.n, P = solid.pos, I = solid.idx, nbr = topo.nbr, cen = topo.cen, D = Math.PI / 180;
+    const step = (x, a, b) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    const B = solidBounds(solid), diag = Math.hypot(B.mx[0] - B.mn[0], B.mx[1] - B.mn[1], B.mx[2] - B.mn[2]) || 1;
+    const e = Math.sqrt(2.31 * topo.total / Math.max(1, n)) || 1, w = Math.max(1.5 * e, 0.01 * diag);
+    // the faces' directions smoothed over about w, so a fold spread over several triangles reads as one
+    let N = Float32Array.from(topo.nrm), M = new Float32Array(3 * n);
+    for (let pass = Math.max(1, Math.min(40, Math.round(3 * (w / 2 / e) ** 2))); pass > 0; pass--) {
+      for (let t = 0; t < n; t++) {
+        let a = topo.area[t], x = N[3 * t] * a, y = N[3 * t + 1] * a, z = N[3 * t + 2] * a;
+        for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u < 0) continue; a = topo.area[u]; x += N[3 * u] * a; y += N[3 * u + 1] * a; z += N[3 * u + 2] * a; }
+        const l = Math.sqrt(x * x + y * y + z * z) || 1; M[3 * t] = x / l; M[3 * t + 1] = y / l; M[3 * t + 2] = z / l;
+      }
+      const q = N; N = M; M = q;
+    }
+    // each edge: how much it looks like the end of a part. A fold inwards counts from the slightest bend to 50° over w; a hard
+    // edge outwards (45° to 75° between the two triangles themselves) up to 0.4
+    const S = new Float32Array(3 * n), L = new Float32Array(3 * n), R0 = topo.nrm;
+    for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) {
+      const u = nbr[3 * t + k]; if (u < 0) continue;
+      const a = 3 * I[3 * t + k], b = 3 * I[3 * t + (k + 1) % 3]; L[3 * t + k] = Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]);
+      const x = cen[3 * u] - cen[3 * t], y = cen[3 * u + 1] - cen[3 * t + 1], z = cen[3 * u + 2] - cen[3 * t + 2];
+      const q = (x * (N[3 * u] - N[3 * t]) + y * (N[3 * u + 1] - N[3 * t + 1]) + z * (N[3 * u + 2] - N[3 * t + 2])) / (x * x + y * y + z * z || 1e-12) * w;
+      const dot = Math.max(-1, Math.min(1, R0[3 * t] * R0[3 * u] + R0[3 * t + 1] * R0[3 * u + 1] + R0[3 * t + 2] * R0[3 * u + 2]));
+      S[3 * t + k] = Math.max(q < 0 ? step(-q, -2 * D, 50 * D) : 0, dot < 0.7072 ? 0.4 * step(Math.acos(dot), 45 * D, 75 * D) : 0);
+    }
+    if (rgb) colourEdges(topo, rgb, S);
+    // the patches: triangles joined over their weakest edges first, up to 2 w² where there is no fold at all, then whatever is
+    // still smaller than w²/2 into the neighbour it has least against
+    const par = new Int32Array(n), ar = Float64Array.from(topo.area); for (let t = 0; t < n; t++) par[t] = t;
+    const find = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+    const cnt = new Int32Array(257), bin = a => Math.min(255, Math.floor(S[a] * 256));
+    for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) if (nbr[3 * t + k] > t) cnt[bin(3 * t + k) + 1]++;
+    for (let i = 0; i < 256; i++) cnt[i + 1] += cnt[i];
+    const ord = new Int32Array(cnt[256]), at = Int32Array.from(cnt);
+    for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) if (nbr[3 * t + k] > t) ord[at[bin(3 * t + k)]++] = 3 * t + k;
+    for (let pass = 0; pass < 2; pass++) for (const a of ord) {
+      const p = find(Math.floor(a / 3)), q = find(nbr[a]); if (p === q) continue;
+      if (pass ? Math.min(ar[p], ar[q]) < 0.5 * w * w : S[a] < 0.05 && ar[p] + ar[q] < 2 * w * w) { par[q] = p; ar[p] += ar[q]; }
+    }
+    const leaf = new Int32Array(n), num = new Int32Array(n).fill(-1); let nl = 0;
+    for (let t = 0; t < n; t++) { const r = find(t); if (num[r] < 0) num[r] = nl++; leaf[t] = num[r]; }
+    // the patches as a graph, then joined two by two
+    const m2 = 2 * nl, A = new Float64Array(m2), H = new Float64Array(m2), BL = new Float64Array(m2), BS = new Float64Array(m2), BO = new Float64Array(m2), Q = new Float64Array(9 * m2), up = new Int32Array(m2).fill(-1), kids = new Int32Array(2 * m2).fill(-1);
+    const adj = Array.from({ length: nl }, () => new Map());
+    for (let t = 0; t < n; t++) {
+      const p = leaf[t], a = topo.area[t], x = cen[3 * t], y = cen[3 * t + 1], z = cen[3 * t + 2], q = 9 * p;
+      A[p] += a; Q[q] += a * x; Q[q + 1] += a * y; Q[q + 2] += a * z; Q[q + 3] += a * x * x; Q[q + 4] += a * y * y; Q[q + 5] += a * z * z; Q[q + 6] += a * x * y; Q[q + 7] += a * x * z; Q[q + 8] += a * y * z;
+      for (let k = 0; k < 3; k++) {
+        const u = nbr[3 * t + k]; if (u < 0 || leaf[u] === p) continue;
+        const l = L[3 * t + k], s = l * S[3 * t + k]; let v = adj[p].get(leaf[u]); if (!v) adj[p].set(leaf[u], v = [0, 0, 0]);
+        const o = S[3 * t + k] < 0.1 ? l : 0; v[0] += l; v[1] += s; v[2] += o; BL[p] += l; BS[p] += s; BO[p] += o;
+      }
+    }
+    const total = topo.total || 1, cost = (p, q, v) => { const a = Math.min(A[p], A[q]); return v[0] > 0 ? (v[1] / v[0] + 0.05) * Math.sqrt(a) / v[0] * Math.pow(a / total, 0.1) : 0; };
+    const hc = [], hp = [], hq = [];                       // a heap of pairs, the cheapest first
+    const push = (c, p, q) => { let i = hc.length; hc.push(c); hp.push(p); hq.push(q); while (i > 0) { const j = (i - 1) >> 1; if (hc[j] <= c) break; hc[i] = hc[j]; hp[i] = hp[j]; hq[i] = hq[j]; i = j; } hc[i] = c; hp[i] = p; hq[i] = q; };
+    const pop = () => {
+      const r = [hc[0], hp[0], hq[0]], c = hc.pop(), p = hp.pop(), q = hq.pop(), N1 = hc.length;
+      if (N1) { let i = 0; for (;;) { let j = 2 * i + 1; if (j >= N1) break; if (j + 1 < N1 && hc[j + 1] < hc[j]) j++; if (hc[j] >= c) break; hc[i] = hc[j]; hp[i] = hp[j]; hq[i] = hq[j]; i = j; } hc[i] = c; hp[i] = p; hq[i] = q; }
+      return r;
+    };
+    for (let p = 0; p < nl; p++) adj[p].forEach((v, q) => { if (q > p) push(cost(p, q, v), p, q); });
+    let nn = nl;
+    while (hc.length) {
+      const [c, p, q] = pop(); if (up[p] >= 0 || up[q] >= 0) continue;    // one of them has joined another since: that pair is on the heap too
+      const r = nn++, v0 = adj[p].get(q);
+      up[p] = up[q] = r; kids[2 * r] = p; kids[2 * r + 1] = q; A[r] = A[p] + A[q]; H[r] = Math.max(c, H[p], H[q]);
+      BL[r] = Math.max(0, BL[p] + BL[q] - 2 * v0[0]); BS[r] = Math.max(0, BS[p] + BS[q] - 2 * v0[1]); BO[r] = Math.max(0, BO[p] + BO[q] - 2 * v0[2]);
+      for (let k = 0; k < 9; k++) Q[9 * r + k] = Q[9 * p + k] + Q[9 * q + k];
+      let a = adj[p], b = adj[q]; if (a.size < b.size) { a = adj[q]; b = adj[p]; }
+      a.delete(p); a.delete(q);
+      b.forEach((v, x) => { if (x === p || x === q) return; const y = a.get(x); if (y) { y[0] += v[0]; y[1] += v[1]; y[2] += v[2]; } else a.set(x, [v[0], v[1], v[2]]); });
+      adj[p] = adj[q] = null; adj[r] = a;
+      a.forEach((v, x) => { const z = adj[x]; z.delete(p); z.delete(q); z.set(r, [v[0], v[1], v[2]]); push(cost(r, x, v), r, x); });
+    }
+    // the triangles in the tree's order, so that every node is one run of them
+    const lo = new Int32Array(nn), hi = new Int32Array(nn), size = new Int32Array(nn), tri = new Int32Array(n);
+    for (let t = 0; t < n; t++) size[leaf[t]]++;
+    for (let r = nl; r < nn; r++) size[r] = size[kids[2 * r]] + size[kids[2 * r + 1]];
+    let c0 = 0;
+    for (let r = nn - 1; r >= 0; r--) { if (up[r] < 0) { lo[r] = c0; c0 += size[r]; } hi[r] = lo[r] + size[r]; if (r >= nl) { lo[kids[2 * r]] = lo[r]; lo[kids[2 * r + 1]] = lo[r] + size[kids[2 * r]]; } }
+    const fill = lo.slice(0, nl); for (let t = 0; t < n; t++) tri[fill[leaf[t]]++] = t;
+    return { n, nl, nn, leaf, up: up.slice(0, nn), kids: kids.slice(0, 2 * nn), A: A.slice(0, nn), H: H.slice(0, nn), BL: BL.slice(0, nn), BS: BS.slice(0, nn), BO: BO.slice(0, nn), Q: Q.slice(0, 9 * nn), S, L, tri, lo, hi, w, e, total };
+  }
+  // the grain of a coloured surface: how far apart the colours of two neighbours usually are (outlines are few, so the one in the middle is no outline)
+  function colourGrain(topo, K) {
+    const n = topo.n, nbr = topo.nbr, h = new Int32Array(1024); let m = 0, c = 0, i = 0;
+    for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u > t) { h[Math.min(1023, Math.floor(8 * Math.hypot(K[3 * t] - K[3 * u], K[3 * t + 1] - K[3 * u + 1], K[3 * t + 2] - K[3 * u + 2])))]++; m++; } }
+    while (i < 1023 && (c += h[i]) < m / 2) i++; return i / 8;
+  }
+  // a rim of colours in between two others (corners' colours blend over a triangle or two, a picture's over a pixel): calm places keep their colour, and in
+  // the rim each triangle takes the colour of a calm place nearby, the one nearest to its own, so the outline comes to lie in the middle of the rim.
+  // A detail can be too small to be calm anywhere (an eye, a thin line): its middle is where the colours go no further, all of the change round it is
+  // towards the surroundings, and it keeps its colour too (a figure's mouth and eyes were taken for rims, v0.73.4).
+  // K: three numbers a triangle. Returns the triangle each one's colour is taken from
+  function calmFrom(topo, K) {
+    const n = topo.n, nbr = topo.nbr, lim = 1 + 4 * colourGrain(topo, K), from = new Int32Array(n), best = new Float32Array(n).fill(1e9), ring = new Int32Array(64), mark = new Int32Array(n).fill(-1); let front = [];
+    const far = (t, u) => Math.hypot(K[3 * t] - K[3 * u], K[3 * t + 1] - K[3 * u + 1], K[3 * t + 2] - K[3 * u + 2]);
+    // does the change of colour round t go one way only? Looked at three triangles far: round a corner of an outline the nearest ones can all be alike
+    const middle = t => {
+      let m = 1, i0 = 0, g = -1, gd = lim; ring[0] = t; mark[t] = t;
+      for (let step = 0; step < 3; step++) { const m1 = m; for (let i = i0; i < m1; i++) for (let k = 0; k < 3; k++) { const u = nbr[3 * ring[i] + k]; if (u >= 0 && mark[u] !== t && m < 64) { mark[u] = t; ring[m++] = u; const d = far(t, u); if (d > gd) { gd = d; g = u; } } } i0 = m1; }
+      if (g < 0) return false;
+      const x = K[3 * g] - K[3 * t], y = K[3 * g + 1] - K[3 * t + 1], z = K[3 * g + 2] - K[3 * t + 2], stop = -0.15 * gd * gd;
+      for (let i = 1; i < m; i++) { const u = ring[i]; if ((K[3 * u] - K[3 * t]) * x + (K[3 * u + 1] - K[3 * t + 1]) * y + (K[3 * u + 2] - K[3 * t + 2]) * z < stop) return false; }
+      return true;
+    };
+    for (let t = 0; t < n; t++) { from[t] = t; let m = 0; for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u >= 0) m = Math.max(m, far(t, u)); } if (m < lim || middle(t)) { best[t] = 0; front.push(t); } }
+    for (let pass = 0; pass < 10 && front.length; pass++) {
+      const next = [];
+      for (const u of front) for (let k = 0; k < 3; k++) { const t = nbr[3 * u + k]; if (t < 0 || !best[t]) continue; const d = far(t, from[u]); if (d < best[t] - 0.01) { best[t] = Math.max(d, 1e-6); from[t] = from[u]; next.push(t); } }
+      front = next;
+    }
+    return from;
+  }
+  const keysOf = (rgb, n) => { const K = new Float32Array(3 * n); for (let t = 0; t < n; t++) K.set(photoKey(...srgbToLab(rgb[3 * t], rgb[3 * t + 1], rgb[3 * t + 2])), 3 * t); return K; };
+  // a model's own colours without the rims in between, so that no filament is spent on a line of pink between red and white
+  function calmColours(topo, rgb) {
+    const from = calmFrom(topo, keysOf(rgb, topo.n)), out = new Uint8Array(3 * topo.n);
+    for (let t = 0; t < topo.n; t++) { const u = from[t]; out[3 * t] = rgb[3 * u]; out[3 * t + 1] = rgb[3 * u + 1]; out[3 * t + 2] = rgb[3 * u + 2]; }
+    return out;
+  }
+  // where the colour changes: S (each triangle edge's strength, 0..1) is raised to how far apart the colours on its two sides are, light and shade
+  // counting as half (photoKey). The colours are smoothed first, but not across a step, so the grain of a picture goes and its outlines stay sharp.
+  // How far apart is far depends on the grain: a rough texture says nothing about parts, and must not cut the model to pieces
+  function colourEdges(topo, rgb, S) {
+    const n = topo.n, nbr = topo.nbr, step = (x, a, b) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    let K = keysOf(rgb, n), M = new Float32Array(3 * n);
+    const far = (t, u) => Math.hypot(K[3 * t] - K[3 * u], K[3 * t + 1] - K[3 * u + 1], K[3 * t + 2] - K[3 * u + 2]);
+    const soft = 10 + 0.3 * colourGrain(topo, K);
+    for (let pass = 0; pass < 6; pass++) {
+      for (let t = 0; t < n; t++) {
+        let a = topo.area[t], x = K[3 * t] * a, y = K[3 * t + 1] * a, z = K[3 * t + 2] * a, s = a;
+        for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u < 0) continue; const d = far(t, u) / soft; a = topo.area[u] * Math.exp(-d * d); x += K[3 * u] * a; y += K[3 * u + 1] * a; z += K[3 * u + 2] * a; s += a; }
+        s = s || 1; M[3 * t] = x / s; M[3 * t + 1] = y / s; M[3 * t + 2] = z / s;
+      }
+      const q = K; K = M; M = q;
+    }
+    const from = calmFrom(topo, K); for (let t = 0; t < n; t++) { const u = from[t]; M[3 * t] = K[3 * u]; M[3 * t + 1] = K[3 * u + 1]; M[3 * t + 2] = K[3 * u + 2]; }
+    K = M;
+    const left = 4 * colourGrain(topo, K); for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u >= 0) S[3 * t + k] = Math.max(S[3 * t + k], step(far(t, u), 5 + left, 18 + left)); }
+  }
+  // how much a node looks like a part: how strongly it is closed off (its border's strength, and how short that border is for
+  // its size), against the strongest seam inside it that divides it into two pieces of any size
+  const partInner = new WeakMap(), partClosed = (R, i) => R.BL[i] > 1e-6 ? (R.BS[i] / R.BL[i] + 0.05) * Math.pow(Math.sqrt(Math.max(0, Math.min(R.A[i], R.total - R.A[i]))) / R.BL[i], 0.7) : 2;
+  function partScore(R, i) {
+    let inn = partInner.get(R); if (!inn) partInner.set(R, inn = new Float64Array(R.nn).fill(-1));
+    const { A, BL, BS, kids } = R, own = partClosed(R, i);
+    if (inn[i] < 0) {
+      let m = 0; const lim = 0.12 * A[i], st = [i];
+      while (st.length) {
+        const r = st.pop(), p = kids[2 * r], q = kids[2 * r + 1]; if (p < 0) continue;
+        const b = Math.min(A[p], A[q]);
+        if (b >= lim) { const l = (BL[p] + BL[q] - BL[r]) / 2, s = (BS[p] + BS[q] - BS[r]) / 2; if (l > 1e-9) m = Math.max(m, s / l * Math.pow(Math.sqrt(b) / l, 0.7)); }
+        if (A[p] >= 2 * lim) st.push(p); if (A[q] >= 2 * lim) st.push(q);
+      }
+      inn[i] = m;
+    }
+    return own / (inn[i] + 0.05);
+  }
+  // the sizes of part worth offering at triangle t, smallest first: [{ node, area, score }]. Nodes that differ by a few
+  // triangles are one size (the best of them); there is always at least one
+  function partStops(R, t) {
+    const c = []; for (let i = R.leaf[t]; i >= 0; i = R.up[i]) c.push(i);
+    const all = [];
+    for (let j = 0; j < c.length;) {
+      let k = j, b = j, bs = partScore(R, c[j]);
+      while (k + 1 < c.length && R.A[c[k + 1]] <= R.A[c[k]] * 1.15 && R.A[c[k + 1]] <= R.A[c[j]] * 1.3) { k++; const s = partScore(R, c[k]); if (s >= bs) { bs = s; b = k; } }
+      all.push({ node: c[b], area: R.A[c[b]], score: bs }); j = k + 1;
+    }
+    // (a size whose border mostly runs along no fold and no change of colour is no part: a smooth ball offered fourteen of them, Session 100)
+    const good = all.filter(s => s.score >= 1 && s.area >= 3 * R.w * R.w && !(R.BL[s.node] > 1e-6 && R.BO[s.node] > 0.6 * R.BL[s.node]));
+    return good.length ? good : [all[all.length - 1]];
+  }
+  // which of those sizes was probably meant: the one that looks most like a part and has a fold along all of its border
+  // (half a chest has none across the middle), smaller ones first when it is close. The whole model has no border to judge:
+  // it is the guess only when nothing on it looks like a part (a ball), not for the front of a name plate.
+  // (Leaning towards the size picked last was tried: it guessed right less often, 45 to 57% against 60%)
+  function partGuess(R, stops) {
+    let b = 0, bv = -Infinity;
+    stops.forEach((s, i) => { const j = s.node, v = 0.5 * Math.log(s.area > 0.97 * R.total ? 1.2 : Math.min(6, s.score)) - 0.3 * Math.log(s.area / R.total) - 2 * (R.BL[j] > 0 ? R.BO[j] / R.BL[j] : 0); if (v > bv + 1e-9) { bv = v; b = i; } });
+    return b;
+  }
+  // the node at triangle t whose share of the model's area is nearest to share: how a painted part is found again when the
+  // mesh has changed (finer, or built again)
+  function partNode(R, t, share) {
+    let b = -1, bd = Infinity;
+    for (let i = R.leaf[t]; i >= 0; i = R.up[i]) { const d = Math.abs(Math.log(R.A[i] / R.total / Math.max(1e-9, share))); if (d < bd) { bd = d; b = i; } }
+    return b;
+  }
+  // a triangle to remember a node by: near its middle, and one of the bigger ones there
+  function partSpot(R, topo, i) {
+    const c = partShape(R, i).c, size = Math.sqrt(R.A[i]) || 1; let b = R.tri[R.lo[i]], bv = Infinity;
+    for (let j = R.lo[i]; j < R.hi[i]; j++) { const t = R.tri[j], v = Math.hypot(topo.cen[3 * t] - c[0], topo.cen[3 * t + 1] - c[1], topo.cen[3 * t + 2] - c[2]) / size - 0.1 * Math.min(1, Math.sqrt(topo.area[t]) / R.e); if (v < bv) { bv = v; b = t; } }
+    return b;
+  }
+  const partHas = (R, i, t) => { for (let j = R.leaf[t]; j >= 0 && j <= i; j = R.up[j]) if (j === i) return true; return false; };
+  // a node's triangles, its border settled into the fold it runs along: the cheapest line within a band round the border the
+  // patches gave (short is cheap, and along a fold cheaper still), not straying from it for nothing. Quick enough
+  // for every move of the mouse; the last few are kept
+  const partKept = new WeakMap();
+  function partTris(R, topo, i) {
+    let kept = partKept.get(R); if (!kept) partKept.set(R, kept = new Map());
+    const was = kept.get(i); if (was) return was;
+    const T = R.tri.subarray(R.lo[i], R.hi[i]), nbr = topo.nbr, cen = topo.cen, n = R.n;
+    if (!kept.mark) { kept.mark = new Uint8Array(n); kept.dist = new Float32Array(n).fill(-1); kept.id = new Int32Array(n); }
+    const { mark, dist, id } = kept, band = [];
+    for (const t of T) mark[t] = 1;
+    for (const t of T) for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u < 0 || mark[u]) continue; if (dist[t] < 0) { dist[t] = 0; band.push(t); } if (dist[u] < 0) { dist[u] = 0; band.push(u); } }
+    let out = T;
+    if (band.length) {
+      const bw = Math.min(2.5 * R.w, 0.25 * Math.sqrt(Math.min(R.A[i], Math.max(1e-9, R.total - R.A[i])))) || 1e-6;
+      for (let h = 0; h < band.length; h++) { const t = band[h]; for (let k = 0; k < 3; k++) {
+        const u = nbr[3 * t + k]; if (u < 0 || dist[u] >= 0) continue;
+        const d = dist[t] + Math.hypot(cen[3 * u] - cen[3 * t], cen[3 * u + 1] - cen[3 * t + 1], cen[3 * u + 2] - cen[3 * t + 2]); if (d <= bw) { dist[u] = d; band.push(u); } } }
+      const m = band.length, first = new Int32Array(m + 1), head = new Int32Array(3 * m).fill(-1), rev = new Int32Array(3 * m).fill(-1), cap = new Float64Array(3 * m), tr = new Float64Array(m);
+      for (let j = 0; j <= m; j++) first[j] = 3 * j;
+      for (let j = 0; j < m; j++) id[band[j]] = j;
+      const SC = 256 / R.e, BIG = 1e9, pull = SC * 0.15 / R.w / bw, inBand = u => dist[u] >= 0;
+      for (let j = 0; j < m; j++) {
+        const t = band[j], side = mark[t] ? -1 : 1; let pin = 0; tr[j] = side * Math.min(1e6, Math.round(pull * topo.area[t] * dist[t]));
+        for (let k = 0; k < 3; k++) {
+          const u = nbr[3 * t + k]; if (u < 0) continue;
+          if (!inBand(u)) { pin = side; continue; }                          // the band's own rims stay on their side
+          for (let f = 0; f < 3; f++) if (nbr[3 * u + f] === t) { head[3 * j + k] = id[u]; rev[3 * j + k] = 3 * id[u] + f; break; }
+          cap[3 * j + k] = Math.max(1, Math.min(1e6, Math.round(SC * R.L[3 * t + k] * (Math.exp(-4 * R.S[3 * t + k]) + 0.02))));
+        }
+        if (pin) tr[j] = pin * BIG;
+      }
+      const inside = graphCut(m, first, head, rev, cap, tr), list = [];
+      for (const t of T) if (dist[t] < 0) list.push(t);
+      for (let j = 0; j < m; j++) if (inside[j]) list.push(band[j]);
+      if (list.length) out = Int32Array.from(list);
+      for (const t of band) dist[t] = -1;
+    }
+    for (const t of T) mark[t] = 0;
+    kept.set(i, out); if (kept.size > 80) kept.delete(kept.keys().next().value);
+    return out;
+  }
+  // a part's size and shape in a few numbers: its area, its three spreads, its border and how far it bulges
+  function partShape(R, i) {
+    const a = R.A[i] || 1e-9, q = k => R.Q[9 * i + k] / a, x = q(0), y = q(1), z = q(2);
+    const xx = q(3) - x * x, yy = q(4) - y * y, zz = q(5) - z * z, xy = q(6) - x * y, xz = q(7) - x * z, yz = q(8) - y * z;
+    // the spreads: roots of the 3 x 3 matrix, largest first
+    const p1 = xy * xy + xz * xz + yz * yz, tr = (xx + yy + zz) / 3, p2 = (xx - tr) ** 2 + (yy - tr) ** 2 + (zz - tr) ** 2 + 2 * p1, p = Math.sqrt(Math.max(p2, 1e-18) / 6);
+    const bx = (xx - tr) / p, by = (yy - tr) / p, bz = (zz - tr) / p, r = (bx * (by * bz - yz * yz / p / p) - xy / p * (xy / p * bz - yz / p * xz / p) + xz / p * (xy / p * yz / p - by * xz / p)) / 2;
+    const f = Math.acos(Math.max(-1, Math.min(1, r))) / 3, l0 = tr + 2 * p * Math.cos(f), l2 = tr + 2 * p * Math.cos(f + 2 * Math.PI / 3), l1 = 3 * tr - l0 - l2;
+    return { c: [x, y, z], s: [l0, l1, l2].map(v => Math.sqrt(Math.max(0, v))), area: a, border: R.BL[i], fold: R.BL[i] > 0 ? R.BS[i] / R.BL[i] : 0 };
+  }
+  // how far a part's surface lies from its middle, as ten shares (the same for a part, its mirror image and a turned copy)
+  function partReach(R, topo, i, sh) {
+    const h = new Float64Array(10), far = 2.2 * Math.hypot(...sh.s) || 1;
+    for (let j = R.lo[i]; j < R.hi[i]; j++) { const t = R.tri[j]; h[Math.min(9, Math.floor(10 * Math.hypot(topo.cen[3 * t] - sh.c[0], topo.cen[3 * t + 1] - sh.c[1], topo.cen[3 * t + 2] - sh.c[2]) / far))] += topo.area[t] / sh.area; }
+    return h;
+  }
+  // the parts that match node i: the other arm, the other eye, every button or petal. Same size, same shape, about the same
+  // border; the closest matches first, none overlapping it or each other
+  function partTwins(R, topo, i, max) {
+    const me = partShape(R, i), big = Math.hypot(...me.s) || 1e-9, cand = []; let mine = null;
+    for (let j = 0; j < R.nn; j++) {
+      const a = R.A[j] / me.area; if (!(a > 0.8 && a < 1.25) || j === i) continue;
+      if (R.lo[j] < R.hi[i] && R.lo[i] < R.hi[j]) continue;              // inside it, or it inside this one
+      const b = partShape(R, j);
+      const ds = Math.max(...b.s.map((v, k) => Math.abs(v - me.s[k]))) / big, dl = Math.abs(b.border - me.border) / Math.max(1e-9, me.border, 0.5 * Math.sqrt(me.area)), df = Math.abs(b.fold - me.fold);
+      if (ds > 0.12 || dl > 0.45 || df > 0.35 || b.fold < 0.55 * me.fold) continue;
+      if (partScore(R, j) < 1.2) continue;
+      if (!mine) mine = partReach(R, topo, i, me);
+      const h = partReach(R, topo, j, b); let dh = 0; for (let k = 0; k < 10; k++) dh += Math.abs(h[k] - mine[k]) / 2;
+      const d = ds + 0.25 * dl + 0.3 * df + 0.5 * dh + 0.3 * Math.abs(Math.log(a)); if (d < 0.23) cand.push({ node: j, d });
+    }
+    const out = [];
+    for (const c of cand.sort((p, q) => p.d - q.d)) { if (out.length >= (max || 40) || (out.length && c.d > 2 * out[0].d + 0.06)) break;   // much less alike than the best one: something else
+      if (!out.some(o => R.lo[o.node] < R.hi[c.node] && R.lo[c.node] < R.hi[o.node])) out.push(c); }
+    return out;
+  }
+  // the whole model in about `count` parts: the nodes that look most like parts, the bigger ones first when it is close, each
+  // laid over the ones it is inside (a nose on a head); matching parts are in one group. Returns { id: each triangle's part
+  // (0: what is left, the body), parts: [{ node, area, group }] }
+  function partSplit(R, topo, count) {
+    const want = Math.max(1, Math.min(120, Math.round(count) || 1) - 1), list = [], pick = [];
+    for (let i = 0; i < R.nn; i++) {
+      if (R.A[i] < 3 * R.w * R.w || (R.up[i] >= 0 && R.A[i] > 0.5 * R.total)) continue;
+      const s = R.up[i] < 0 ? 20 : partScore(R, i); if (s >= 1) list.push([Math.log(partClosed(R, i)) + 0.3 * Math.log(Math.min(3, s)) + 0.3 * Math.log(R.A[i] / R.total), i]);
+    }
+    list.sort((a, b) => b[0] - a[0]);
+    const over = (a, b) => R.lo[a] < R.hi[b] && R.lo[b] < R.hi[a];
+    // a node almost the same as one already picked, or that leaves only a sliver of one, is not another part
+    const ok = i => R.A[i] < 0.97 * R.total && pick.every(p => !over(p, i) || Math.min(R.A[p], R.A[i]) < 0.8 * Math.max(R.A[p], R.A[i]));
+    for (const [, i] of list) { if (pick.length >= want) break; if (!pick.includes(i) && ok(i)) { pick.push(i); for (const w of partTwins(R, topo, i, 12)) if (!pick.includes(w.node) && ok(w.node)) pick.push(w.node); } }
+    pick.sort((a, b) => R.A[b] - R.A[a]);
+    const id = new Int16Array(R.n), parts = [{ node: -1, area: 0, group: 0 }]; let groups = 1;
+    pick.forEach((i, k) => { for (const t of partTris(R, topo, i)) id[t] = k + 1; parts.push({ node: i, area: 0, group: -1 }); });
+    for (let t = 0; t < R.n; t++) parts[id[t]].area += topo.area[t];
+    pick.forEach((i, k) => { if (parts[k + 1].group >= 0) return; const g = parts[k + 1].group = groups++; for (const w of partTwins(R, topo, i, 40)) { const j = pick.indexOf(w.node); if (j >= 0 && parts[j + 1].group < 0) parts[j + 1].group = g; } });
+    return { id, parts, groups };
+  }
+  // a colour for each group: a different one from every neighbour's where there are enough, the biggest first
+  function partColours(R, topo, sp, slots) {
+    const G = sp.groups, near = Array.from({ length: G }, () => new Map()), area = new Float64Array(G), col = new Int32Array(G).fill(-1), use = new Float64Array(slots.length);
+    for (let t = 0; t < R.n; t++) { const a = sp.parts[sp.id[t]].group; area[a] += topo.area[t]; for (let k = 0; k < 3; k++) { const u = topo.nbr[3 * t + k]; if (u < 0) continue; const b = sp.parts[sp.id[u]].group; if (b !== a) near[a].set(b, (near[a].get(b) || 0) + R.L[3 * t + k]); } }
+    [...area.keys()].sort((a, b) => b - a ? area[b] - area[a] : 0).forEach(g => {
+      let best = 0, bv = Infinity;
+      slots.forEach((s, j) => { let v = 0; near[g].forEach((l, h) => { if (col[h] === j) v += l; }); v = v * 1e6 + use[j]; if (v < bv) { bv = v; best = j; } });
+      col[g] = best; use[best] += area[g];
+    });
+    return Array.from(col, j => slots[j]);
+  }
+  // the triangle a point lies on (or nearest to, within max mm), by the distance to the triangle itself, not to its middle;
+  // of two as near, the one facing the way n does. -1: none that near
+  function nearestFace(solid, topo, p, n, max) {
+    const P = solid.pos, I = solid.idx, [x, y, z] = p; let best = -1, bd = max == null ? Infinity : max * max, bn = -2;
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    for (let t = 0; t < topo.n; t++) {
+      const a = 3 * I[3 * t], b = 3 * I[3 * t + 1], c = 3 * I[3 * t + 2], lim = Math.sqrt(bd) + 1e-3;
+      let u = P[a], v = P[b], w = P[c]; if ((u > x + lim && v > x + lim && w > x + lim) || (u < x - lim && v < x - lim && w < x - lim)) continue;
+      u = P[a + 1]; v = P[b + 1]; w = P[c + 1]; if ((u > y + lim && v > y + lim && w > y + lim) || (u < y - lim && v < y - lim && w < y - lim)) continue;
+      u = P[a + 2]; v = P[b + 2]; w = P[c + 2]; if ((u > z + lim && v > z + lim && w > z + lim) || (u < z - lim && v < z - lim && w < z - lim)) continue;
+      // the closest point of the triangle: inside it, on an edge, or a corner
+      const A = [P[a], P[a + 1], P[a + 2]], ab = [P[b] - A[0], P[b + 1] - A[1], P[b + 2] - A[2]], ac = [P[c] - A[0], P[c + 1] - A[1], P[c + 2] - A[2]], ap = [x - A[0], y - A[1], z - A[2]];
+      const d1 = dot(ab, ap), d2 = dot(ac, ap), d3 = d1 - dot(ab, ab), d4 = d2 - dot(ab, ac), d5 = d1 - dot(ab, ac), d6 = d2 - dot(ac, ac);
+      const vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4; let s = 0, r = 0;
+      if (d1 <= 0 && d2 <= 0) ; else if (d3 >= 0 && d4 <= d3) s = 1; else if (vc <= 0 && d1 >= 0 && d3 <= 0) s = d1 / (d1 - d3); else if (d6 >= 0 && d5 <= d6) r = 1;
+      else if (vb <= 0 && d2 >= 0 && d6 <= 0) r = d2 / (d2 - d6); else if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { r = (d4 - d3) / (d4 - d3 + d5 - d6); s = 1 - r; }
+      else { const q = 1 / (va + vb + vc || 1e-30); s = vb * q; r = vc * q; }
+      const e = (ap[0] - ab[0] * s - ac[0] * r) ** 2 + (ap[1] - ab[1] * s - ac[1] * r) ** 2 + (ap[2] - ab[2] * s - ac[2] * r) ** 2;
+      const f = n ? topo.nrm[3 * t] * n[0] + topo.nrm[3 * t + 1] * n[1] + topo.nrm[3 * t + 2] * n[2] : 0;
+      if (e < bd - 1e-8 || (e <= bd + 1e-8 && f > bn)) { bd = Math.min(bd, e); bn = f; best = t; }
+    }
+    return best;
+  }
+  // Labels on triangles (which part, which colour) as values at the corners, so their borders can be cut smooth instead of
+  // following the triangles: for label k, -1 where a corner has only k round it, 1 where it has none (as whole numbers, 16384
+  // for 1: a painted figure keeps one such list per part), evened out over a few rings of corners near the border. k: one label, or a function telling whether a label counts
+  function labelValues(solid, lab, k, rounds) {
+    const I = solid.idx, nv = solid.pos.length / 3, n = I.length / 3, inn = typeof k === "function" ? k : l => l === k, v = new Float32Array(nv).fill(1), a = new Float32Array(nv), b = new Float32Array(nv);
+    for (let t = 0; t < n; t++) { const y = inn(lab[t]) ? 1 : 0; for (let j = 0; j < 3; j++) { a[I[3 * t + j]] += y; b[I[3 * t + j]]++; } }
+    let near = new Uint8Array(nv); const edge = [];
+    for (let i = 0; i < nv; i++) { v[i] = b[i] ? 1 - 2 * a[i] / b[i] : 1; if (a[i] > 0 && a[i] < b[i]) near[i] = 1; }
+    rounds = rounds == null ? 3 : rounds;
+    for (let r = 0; r < rounds; r++) { const add = []; for (let t = 0; t < n; t++) { const x = I[3 * t], y = I[3 * t + 1], z = I[3 * t + 2]; if ((near[x] || near[y] || near[z]) && !(near[x] && near[y] && near[z])) add.push(x, y, z); } for (const x of add) near[x] = 1; }
+    for (let t = 0; t < n; t++) if (near[I[3 * t]] || near[I[3 * t + 1]] || near[I[3 * t + 2]]) edge.push(t);
+    for (let r = 0; r < rounds; r++) {
+      a.fill(0); b.fill(0);
+      for (const t of edge) for (let j = 0; j < 3; j++) { const x = I[3 * t + j], y = I[3 * t + (j + 1) % 3]; a[x] += v[y]; b[x]++; a[y] += v[x]; b[y]++; }
+      for (let i = 0; i < nv; i++) if (near[i] && b[i]) v[i] = 0.4 * v[i] + 0.6 * a[i] / b[i];
+    }
+    const out = new Int16Array(nv); for (let i = 0; i < nv; i++) out[i] = Math.round(16384 * v[i]);
+    return { v: out, n: nv };
+  }
+  // which triangles of a mesh lie inside a border cut by cutValues
+  function valuesInside(solid, f) {
+    const I = solid.idx, n = I.length / 3, out = new Uint8Array(n), v = f.v;
+    for (let t = 0; t < n; t++) if (v[I[3 * t]] + v[I[3 * t + 1]] + v[I[3 * t + 2]] < 0) out[t] = 1;
+    return out;
+  }
   // ---- colours layer by layer (Session 18) ----
   // which filaments each layer uses: parts [{ pos, idx, paint, slot }] standing on y = 0 (Y up), layer height
   // h; a layer takes the colour of every triangle crossing its middle (unpainted ones: the part's own).
@@ -3913,7 +4456,7 @@
     for (const p of parts) for (let i = 1; i < p.pos.length; i += 3) if (p.pos[i] > top) top = p.pos[i];
     const n = Math.max(1, Math.min(20000, Math.ceil(top / h))), bits = new Uint32Array(n);
     for (const p of parts) {
-      const P = p.pos, I = p.idx;
+      const P = p.pos, I = p.idx; let foot = -1, head = 0;
       for (let t = 0; t < I.length / 3; t++) {
         const a = P[3 * I[3 * t] + 1], b = P[3 * I[3 * t + 1] + 1], c = P[3 * I[3 * t + 2] + 1];
         const lo = Math.min(a, b, c), hi = Math.max(a, b, c);
@@ -3921,6 +4464,14 @@
         // the layers whose middle this triangle crosses
         const l0 = Math.max(0, Math.ceil(lo / h - 0.5)), l1 = Math.min(n - 1, Math.floor(hi / h - 0.5));
         for (let l = l0; l <= l1; l++) bits[l] |= bit;
+        // paint on a flat top or underside crosses no layer's middle, but slicers carry it through the solid layers there (5 under a top, 3 over
+        // an underside, their usual settings): a plate painted on its top was counted as one colour (Session 100)
+        if (p.paint && hi - lo < 0.25 * h) {
+          const i = 3 * I[3 * t], j = 3 * I[3 * t + 1], k = 3 * I[3 * t + 2], ux = P[j] - P[i], uy = P[j + 1] - P[i + 1], uz = P[j + 2] - P[i + 2], vx = P[k] - P[i], vy = P[k + 1] - P[i + 1], vz = P[k + 2] - P[i + 2];
+          const up = uz * vx - ux * vz; if (!(Math.abs(up) > 0.9 * Math.hypot(uy * vz - uz * vy, up, ux * vy - uy * vx))) continue;      // a low sliver of a wall, cut by a stripe, is no top
+          if (foot < 0) { foot = Infinity; head = 0; for (let q = 1; q < P.length; q += 3) { if (P[q] < foot) foot = P[q]; if (P[q] > head) head = P[q]; } foot = Math.max(0, Math.round(foot / h)); head = Math.min(n - 1, Math.round(head / h) - 1); }
+          const m = Math.round((lo + hi) / 2 / h); if (up > 0) for (let l = Math.max(foot, m - 5); l < Math.min(m, head + 1); l++) bits[l] |= bit; else for (let l = Math.max(foot, m); l <= Math.min(head, m + 2); l++) bits[l] |= bit;
+        }
       }
     }
     return bits;
@@ -3976,6 +4527,74 @@
       }
     }
     return { changes, busiest, at };
+  }
+  // ---- fewer colour changes (Session 100) ----
+  // the colour changes left when everything in one filament prints in another. bits: layerSlots
+  function changesWith(bits, from, to) {
+    const b = Uint32Array.from(bits), f = 1 << from, t = 1 << to;
+    for (let l = 0; l < b.length; l++) if (b[l] & f) b[l] = (b[l] & ~f) | t;
+    return colourChanges(b).changes;
+  }
+  // spots of a colour smaller than `min` (mm²) take the colour they share most of their edge with, the smallest first, so specks beside
+  // each other grow together before they are judged. A separate piece all in one colour stays. base: the colour of unpainted triangles.
+  // Returns how many spots went (slivers left by a cut go too, uncounted: nobody can see them)
+  function paintTidy(solid, topo, paint, base, min) {
+    const n = topo.n, nbr = topo.nbr, P = solid.pos, I = solid.idx, col = t => paint[t] === LEAVE ? base : paint[t];
+    const of = new Int32Array(n).fill(-1), area = [], first = [], stack = [];
+    for (let s = 0; s < n; s++) {
+      if (of[s] >= 0) continue;
+      const id = area.length, c = col(s); let a = 0; of[s] = id; stack.push(s);
+      while (stack.length) { const t = stack.pop(); a += topo.area[t]; for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u >= 0 && of[u] < 0 && col(u) === c) { of[u] = id; stack.push(u); } } }
+      area.push(a); first.push(s);
+    }
+    const m = area.length, small = []; for (let i = 0; i < m; i++) if (area[i] < min) small.push(i);
+    if (!small.length || m < 2) return 0;
+    // how much edge each spot shares with the ones round it
+    const edge = new Map(), up = Int32Array.from({ length: m }, (_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+    const look = i => { let e = edge.get(i); if (!e) edge.set(i, e = new Map()); return e; }, isSmall = new Uint8Array(m); for (const i of small) isSmall[i] = 1;
+    for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) {
+      const u = nbr[3 * t + k]; if (u < 0 || of[u] === of[t] || !isSmall[of[t]]) continue;
+      const a = 3 * I[3 * t + k], b = 3 * I[3 * t + (k + 1) % 3], e = look(of[t]); e.set(of[u], (e.get(of[u]) || 0) + Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]));
+    }
+    const now = Array.from(first, t => paint[t]), shown = i => now[i] === LEAVE ? base : now[i]; let gone = 0, any = false; const seen = Math.min(0.01, min / 50);
+    small.sort((a, b) => area[a] - area[b] || a - b);
+    for (const i of small) {
+      const r = root(i); if (r !== i || area[r] >= min) continue;       // it has grown with a neighbour meanwhile
+      const by = new Map(), e = edge.get(i) || new Map();
+      for (const [j, l] of e) { const q = root(j); if (q !== i) by.set(shown(q), (by.get(shown(q)) || 0) + l); }
+      let best = -1, bl = 0; for (const [c, l] of by) if (l > bl + 1e-9 || (Math.abs(l - bl) <= 1e-9 && c < best)) { bl = l; best = c; }
+      if (best < 0) continue;
+      // it joins every spot of that colour it touches; the biggest of them carries on
+      const same = [...new Set([...e.keys()].map(root))].filter(q => q !== i && shown(q) === best); let big = same[0]; for (const q of same) if (area[q] > area[big]) big = q;
+      any = true; if (area[i] >= seen) gone++;
+      for (const q of [i, ...same]) if (q !== big) { up[q] = big; area[big] += area[q]; const f = edge.get(q); if (f && area[big] < min) { const g = look(big); for (const [j, l] of f) g.set(j, (g.get(j) || 0) + l); } }
+    }
+    if (any) for (let t = 0; t < n; t++) { const c = shown(root(of[t])); if (c !== col(t)) paint[t] = c; }
+    return gone;
+  }
+  // the six ways to lay a model down (parts as in layerSlots): for each, how to turn it, the colour changes, the size, what hangs over (mm²)
+  // and what stands on the bed (mm²)
+  const LAY = [["now", [1,0,0, 0,1,0, 0,0,1]], ["back", [1,0,0, 0,0,1, 0,-1,0]], ["face", [1,0,0, 0,0,-1, 0,1,0]], ["left", [0,-1,0, 1,0,0, 0,0,1]], ["right", [0,1,0, -1,0,0, 0,0,1]], ["over", [1,0,0, 0,-1,0, 0,0,-1]]];
+  function layWays(parts, h) {
+    h = Math.max(0.02, +h || 0.2);
+    return LAY.map(([k, R]) => {
+      const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity], up = [R[3], R[4], R[5]];
+      const list = parts.map(p => {
+        const P = p.pos, Q = new Float32Array(P.length);
+        for (let i = 0; i < P.length; i += 3) for (let j = 0; j < 3; j++) { const v = R[3 * j] * P[i] + R[3 * j + 1] * P[i + 1] + R[3 * j + 2] * P[i + 2]; Q[i + j] = v; if (v < mn[j]) mn[j] = v; if (v > mx[j]) mx[j] = v; }
+        return { pos: Q, idx: p.idx, paint: p.paint, slot: p.slot };
+      });
+      let over = 0, foot = 0;
+      for (const p of list) {
+        const P = p.pos, I = p.idx; for (let i = 1; i < P.length; i += 3) P[i] -= mn[1];
+        for (let t = 0; t < I.length; t += 3) {
+          const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+          const ny = uz * vx - ux * vz, l = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx); if (!(l > 0) || ny / l > -0.7072) continue;
+          if (Math.max(P[a + 1], P[b + 1], P[c + 1]) < 1.5 * h) foot += l / 2; else over += l / 2;
+        }
+      }
+      return { k, R, up, changes: colourChanges(layerSlots(list, h)).changes, size: [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]], over, foot };
+    });
   }
   // ---- colour from photos ----
   // A plain model and a coloured photo of the same model: the photo is lined up with the model's
@@ -5370,6 +5989,20 @@
     for (let t = 0; t < n; t++) { const c = lab[t]; if (c >= 0 && o.slots[c] != null && o.slots[c] !== LEAVE) { paint[t] = o.slots[c]; painted++; } }
     return { seen, painted, n };
   }
+  // what no photo sees, from the part it belongs to (Session 98): climb from each patch to the smallest part the photos show a fair
+  // share of; where one colour is most of what is seen there, the rest of the part is pulled towards that colour (the back
+  // of the hair is hair, though the face is nearer), the more so the more of the part agrees
+  function partLabels(R, topo, votes, lab, thr, D, K, pull) {
+    const seen = new Float64Array(R.nn * K), any = new Float64Array(R.nn), took = new Int32Array(R.nl).fill(-1), sure = new Float32Array(R.nl), LOOK = 0.05, SURE = 0.8;
+    for (let t = 0; t < R.n; t++) if (lab[t] >= 0) { seen[R.leaf[t] * K + lab[t]] += topo.area[t]; any[R.leaf[t]] += topo.area[t]; }
+    for (let i = 0; i < R.nn; i++) { const u = R.up[i]; if (u < 0) continue; any[u] += any[i]; for (let c = 0; c < K; c++) seen[u * K + c] += seen[i * K + c]; }
+    for (let p = 0; p < R.nl; p++) for (let i = p; i >= 0; i = R.up[i]) {
+      if (any[i] < LOOK * R.A[i] || R.A[i] < 3 * R.w * R.w || partScore(R, i) < 1.5) continue;
+      let b = 0; for (let c = 1; c < K; c++) if (seen[i * K + c] > seen[i * K + b]) b = c;
+      const s = seen[i * K + b] / any[i]; if (s > SURE) { took[p] = b; sure[p] = (s - SURE) / (1 - SURE); } break;
+    }
+    for (let t = 0; t < R.n; t++) { const p = R.leaf[t], b = took[p]; if (lab[t] >= 0 || b < 0) continue; const v = Math.min(1e8, Math.round(pull * sure[p] * topo.area[t])); for (let c = 0; c < K; c++) if (c !== b) D[t * K + c] += v; }
+  }
   // the colours, following the model's shape (v0.30): lab comes in with each seen triangle's own colour (-1
   // where no photo sees it) and leaves with every triangle's. What each colour costs a triangle:
   //   seen: how many of its photo pixels say otherwise (in mm², so that every photo counts alike);
@@ -5422,6 +6055,7 @@
         for (let c = 0; c < K; c++) D[t * K + c] = c === N2.l1[t] ? 0 : whole(SC * mu * A * (c === N2.l2[t] && dd >= 0 ? dd : 1));
       }
     }
+    if (o.parts) partLabels(o.parts, topo, votes, lab, thr, D, K, SC * 8 * bmm / far);
     const G = meshGraph(topo), W = new Int32Array(3 * n);
     for (let t = 0; t < n; t++) for (let e = 0; e < 3; e++) {
       const a = 3 * t + e, u = G.head[a]; if (u < 0) continue;
@@ -5676,6 +6310,51 @@
       rgba[4 * j] = rgb[3 * lo]; rgba[4 * j + 1] = rgb[3 * lo + 1]; rgba[4 * j + 2] = rgb[3 * lo + 2]; rgba[4 * j + 3] = 255;
     }
     return photoPalette(rgba, mask, m, 1, k);
+  }
+  // colours of a palette nobody could tell apart in filament (rounding makes two beiges of one) become one: the first, with the keys of both
+  function palApart(pal, min) {
+    const out = [];
+    for (const c of pal) { const d = out.find(q => q.keys.some(a => c.keys.some(b => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < (min || 5)))); if (d) d.keys = d.keys.concat(c.keys).slice(0, 24); else out.push(Object.assign({}, c, { keys: c.keys.slice() })); }
+    return out;
+  }
+  // light and shade of one paint? (the same tests as photoPalette's)
+  function sameShade(p, q) {
+    const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }, a = p.map(lin), b = q.map(lin), r = a.map((v, c) => (v + 0.01) / (b[c] + 0.01)), R = (r[0] + r[1] + r[2]) / 3;
+    if (R > 0.3 && R < 1 / 0.3 && r.every(v => Math.abs(v / R - 1) < 0.22)) return true;
+    const A = a[0] + a[1] + a[2] + 1e-6, B = b[0] + b[1] + b[2] + 1e-6, x = a.map(v => v / A), y = b.map(v => v / B), strong = v => Math.max(...v) - Math.min(...v) > 0.25;
+    return strong(x) && strong(y) && Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) < 0.1 && Math.min(A, B) > 0.08 * Math.max(A, B);
+  }
+  // the small things a palette left out (photoPalette gives nothing under 0.4% a colour of its own): patches clearly unlike every colour in it and big
+  // enough to print, the most striking first, while there is room for them among k colours, or two colours near each other can share one
+  function paletteDetails(topo, rgb, pal, k) {
+    const n = topo.n, nbr = topo.nbr, K = keysOf(rgb, n), d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), at = t => [K[3 * t], K[3 * t + 1], K[3 * t + 2]];
+    // how unlike every colour of the palette one is; a palette colour is known by what it prints as, not by its keys: those hold what it swallowed
+    const key = c => photoKey(...srgbToLab(...c)); let memo = new Map(), mine = pal.map(c => key(c.rgb));
+    const off = c => { const id = (c[0] >> 1) << 14 | (c[1] >> 1) << 7 | (c[2] >> 1); let m = memo.get(id); if (m === undefined) { const q = key(c); m = Infinity; pal.forEach((p, i) => { m = Math.min(m, sameShade(c, p.rgb) ? 0 : d3(q, mine[i])); }); memo.set(id, m); } return m; };
+    const min = Math.min(0.8, 0.0002 * topo.total), seen = new Uint8Array(n), found = [], stack = [];
+    for (let s = 0; s < n; s++) {
+      if (seen[s]) continue; const q = at(s); if (off([rgb[3 * s], rgb[3 * s + 1], rgb[3 * s + 2]]) < 22) { seen[s] = 1; continue; }
+      let a = 0; const sum = [0, 0, 0]; seen[s] = 1; stack.push(s);
+      while (stack.length) { const t = stack.pop(), w = topo.area[t]; a += w; for (let j = 0; j < 3; j++) sum[j] += w * rgb[3 * t + j]; for (let j = 0; j < 3; j++) { const u = nbr[3 * t + j]; if (u >= 0 && !seen[u] && d3(at(u), q) < 12) { seen[u] = 1; stack.push(u); } } }
+      if (a < min) continue;
+      const c = sum.map(v => v / a), e = key(c), g = found.find(x => d3(x.key, e) < 15);
+      if (g) { g.rgb = g.rgb.map((v, j) => (v * g.area + c[j] * a) / (g.area + a)); g.area += a; g.key = key(g.rgb); } else found.push({ rgb: c, key: e, area: a });
+    }
+    pal = pal.map(c => Object.assign({}, c, { keys: c.keys.slice() }));
+    for (const g of found) g.much = g.area * off(g.rgb);
+    found.sort((a, b) => b.much - a.much);
+    for (const g of found.slice(0, 16)) {
+      memo = new Map(); mine = pal.map(c => key(c.rgb)); const d = off(g.rgb); if (d < 22) continue;
+      if (pal.length >= k) {
+        let bi = -1, bj = -1, bd = Math.min(20, d / 2);
+        for (let i = 0; i < pal.length; i++) for (let j = i + 1; j < pal.length; j++) { const e = d3(mine[i], mine[j]); if (e < bd) { bd = e; bi = i; bj = j; } }
+        if (bi < 0) continue;
+        pal[bi].share += pal[bj].share; pal[bi].keys = pal[bi].keys.concat(pal[bj].keys).slice(0, 24); pal.splice(bj, 1);
+      }
+      for (const c of pal) { const left = c.keys.filter(e => d3(e, g.key) > 12); if (left.length) c.keys = left; }
+      pal.push({ rgb: g.rgb.map(Math.round), share: g.area / topo.total, keys: [g.key] });
+    }
+    return pal;
   }
   // which palette colour each triangle takes, then passes of "the colour most of its neighbours have"
   // (by area) to clear single stray triangles
@@ -7365,6 +8044,18 @@
     dot:(a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross:(a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]] };
   // a frame matrix whose columns are the images of x, y, z
   const cols = (a, b, c) => [a[0], b[0], c[0], a[1], b[1], c[1], a[2], b[2], c[2]];
+  // an object made of parts that print apart (the lamp, the bird house, the extractor): the part `raw` turned by m and laid down on the bed
+  // (bed: from raw to how it prints), and one of its copies put together (place: from how it prints to where it goes, so that the paint
+  // on a printed part shows there and a stroke made there lands on the printed part, Session 100). Its solid there is made when asked for
+  function layDown(q, raw, m, t) {
+    q.solid = affineSolid(raw, m, t || [0, 0, 0]); const b = solidBounds(q.solid), d = [-(b.mn[0] + b.mx[0]) / 2, -b.mn[1], -(b.mn[2] + b.mx[2]) / 2];
+    q.solid = affineSolid(q.solid, PART_I, d); q.bed = { m, t:t ? v3.add(t, d) : d }; q.raw = raw;
+    return q;
+  }
+  function putTogether(q, n, name, role, m, t) {
+    const B = q.bed.m, M = mmul(m, [B[0], B[3], B[6], B[1], B[4], B[7], B[2], B[5], B[8]]); let made = null;
+    return { name, role, key:q.key, n, place:{ m:M, t:v3.sub(t, mvec(M, q.bed.t)) }, get solid() { return made || (made = affineSolid(q.raw, m, t)); } };
+  }
   // a teardrop hole in a profile's (a, b) plane, its point towards +b (up when the profile stands): radius r about (ca, cb). Its roof
   // is 50° from level, not 45°: exactly 45° reads as overhang to the print check by a rounding
   const tearAB = (r, ca, cb, n, roof) => { n = n || 20; const rho = (roof || 50) * Math.PI / 180, a0 = Math.PI / 2 + rho, a1 = Math.PI / 2 - rho + Math.PI * 2, L = [];
@@ -7662,45 +8353,45 @@
     const yHubC = P.yPiv + P.yHub0, yRunTop = yHubC + runner.pinY, ySlider0 = P.yC + P.oc.xStart - P.blockPin;
     const rod = Math.ceil(yRunTop - (ySlider0 + P.blockH - 8) + 0.5);
     // the printed parts, in their own frames (each prints as it is), with a count
+    const lay = (key, name, count, raw, role, m, t) => layDown({ key, name, count, role }, raw, m || PART_I, t);
     const printed = [
-      { key:"petal", name:"Petal", count:P.N, solid:affineSolid(petal.solid, rotZ(petal.psi), [0, 0, 0]), role:"petal" },
-      { key:"head", name:"Head", count:1, solid:affineSolid(head.solid, PART_I, [0, -head.bottom, 0]), role:"body" },
-      { key:"runner", name:"Runner", count:1, solid:runner.solid, role:"body" },
-      { key:"link", name:"Petal link", count:P.N, solid:link.solid, role:"body" },
-      { key:"stem", name:"Stem", count:1, solid:stem, role:"body" },
-      { key:"base", name:"Base", count:1, solid:affineSolid(base.shell, rotXpi, [0, base.Hb, 0]), role:"body" },
-      { key:"floor", name:"Base floor", count:1, solid:base.floor, role:"body" },
-      { key:"crank", name:"Crank", count:1, solid:crank.solid, role:"body" },
-      { key:"conrod", name:"Crank rod", count:1, solid:conrod.solid, role:"body" },
-      { key:"slider", name:"Rod block", count:1, solid:slider.solid, role:"body" }
-    ];
-    printed.forEach(p => { const b = solidBounds(p.solid); p.solid = affineSolid(p.solid, PART_I, [-(b.mn[0] + b.mx[0]) / 2, -b.mn[1], -(b.mn[2] + b.mx[2]) / 2]); });
+      lay("petal", "Petal", P.N, petal.solid, "petal", rotZ(petal.psi)),
+      lay("head", "Head", 1, head.solid, "body", PART_I, [0, -head.bottom, 0]),
+      lay("runner", "Runner", 1, runner.solid, "body"),
+      lay("link", "Petal link", P.N, link.solid, "body"),
+      lay("stem", "Stem", 1, stem, "body"),
+      lay("base", "Base", 1, base.shell, "body", rotXpi, [0, base.Hb, 0]),
+      lay("floor", "Base floor", 1, base.floor, "body"),
+      lay("crank", "Crank", 1, crank.solid, "body"),
+      lay("conrod", "Crank rod", 1, conrod.solid, "body"),
+      lay("slider", "Rod block", 1, slider.solid, "body")
+    ], byKey = Object.fromEntries(printed.map(p => [p.key, p]));
+    const bought = flowerBought(P, s, base).map(q => Object.assign({ role:"bought" }, q)), rodSolid = prismXZ(pCirc(FL.rod / 2, 0, 0, 16), [], 0, rod);
     // the lamp at a bloom t (0 closed, 1 open): every printed part where it goes, and the bought ones
     const assembly = t => {
       t = Math.max(0, Math.min(1, +t || 0));
       const th = (P.oc.start + (P.oc.end - P.oc.start) * t) * P.D, x = crankSliderX(P.r, P.oc.b, P.oc.e, th / P.D), drop = P.oc.xStart - x;
       const a = P.angleFor(drop), yH = P.yPiv + P.hubY(a, P.l), out = [];
-      const put = (name, solid, M, tr, role) => out.push({ name, solid:affineSolid(solid, M, tr), role });
+      const put = (key, M, tr, n) => { const q = byKey[key]; out.push(putTogether(q, n || 0, q.count > 1 ? `${q.name} ${(n || 0) + 1}` : q.name, q.role, M, tr)); };
       for (let i = 0; i < P.N; i++){
         const Ry = rotY(i / P.N * Math.PI * 2), L = P.lugAt(a), lugP = [P.Rp + L[0], P.yPiv + L[1], 0], hubP = [P.Rh, yH, 0];
-        put(`Petal ${i + 1}`, petal.solid, mmul(Ry, rotZ(-a)), mvec(Ry, [P.Rp, P.yPiv, 0]), "petal");
+        put("petal", mmul(Ry, rotZ(-a)), mvec(Ry, [P.Rp, P.yPiv, 0]), i);
         const d = v3.sub(lugP, hubP), len = Math.hypot(d[0], d[1]), u = [d[0] / len, d[1] / len, 0], zz = [0, 0, 1], nn = v3.cross(u, zz);
         const M = mmul(Ry, cols(u, zz, nn)), o = v3.add(hubP, v3.mul(zz, -FL.linkT / 2));
-        put(`Petal link ${i + 1}`, link.solid, M, mvec(Ry, o), "body");
+        put("link", M, mvec(Ry, o), i);
       }
-      put("Head", head.solid, PART_I, [0, P.yDisc, 0], "body");
-      put("Runner", runner.solid, rotXpi, [0, yH + runner.pinY, 0], "body");
-      put("Stem", stem, PART_I, [0, P.stemBottom, 0], "body");
-      put("Base", base.shell, PART_I, [0, 0, 0], "body");
-      put("Base floor", base.floor, PART_I, [0, 0, 0], "body");
+      put("head", PART_I, [0, P.yDisc, 0]);
+      put("runner", rotXpi, [0, yH + runner.pinY, 0]);
+      put("stem", PART_I, [0, P.stemBottom, 0]);
+      put("base", PART_I, [0, 0, 0]);
+      put("floor", PART_I, [0, 0, 0]);
       const piv = [-P.oc.e, P.yC, base.zs], arm = [Math.sin(th), Math.cos(th), 0], zz = [0, 0, 1];
-      put("Crank", crank.solid, cols(arm, zz, v3.cross(arm, zz)), piv, "body");
+      put("crank", cols(arm, zz, v3.cross(arm, zz)), piv);
       const cp = v3.add(piv, v3.mul(arm, P.r)), sp = [0, P.yC + x, 0], dd = v3.sub(sp, cp), dl = Math.hypot(dd[0], dd[1]), du = [dd[0] / dl, dd[1] / dl, 0];
-      put("Crank rod", conrod.solid, cols(du, zz, v3.cross(du, zz)), [cp[0], cp[1], -8.4], "body");
-      put("Rod block", slider.solid, PART_I, [0, P.yC + x - P.blockPin, 0], "body");
+      put("conrod", cols(du, zz, v3.cross(du, zz)), [cp[0], cp[1], -8.4]);
+      put("slider", PART_I, [0, P.yC + x - P.blockPin, 0]);
       const y0r = P.yC + x - P.blockPin + P.blockH - 8;
-      out.push({ name:`${FL.rod} mm rod`, solid:prismXZ(pCirc(FL.rod / 2, 0, 0, 16), [], y0r, y0r + rod), role:"bought", colour:"#b0b4ba" });
-      flowerBought(P, s, base).forEach(q => out.push(Object.assign({ role:"bought" }, q)));
+      out.push({ name:`${FL.rod} mm rod`, solid:affineSolid(rodSolid, PART_I, [0, y0r, 0]), role:"bought", colour:"#b0b4ba" }, ...bought);
       return { parts:out, t, angle:a / P.D, drop, crank:th / P.D, hub:yH };
     };
     const info = flowerInfo(P, s, c, { rod, base, runner, petal, assembly });
@@ -8053,24 +8744,17 @@
     if (P.solar){ const fw = P.solar.w / 2 + 0.6, fd = P.solar.d / 2 + 0.6, rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
       frame = mergeSolids([prismXZ(rect(-fw - 3, -fd - 3, fw + 3, fd + 3), [rect(-fw + 6, -fd + 6, fw - 6, fd - 6)], 0, 1.6),
         prismXZ(rect(-fw - 3, -fd - 3, fw + 3, fd + 3), [rect(-fw, -fd, fw, fd)], 1.59, 1.6 + 3.2)]); }
-    const printed = [
-      { key:"body", name:"Body", count:1, solid:body },
-      { key:"front", name:"Front", count:1, solid:front.solid },
-      { key:"loft", name:"Loft", count:1, solid:loftSolid },
-      { key:"roof", name:"Roof", count:1, solid:roof.solid },
-      ...(frame ? [{ key:"frame", name:"Solar panel frame", count:1, solid:frame }] : [])
-    ];
-    printed.forEach(p => { const b = solidBounds(p.solid); p.solid = affineSolid(p.solid, PART_I, [-(b.mn[0] + b.mx[0]) / 2, -b.mn[1], -(b.mn[2] + b.mx[2]) / 2]); });
+    const lay = (key, name, raw, role) => layDown({ key, name, count:1, role }, raw, PART_I);
+    const printed = [lay("body", "Body", body, "body"), lay("front", "Front", front.solid, "body"), lay("loft", "Loft", loftSolid, "body"), lay("roof", "Roof", roof.solid, "roof"),
+      ...(frame ? [lay("frame", "Solar panel frame", frame, "roof")] : [])];
     // the house put together: the front in its grooves (mirrored in x: a turn), the loft on the body, the roof on the loft
     const assembly = () => {
-      const out = [{ name:"Body", solid:body, role:"body" },
-        { name:"Front", solid:affineSolid(front.solid, [-1, 0, 0, 0, 0, 1, 0, 1, 0], [0, t, D / 2]), role:"body" },
-        { name:"Loft", solid:affineSolid(loftSolid, PART_I, [0, yTop, 0]), role:"body" },
-        { name:"Roof", solid:affineSolid(roof.solid, roofM, roofT), role:"roof" }];
+      const put = (i, M, tr) => putTogether(printed[i], 0, printed[i].name, printed[i].role, M, tr);
+      const out = [put(0, PART_I, [0, 0, 0]), put(1, [-1, 0, 0, 0, 0, 1, 0, 1, 0], [0, t, D / 2]), put(2, PART_I, [0, yTop, 0]), put(3, roofM, roofT)];
       loft.bought.forEach(q => out.push({ name:q.name, solid:affineSolid(q.solid, PART_I, [0, yTop, 0]), role:"bought", colour:q.colour }));
       if (P.solar){ const sp = [-P.solar.w / 2, P.solar.w / 2, -1.6 - 2.6, -1.6, -P.solar.d / 2, P.solar.d / 2];
         // the frame on the roof's top (local y below 0), upside down to it; the panel in it
-        out.push({ name:"Solar panel frame", solid:affineSolid(affineSolid(frame, [1, 0, 0, 0, -1, 0, 0, 0, -1], [0, 0, 0]), roofM, roofT), role:"roof" });
+        out.push(put(4, mmul(roofM, rotXpi), roofT));
         out.push({ name:P.solar.label, solid:affineSolid(pBox(sp[0], sp[1], sp[2], sp[3], sp[4], sp[5]), roofM, roofT), role:"bought", colour:"#24304d" }); }
       return { parts:out };
     };
@@ -8600,20 +9284,16 @@
   }
   // turned to print: the duct, the rear cap and the tray stand on what is at the back; the front panel lies on its face
   const FUME_BACK_DOWN = [1, 0, 0, 0, 0, 1, 0, -1, 0], FUME_FACE_DOWN = [1, 0, 0, 0, 0, -1, 0, 1, 0];
-  const fumeOnBed = (s, M) => { const r = affineSolid(s, M, [0, 0, 0]), b = solidBounds(r); return affineSolid(r, PART_I, [-(b.mn[0] + b.mx[0]) / 2, -b.mn[1], -(b.mn[2] + b.mx[2]) / 2]); };
   function fumeMake(raw){
     const s = fumeClean(raw), P = fumePlan(s);
     const body = fumeBody(P), front = fumeFront(P), rear = fumeRear(P), tray = fumeTray(P);
-    const printed = [
-      { key:"body", name:"Duct body", solid:fumeOnBed(body, FUME_BACK_DOWN) },
-      { key:"front", name:"Front panel", solid:fumeOnBed(front.solid, FUME_FACE_DOWN) },
-      { key:"rear", name:"Rear cap", solid:fumeOnBed(rear, FUME_BACK_DOWN) },
-      { key:"tray", name:"Filter tray", solid:fumeOnBed(tray, FUME_BACK_DOWN) }
-    ];
+    const lay = (key, name, raw, role, m) => layDown({ key, name, role }, raw, m);
+    const printed = [lay("body", "Duct body", body, "body", FUME_BACK_DOWN), lay("front", "Front panel", front.solid, "panel", FUME_FACE_DOWN),
+      lay("rear", "Rear cap", rear, "panel", FUME_BACK_DOWN), lay("tray", "Filter tray", tray, "body", FUME_BACK_DOWN)];
     const info = fumeInfo(P, front.open);
     // put together, as it stands on the bench: the printed parts and what you buy, for the view (never printed)
     const assembly = () => {
-      const parts = [{ name:"Duct body", role:"body", solid:body }, { name:"Front panel", role:"panel", solid:front.solid }, { name:"Rear cap", role:"panel", solid:rear }, { name:"Filter tray", role:"body", solid:tray }];
+      const parts = printed.map(q => putTogether(q, 0, q.name, q.role, PART_I, [0, 0, 0]));
       const box = (x0, x1, y0, y1, z0, z1) => prismXY(fumeRect(x0, x1, y0, y1), [], z0, z1), h = P.fan / 2;
       for (let i = 0; i < P.n; i++){ const z0 = P.fanZ0 + 25 * i;
         parts.push({ name:`Fan ${i + 1}`, role:"bought", colour:"#2b2f36", solid:prismXY(fumeOct(P.fan, 5, 0, P.yC), [pCirc(h - 4, 0, P.yC, 48)], z0, z0 + 25) });
@@ -8674,12 +9354,506 @@
       size:{ outside:[Math.ceil(P.W), Math.ceil(P.H), P.D + 2 * FUME.capT], tray:[Math.round(P.trayS), Math.round(P.trayS), Math.round(P.trayD)] } };
   }
 
+  // ---------- home and garden (Session 99, the roadmap's 0.74): a wall hook and a shelf bracket whose thickness is worked out from the
+  // load, a planter with drain holes and its saucer, plant labels, a holder for cables and a wall plate. Everything is built where it
+  // prints, with no support; the hook and the bracket lie on their sides, so their layers run along the arm instead of across it ----------
+  // a solid between outlines at rising heights: levels [[y, outer, holes]], every level with the same number of points in each loop
+  // (outlines in plan (x, z)). A hole can widen on its way (a countersunk screw), a wall can lean (a flowerpot)
+  function stackLoops(levels){
+    const pos = [], idx = [], loops = levels[0][2].length + 1, sizes = [levels[0][1], ...levels[0][2]].map(L => L.length), per = sizes.reduce((a, b) => a + b, 0);
+    const rings = levels.map(([y, outer, holes]) => [pCW(outer), ...holes.map(pCCW)]);
+    rings.forEach((R, k) => R.forEach(L => L.forEach(p => pos.push(p[0], levels[k][0], p[1]))));
+    for (let k = 0; k + 1 < levels.length; k++){ let s = k * per;
+      for (let q = 0; q < loops; q++){ const n = sizes[q]; for (let i = 0; i < n; i++){ const a = s + i, b = s + (i + 1) % n; idx.push(a, b, b + per, a, b + per, a + per); } s += n; } }
+    const cap = (k, up) => { const flat = [], holes = []; rings[k].forEach((L, q) => { if (q) holes.push(flat.length / 2); L.forEach(p => flat.push(p[0], p[1])); });
+      const t = global.earcut(flat, holes, 2), s = k * per;
+      for (let q = 0; q < t.length; q += 3){ const [a, b, c] = [t[q], t[q + 1], t[q + 2]], ar = (flat[2 * b] - flat[2 * a]) * (flat[2 * c + 1] - flat[2 * a + 1]) - (flat[2 * b + 1] - flat[2 * a + 1]) * (flat[2 * c] - flat[2 * a]);
+        if ((ar < 0) === up) idx.push(s + a, s + b, s + c); else idx.push(s + a, s + c, s + b); } };
+    cap(0, false); cap(levels.length - 1, true);
+    const solid = { pos:new Float32Array(pos), idx:new Uint32Array(idx) };
+    if (signedVolume(solid) < 0) for (let q = 0; q < solid.idx.length; q += 3){ const t = solid.idx[q + 1]; solid.idx[q + 1] = solid.idx[q + 2]; solid.idx[q + 2] = t; }
+    return solid;
+  }
+  const HOME_KINDS = { hook:"Wall hook", bracket:"Shelf bracket", planter:"Flowerpot and saucer", label:"Plant labels", cable:"Cable holder", plate:"Wall plate" };
+  // hole and head (mm) for each screw
+  const HOME_SCREWS = { "3.5":{ hole:4, head:7.5 }, "4":{ hole:4.6, head:8.6 }, "5":{ hole:5.6, head:10.6 } };
+  // the stress each plastic is asked to carry for years, in MPa: about a fifth of what breaks it when it is printed along the load
+  const HOME_PLASTIC = { pla:{ label:"PLA", s:10, E:1500, hot:55 }, petg:{ label:"PETG", s:9, E:1100, hot:75 }, asa:{ label:"ASA or ABS", s:7.5, E:1200, hot:95 } };
+  // [width, height, corner, screw spacing, screws upright]
+  const HOME_PLATES = { eu:[80, 80, 4, 60, false], uk:[86, 86, 4, 60.3, false], us:[70, 114.3, 4, 83.3, true] };
+  // [default, least, most, step, label, shown when, group]; choices { opts, def, label, when, group }; on/off { bool }; words { text, max }
+  const HOLDS = ["hook", "bracket"], onWall = { kind:["hook"], fix:"screws" };
+  const HOME_SETTINGS = {
+    kind:{ opts:Object.keys(HOME_KINDS), def:"hook", label:"What to make", group:"Basics" },
+    // hook
+    load:[3, 0.1, 25, 0.1, "It holds (kg)", { kind:"hook" }, "Basics"],
+    reach:[35, 15, 90, 1, "How far it reaches out (mm)", { kind:"hook" }, "Basics"],
+    lip:[14, 0, 50, 1, "Lip that keeps things on (mm)", { kind:"hook" }, "Basics"],
+    // bracket
+    shelf:[15, 1, 60, 1, "On the shelf (kg)", { kind:"bracket" }, "Basics"],
+    brackets:[2, 2, 6, 1, "Brackets under the shelf", { kind:"bracket" }, "Basics"],
+    depth:[180, 60, 250, 5, "How deep the bracket is (mm)", { kind:"bracket" }, "Basics"],
+    // planter
+    shape:{ opts:["round", "square", "hexagon", "facets", "ribs"], def:"round", label:"Shape", when:{ kind:"planter" }, group:"Basics" },
+    across:[120, 40, 240, 1, "Across the top (mm)", { kind:"planter" }, "Basics"],
+    tall:[105, 30, 240, 1, "Height (mm)", { kind:"planter" }, "Basics"],
+    // labels
+    names:{ text:true, def:"BASIL, MINT, THYME", max:160, label:"Names, with commas between them", when:{ kind:"label" }, group:"Basics" },
+    letter:[8, 4, 20, 0.5, "Letter height (mm)", { kind:"label" }, "Basics"],
+    way:{ opts:["across", "along"], def:"across", label:"The name reads", when:{ kind:"label" }, group:"Basics" },
+    // cable holder
+    cables:[4, 1, 10, 1, "Cables", { kind:"cable" }, "Basics"],
+    cable:[5, 2, 14, 0.5, "Each cable is (mm)", { kind:"cable" }, "Basics"],
+    // wall plate
+    size:{ opts:[...Object.keys(HOME_PLATES), "own"], def:"eu", label:"Size", when:{ kind:"plate" }, group:"Basics" },
+    plateW:[80, 40, 240, 0.5, "Width (mm)", { kind:"plate", size:"own" }, "Basics"],
+    plateH:[80, 40, 240, 0.5, "Height (mm)", { kind:"plate", size:"own" }, "Basics"],
+    screwGap:[60, 20, 220, 0.1, "Between the screws (mm)", { kind:"plate", size:"own" }, "Basics"],
+    // strength
+    material:{ opts:Object.keys(HOME_PLASTIC), def:"petg", label:"Printed in", when:{ kind:HOLDS }, group:"Strength" },
+    width:[18, 10, 50, 1, "Width (mm)", { kind:"hook" }, "Strength"],
+    wide:[24, 16, 60, 1, "Width (mm)", { kind:"bracket" }, "Strength"],
+    thick:[0, 0, 30, 0.5, "Thickness (mm, 0: worked out from the load)", { kind:HOLDS }, "Strength"],
+    // on the wall
+    fix:{ opts:["screws", "tape", "door"], def:"screws", label:"Held by", when:{ kind:"hook" }, group:"On the wall" },
+    cableFix:{ opts:["tape", "screws"], def:"tape", label:"Held by", when:{ kind:"cable" }, group:"On the wall" },
+    plateTall:[60, 30, 160, 1, "Back plate's height (mm)", { kind:"hook", fix:["screws", "tape"] }, "On the wall"],
+    door:[40, 10, 70, 0.5, "The door is (mm thick)", { kind:"hook", fix:"door" }, "On the wall"],
+    screw:{ opts:Object.keys(HOME_SCREWS), def:"4", label:"Screws", when:{ kind:["hook", "bracket", "cable", "plate"] }, group:"On the wall" },
+    // the pot
+    taper:[75, 50, 100, 1, "The foot, of the top's width (%)", { kind:"planter" }, "Pot"],
+    twist:[0, 0, 120, 5, "Twist (°)", { kind:"planter", shape:["square", "hexagon", "facets", "ribs"] }, "Pot"],
+    potWall:[2.4, 1.2, 6, 0.1, "Wall (mm)", { kind:"planter" }, "Pot"],
+    rim:{ bool:true, def:true, label:"A thicker rim", when:{ kind:"planter" }, group:"Pot" },
+    drains:[5, 0, 12, 1, "Drain holes", { kind:"planter" }, "Water"],
+    drain:[7, 3, 15, 0.5, "Each hole (mm)", { kind:"planter", drains:"some" }, "Water"],
+    saucer:{ bool:true, def:true, label:"A saucer under it", when:{ kind:"planter" }, group:"Water" },
+    saucerTall:[16, 8, 40, 1, "Saucer's height (mm)", { kind:"planter", saucer:true }, "Water"],
+    // the label
+    stake:[70, 30, 180, 1, "Stake in the soil (mm)", { kind:"label" }, "Stake"],
+    stakeW:[10, 6, 25, 0.5, "Stake's width (mm)", { kind:"label" }, "Stake"],
+    labelT:[2.4, 1.6, 5, 0.1, "Thickness (mm)", { kind:"label" }, "Stake"],
+    raise:[0.8, 0.4, 2, 0.1, "Letters stand out (mm)", { kind:"label" }, "Stake"],
+    // the holder
+    holderT:[14, 6, 40, 1, "Holder's height (mm)", { kind:"cable" }, "Holder"],
+    neck:[80, 60, 100, 5, "The way in, of the cable's width (%)", { kind:"cable" }, "Holder"],
+    // the plate
+    plateT:[3, 2, 6, 0.2, "Thickness (mm)", { kind:"plate" }, "Plate"],
+    holes:[0, 0, 3, 1, "Holes for cables (0: a blank plate)", { kind:"plate" }, "Plate"],
+    hole:[20, 4, 45, 0.5, "Each hole (mm)", { kind:"plate", holes:"some" }, "Plate"],
+    count:[1, 1, 12, 1, "How many", { kind:["hook", "bracket", "planter", "cable", "plate"] }, "Copies"]
+  };
+  const HOME = { chars:/[^0-9A-ZÅÄÖÉÜ+\-\/.:%, ]/g, g:9.81, fil:0.00127 };
+  function homeShown(k, s){
+    const sp = HOME_SETTINGS[k], w = Array.isArray(sp) ? sp[5] : sp && sp.when; if (!w) return true;
+    if (k === "screw") return s.kind === "hook" ? s.fix === "screws" : s.kind === "cable" ? s.cableFix === "screws" : s.kind === "bracket" || s.kind === "plate";
+    return Object.entries(w).every(([k2, v]) => v === "some" ? +s[k2] > 0 : Array.isArray(v) ? v.includes(s[k2]) : s[k2] === v);
+  }
+  function homeClean(raw){
+    const r = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}, out = {};
+    for (const [k, sp] of Object.entries(HOME_SETTINGS)){
+      const own = Object.prototype.hasOwnProperty.call(r, k) ? r[k] : undefined;
+      if (Array.isArray(sp)){ const v = own === "" || own == null || typeof own === "object" ? NaN : +own, [d, lo, hi, st] = sp; out[k] = Number.isFinite(v) ? +Math.min(hi, Math.max(lo, Math.round(v / st) * st)).toFixed(4) : d; }
+      else if (sp.bool) out[k] = typeof own === "boolean" ? own : sp.def;
+      else if (sp.text) out[k] = typeof own === "string" ? own.toUpperCase().replace(HOME.chars, "").slice(0, sp.max) : sp.def;
+      else out[k] = typeof own === "string" && sp.opts.includes(own) ? own : sp.def;
+    }
+    return out;
+  }
+  // a screw's hole through a plate that lies on its side: round below, drawn to a point above (45°), so it needs no support
+  const homeTear = (r, cz, cy, top) => { const L = [], n = 28, t = Math.min(r * Math.SQRT2, top), x = Math.max(0.05, r * Math.SQRT1_2 - (t - r * Math.SQRT1_2));
+    for (let i = 0; i <= n; i++){ const a = Math.PI * 0.75 + Math.PI * 1.5 * i / n; L.push([cz + r * Math.cos(a), cy + r * Math.sin(a)]); } L.push([cz + x, cy + t], [cz - x, cy + t]); return L; };
+  // a plate standing on its edge, `t` thick from x = 0, along z from z0 to z1 and y from 0 to w, with countersunk holes whose heads
+  // are on the +x side: built lying down (its thickness upwards), then turned
+  function homeLeg(t, z0, z1, w, holes, S, cy){
+    const cone = Math.min((S.head - S.hole) / 2, t - 0.8), top = Math.min(w - cy, cy) - 0.8;
+    const ring = r => holes.map(z => homeTear(r, z, cy, top)), out = [[z0, 0], [z1, 0], [z1, w], [z0, w]];
+    const lv = [[0, out, ring(S.hole / 2)], [t - Math.max(0, cone), out, ring(S.hole / 2)], [t, out, ring(S.hole / 2 + Math.max(0, cone))]];
+    // (x, y up, z) of the stack: plan (z, y), height = x
+    return affineSolid(stackLoops(lv), [0,1,0, 0,0,1, 1,0,0], [0, 0, 0]);
+  }
+  // a band of constant thickness T round a path, its far end rounded: the hook's arm (points in the hook's own plane)
+  function homeBand(path, T){
+    const L = [], R = [], n = path.length;
+    for (let i = 0; i < n; i++){ const a = path[Math.max(0, i - 1)], b = path[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l;
+      L.push([path[i][0] + nx * T / 2, path[i][1] + ny * T / 2]); R.push([path[i][0] - nx * T / 2, path[i][1] - ny * T / 2]); }
+    const e = path[n - 1], q = path[n - 2], a0 = Math.atan2(e[1] - q[1], e[0] - q[0]), end = [];
+    for (let i = 1; i < 14; i++){ const a = a0 - Math.PI / 2 + Math.PI * i / 14; end.push([e[0] + T / 2 * Math.cos(a), e[1] + T / 2 * Math.sin(a)]); }
+    return [...R, ...end, ...L.reverse()];
+  }
+  // the sizes worked out from the load
+  function homeHook(s, warn){
+    const M = HOME_PLASTIC[s.material], S = HOME_SCREWS[s.screw], F = s.load * HOME.g, lim = 26; let w = s.width;
+    // wide enough for the screws' heads and the point above them
+    const least = Math.ceil(S.head * Math.SQRT2 + 1.8); if (s.fix === "screws" && w < least){ w = least; warn.push(`The hook is made ${w} mm wide, for the screws' heads.`); }
+    // the load hangs where the hook is lowest, at worst right at the lip
+    const need = Math.sqrt(6 * F * s.reach / (w * M.s)), T = s.thick > 0 ? s.thick : Math.min(lim, Math.max(4, Math.ceil(need * 2) / 2));
+    const holds = w * T * T * M.s / (6 * s.reach) / HOME.g, t = Math.min(12, Math.max(s.fix === "door" ? 3 : 4, Math.ceil(T * 0.7 * 2) / 2));
+    let H = s.fix === "door" ? Math.max(40, T + 30) : s.plateTall;
+    if (H < T + 24){ H = Math.ceil(T + 24); warn.push(`The back plate is made ${H} mm tall, to hold an arm this thick.`); }
+    const r = Math.max(T / 2 + 1.5, Math.min(14, s.reach / 2.5)), low = Math.max(T / 2 + 2, H * 0.22);
+    return { M, S, F, w, T, t, H, need, holds, r, low };
+  }
+  function makeHook(s, warn){
+    const P = homeHook(s, warn), { S, w, T, t, H, r, low } = P, list = [];
+    // in the hook's own plane: X out from the wall, Z up the wall; printed on its side, so Z runs along the bed (-z) and the width upwards
+    const inBed = L => L.map(([x, z]) => [x, -z]);
+    // the arm: out, round and up to the lip
+    const path = [[t - 0.5, low], [Math.max(t, t + s.reach - r), low]], up = Math.max(0, s.lip - r);
+    const a1 = s.lip <= 0 ? 0 : Math.min(Math.PI / 2, Math.acos(Math.max(0, 1 - s.lip / r)));
+    for (let i = 1; i <= 12 && a1 > 0; i++){ const a = a1 * i / 12; path.push([t + s.reach - r + r * Math.sin(a), low + r * (1 - Math.cos(a))]); }
+    if (up > 0.2) path.push([t + s.reach, low + r + up]);
+    if (path.length === 2) path[1][0] = t + s.reach;
+    list.push(prismXZ(inBed(homeBand(path, T)), [], 0, w));
+    // a gusset where the arm meets the plate, above it (where nothing hangs)
+    const k = Math.min(16, s.reach * 0.35, H - low - T / 2 - 1), k2 = Math.min(k, low - T / 2);
+    if (k > 1) list.push(prismXZ(inBed([[t - 0.5, low + T / 2 - 0.5], [t + k, low + T / 2 - 0.5], [t + k * 0.35, low + T / 2 + k * 0.35], [t - 0.5, low + T / 2 + k]]), [], 0, w));
+    if (k2 > 1) list.push(prismXZ(inBed([[t - 0.5, low - T / 2 + 0.5], [t - 0.5, low - T / 2 - k2 * 0.95], [t + k2 * 0.35, low - T / 2 - k2 * 0.35], [t + k2, low - T / 2 + 0.5]]), [], 0, w));
+    // the back plate: two screws above the arm where they fit, else one above and one below
+    let screws = [];
+    if (s.fix === "screws"){
+      const top = H - S.head / 2 - 3, over = low + T / 2 + Math.max(1, k) + S.head / 2 + 1, between = S.head + 4;
+      screws = top - over >= between ? [top, over] : [top];
+      if (top < over) screws = [top];
+      P.oneScrew = screws.length === 1; P.top = screws[0];
+    }
+    if (s.fix === "door"){
+      const gap = s.door + 0.6, td = t, back = Math.max(25, H * 0.6);
+      list.push(prismXZ(inBed([[0, 0], [t, 0], [t, H + td], [-gap - td, H + td], [-gap - td, H - back], [-gap, H - back], [-gap, H], [0, H]]), [], 0, w));
+      P.over = td;
+    } else list.push(homeLeg(t, -H, 0, w, screws.map(z => -z), S, w / 2));
+    P.screws = screws.length;
+    // how hard the top screw is pulled out: the hook tips about the plate's foot
+    P.pull = screws.length ? P.F * (s.reach + t) / Math.max(5, P.top - 2) : 0;
+    P.area = w * H / 100;
+    return { P, printed:[{ key:"hook", name:"Hook", solid:mergeSolids(list) }] };
+  }
+  function homeBracket(s, warn){
+    const M = HOME_PLASTIC[s.material], S = HOME_SCREWS[s.screw], F = s.shelf * HOME.g / s.brackets, D = s.depth, q = F / D, a = 0.75 * D, b = D - a;
+    // the strut lies on the bed side and leaves a strip of both legs free, so a screwdriver gets past it
+    const strip = Math.round((S.head * Math.SQRT2 + 1.8) * 10) / 10; let w = s.wide; if (w < strip + 6){ w = Math.ceil(strip + 6); warn.push(`The bracket is made ${w} mm wide: the screws go in beside the strut.`); }
+    const ws = w - strip;
+    const m = Math.max(q * a * a / 8, q * b * b / 2), needLeg = Math.sqrt(6 * m / (w * M.s));
+    const Ls = a * Math.SQRT2, N = q * D * D / 2 / (a * Math.SQRT1_2), needStrut = Math.max(N / (ws * M.s), Math.cbrt(3 * N * 12 * Ls * Ls / (Math.PI ** 2 * M.E * ws)));
+    let T = s.thick > 0 ? s.thick : Math.min(26, Math.max(5, Math.ceil(Math.max(needLeg, needStrut) * 2) / 2));
+    const most = Math.floor(a * 0.45 * 2) / 2; if (T > most){ T = most; warn.push(`The bracket is made ${T} mm thick: thicker, there is no room left between its legs.`); }
+    // what this thickness holds, by each of the three
+    const kg = Math.min((w * T * T * M.s / 6) / Math.max(a * a / 8, b * b / 2) * D, ws * T * M.s * (a * Math.SQRT1_2) * 2 / D, (Math.PI ** 2 * M.E * ws * T ** 3 / 12 / (3 * Ls * Ls)) * (a * Math.SQRT1_2) * 2 / D) * s.brackets / HOME.g;
+    return { M, S, F, D, a, w, ws, T, holds:kg, need:Math.max(needLeg, needStrut) };
+  }
+  function makeBracket(s, warn){
+    const P = homeBracket(s, warn), { S, D, a, w, ws, T } = P, H = Math.round(a + T + 2 * S.head + 6), cy = ws + (w - ws) / 2, list = [];
+    // on its side: X out from the wall, z down the wall (the shelf at z = 0), the width upwards
+    const wall = [T + S.head / 2 + 8, H - S.head / 2 - 4], under = [T + Math.max(S.head / 2 + 10, D * 0.3), D - S.head / 2 - 6];
+    list.push(homeLeg(T, 0, H, w, wall, S, cy));
+    // the shelf's leg: the same plate, turned a quarter: its screws go up into the shelf
+    list.push(affineSolid(homeLeg(T, 0, D, w, under, S, cy), [0,0,1, 0,1,0, 1,0,0], [0, 0, 0]));
+    const h = T * Math.SQRT1_2, c = a + T / 2;                       // the strut's middle line runs from (T/2, c) to (c, T/2)
+    list.push(prismXZ([[T / 2 - h / 2 - 0, c + h / 2 - 0], [T / 2 + h / 2, c + h / 2], [c + h / 2, T / 2 + h / 2], [c + h / 2, T / 2 - h / 2], [c - h / 2, T / 2 - h / 2], [T / 2 - h / 2, c - h / 2]], [], 0, ws));
+    P.nest = [D + T + 5, H + T + 5];                                // where a second one lies, turned half round, legs outwards
+    P.H = H; P.pull = P.F * (D / 2) / Math.max(10, H - wall[0] - 5); P.screws = 4;
+    return { P, printed:[{ key:"bracket", name:"Bracket", solid:mergeSolids(list) }] };
+  }
+  // a pot's outline: `d` across, the same number of points whatever the size
+  function homeOutline(shape, d, turn, inset){
+    const c = Math.cos(turn), q = Math.sin(turn), rot = L => turn ? L.map(([x, z]) => [x * c - z * q, x * q + z * c]) : L, R = d / 2, polar = f => { const n = 240, L = []; for (let i = 0; i < n; i++){ const a = i / n * Math.PI * 2, r = f(a); L.push([r * Math.cos(a), r * Math.sin(a)]); } return L; };
+    if (shape === "square") return rot(ringRect(d - 2 * inset, d - 2 * inset, Math.max(1, d * 0.1 - inset), 8));
+    if (shape === "hexagon") return rot(ringPoly(6, R - inset / Math.cos(Math.PI / 6), 0));
+    if (shape === "facets") return rot(ringPoly(12, R - inset / Math.cos(Math.PI / 12), 0));
+    if (shape === "ribs"){ const deep = Math.min(3, d * 0.02); return rot(polar(a => inset > 0 ? R - deep - inset : R - deep * (0.5 - 0.5 * Math.cos(24 * a)))); }
+    return polar(() => R - inset);
+  }
+  function makePlanter(s, warn){
+    const H = s.tall, wall = s.potWall, floor = Math.max(2.4, wall), P = { floor };
+    // a twist or a flare steeper than 45° would need support: the twist is held to what prints
+    const R = s.across / 2, reach = s.shape === "square" ? 1.33 : 1, steep = 0.85;
+    let foot = s.taper / 100;
+    if (R * reach * (1 - foot) / H > steep){ foot = Math.min(1, Math.ceil((1 - steep * H / (R * reach)) * 100) / 100); warn.push(`The foot is made ${Math.round(foot * 100)}% of the top, so the wall leans out less than 45° and prints without support.`); }
+    const lean = R * reach * (1 - foot) / H, side = { square:0.95, hexagon:0.55, facets:0.3, ribs:0.4 }[s.shape] || 0;
+    // the rim leans out on top of the wall and its twist, so it keeps a share of what 45° allows
+    const share = s.rim ? 0.6 : 1, maxTwist = side ? Math.max(0, steep - lean) * share * H / (R * side) * 180 / Math.PI : 0;
+    let twist = side ? s.twist : 0;
+    if (twist > maxTwist){ twist = Math.max(0, Math.floor(maxTwist / 5) * 5); warn.push(`The twist is held to ${twist}°, so the wall prints without support.`); }
+    const at = (y, out, inset) => homeOutline(s.shape, s.across * (foot + (1 - foot) * y / H) + 2 * out, twist * Math.PI / 180 * y / H, inset);
+    const left = steep - lean - R * side * twist * Math.PI / 180 / H, run = Math.min(12, H * 0.18), lip = s.rim ? Math.min(3, s.across * 0.03, Math.max(0, left) * run / reach) : 0, tall = run + Math.min(4, H * 0.05), ys = [], n = twist ? Math.max(8, Math.ceil(twist / 3)) : 1;
+    for (let i = 0; i <= n; i++) ys.push(i / n * H);
+    if (lip) for (let i = 0; i <= (twist ? 6 : 1); i++) ys.push(H - tall + run * i / (twist ? 6 : 1));
+    const L = [...new Set(ys.map(y => +y.toFixed(4)))].sort((a, b) => a - b).map(y => { const o = lip && y > H - tall ? Math.min(lip, (y - (H - tall)) / run * lip) : 0; return [y, at(y, o, 0), [at(y, 0, wall)]]; });
+    const pot = [stackLoops(L)], inner = homeInner(s, foot, wall), drains = [];
+    const nD = s.drains; let dr = s.drain;
+    if (nD > 0){ const ringR = nD === 1 ? 0 : (inner - dr / 2 - 2) * (nD > 6 ? 0.8 : 0.65), room = nD === 1 ? inner * 2 - 6 : 2 * ringR * Math.sin(Math.PI / nD) - 1.6;
+      if (dr > room){ dr = Math.max(1.5, Math.floor(room * 2) / 2); warn.push(`The drain holes are made ${dr} mm: bigger ones would run into each other.`); }
+      for (let i = 0; i < nD; i++){ const a = i / nD * Math.PI * 2; drains.push(pCirc(dr / 2, ringR * Math.cos(a), ringR * Math.sin(a), 32)); } }
+    P.drain = nD ? dr : 0;
+    // the floor reaches into the wall
+    pot.push(prismXZ(homeOutline(s.shape, s.across * foot, 0, wall * 0.5), drains, 0, floor));
+    const printed = [{ key:"pot", name:"Pot", solid:mergeSolids(pot) }];
+    const area = Math.abs(area2(at(H * 0.5, 0, wall)));
+    P.litres = area * (H - floor) * 0.9 / 1e6;
+    if (s.saucer){
+      const gap = 3, sf = 2, sw = Math.max(1.6, wall * 0.8), sh = s.saucerTall, d0 = s.across * (foot + (1 - foot) * Math.min(1, sh / H)) + 2 * gap + 2 * sw, grow = Math.min(sh * 0.6, d0 * 0.05) * 2;
+      const shp = s.shape === "ribs" ? "round" : s.shape, ro = (d, i) => homeOutline(shp, d, 0, i), list = [stackLoops([[0, ro(d0, 0), [ro(d0, sw)]], [sh, ro(d0 + grow, 0), [ro(d0 + grow, sw)]]]), prismXZ(ro(d0, sw * 0.5), [], 0, sf)];
+      // three low ribs keep the pot out of the water, and the holes open
+      const rr = d0 / 2 - sw - 2; for (let i = 0; i < 3; i++){ const a = Math.PI / 6 + i * Math.PI * 2 / 3, c = Math.cos(a), q = Math.sin(a), b = (u, v) => [u * c - v * q, u * q + v * c]; list.push(prismXZ([b(rr * 0.18, -1.2), b(rr * 0.82, -1.2), b(rr * 0.82, 1.2), b(rr * 0.18, 1.2)], [], sf - 0.4, sf + 3)); }
+      printed.push({ key:"saucer", name:"Saucer", solid:mergeSolids(list), second:true });
+      P.saucer = d0 + grow; P.keeps = Math.PI * (d0 / 2 - sw) ** 2 * Math.max(0, sh - sf) / 1e6;
+    }
+    P.twist = twist;
+    return { P, printed };
+  }
+  const homeInner = (s, foot, wall) => s.across * foot / 2 - wall - (s.shape === "ribs" ? Math.min(3, s.across * 0.02) : s.shape === "hexagon" ? s.across * foot * 0.067 : 0);
+  const homeNames = s => s.names.split(",").map(q => q.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 24);
+  function makeLabels(s, warn){
+    const names = homeNames(s), h = s.letter, pen = Math.max(0.42, h * 0.075), T = s.labelT, printed = [], P = { names:names.length };
+    if (!names.length) warn.push("Type at least one name.");
+    (names.length ? names : [""]).forEach((nm, i) => {
+      const txt = strokeText(nm, 0, 0, h, false), tw = Math.max(h, txt.width || 0) + 2 * pen, m = h * 0.45, along = s.way === "along", sw = s.stakeW, tip = sw * 0.9;
+      const W = along ? tw + 2 * m : Math.max(sw + 2, tw + 2 * m), D = h + 2 * pen + 2 * m, r = Math.min(3, D * 0.2), out = [];
+      const plate = ringRect(W, D, r, 6);
+      // the plate, and a stake that ends in a point: down from its middle, or on from its end
+      const stake = along ? [[W / 2 - 1, -Math.min(sw, D) / 2], [W / 2 + s.stake - tip, -Math.min(sw, D) / 2], [W / 2 + s.stake, 0], [W / 2 + s.stake - tip, Math.min(sw, D) / 2], [W / 2 - 1, Math.min(sw, D) / 2]]
+        : [[-sw / 2, D / 2 - 1], [sw / 2, D / 2 - 1], [sw / 2, D / 2 + s.stake - tip], [0, D / 2 + s.stake], [-sw / 2, D / 2 + s.stake - tip]];
+      out.push(prismXZ(plate, [], 0, T), prismXZ(stake, [], 0, T));
+      const L = txt.segs.length ? extrudePolysAt(strokePolys(txt.segs, pen, Math.max(0.05, pen / 5)), T - 0.02, T + s.raise) : null;
+      printed.push({ key:"label" + i, name:nm ? `Label ${nm}` : "Label", solid:mergeSolids(out), letters:L, words:nm });
+    });
+    return { P, printed };
+  }
+  function makeCable(s, warn){
+    const n = s.cables, d = s.cable + 0.4, wall = Math.max(2.4, s.cable * 0.35), pitch = d + wall, W = n * pitch + wall, back = 3.2, D = back + d + wall * 0.6, S = HOME_SCREWS[s.screw], neck = s.cable * s.neck / 100, list = [];
+    // from above: the back on the wall (z = 0), the slots open to the front; each a round seat with a narrower way in
+    const out = [[-W / 2, 0], [W / 2, 0], [W / 2, D]], seat = back + d / 2;
+    for (let i = n - 1; i >= 0; i--){ const x = -W / 2 + wall + d / 2 + i * pitch, a0 = Math.asin(Math.min(1, neck / d));
+      const mouth = Math.min(wall * 0.35, 1.2); out.push([x + neck / 2 + mouth, D]);
+      // round the seat, from the way in on the right to the way in on the left
+      for (let k = 0; k <= 32; k++){ const a = Math.PI / 2 - a0 - (2 * Math.PI - 2 * a0) * k / 32; out.push([x + d / 2 * Math.cos(a), seat + d / 2 * Math.sin(a)]); }
+      out.push([x - neck / 2 - mouth, D]); }
+    out.push([-W / 2, D]);
+    list.push(prismXZ(out, [], 0, s.holderT));
+    const P = { W, D, area:W * s.holderT / 100, screws:0, S };
+    if (s.cableFix === "screws"){
+      // an ear at each end, its hole along z (into the wall)
+      const e = S.head + 5, t = Math.max(3.2, (S.head - S.hole) / 2 + 1.2), hh = Math.max(s.holderT, S.head + 4); P.screws = 2; P.W = W + 2 * e;
+      [-1, 1].forEach(k => { const leg = homeLeg(t, k * (W / 2 + e / 2) - e / 2 - (k > 0 ? 0.6 : 0), k * (W / 2 + e / 2) + e / 2 + (k < 0 ? 0.6 : 0), hh, [k * (W / 2 + e / 2)], S, hh / 2);
+        list.push(affineSolid(leg, [0,0,1, 0,1,0, 1,0,0], [0, 0, 0])); });
+      if (hh > s.holderT) warn.push(`The ears are ${hh} mm tall, for the screws' heads.`);
+    }
+    return { P, printed:[{ key:"cable", name:"Cable holder", solid:mergeSolids(list) }] };
+  }
+  function makePlate(s, warn){
+    const [W, H, r, gap, upright] = s.size === "own" ? [s.plateW, s.plateH, 4, s.screwGap, s.plateH > s.plateW] : HOME_PLATES[s.size], S = HOME_SCREWS[s.screw], T = s.plateT, P = { W, H, S, screws:2, gap };
+    const room = (upright ? H : W) - S.head - 5; if (gap > room){ P.gap = Math.floor(room); warn.push(`The screws are put ${P.gap} mm apart: further, their heads would run off the plate.`); }
+    const sc = [-1, 1].map(k => upright ? [0, k * P.gap / 2] : [k * P.gap / 2, 0]), cone = Math.min((S.head - S.hole) / 2, T - 0.8), n = s.holes;
+    // holes for cables, in a row square to the screws
+    let d = s.hole; const span = upright ? W : H, most = n ? Math.min(P.gap - S.head - 4, (span - 6) / n - 3) : 0;
+    if (n && d > most){ d = Math.max(3, Math.floor(most * 2) / 2); warn.push(`The cable holes are made ${d} mm: bigger ones would meet the screws or each other.`); }
+    const cab = []; for (let i = 0; i < n; i++){ const o = (i - (n - 1) / 2) * (d + 3); cab.push(upright ? [o, 0] : [0, o]); }
+    // printed face down: the edge's bevel and the screws' cones both narrow on the bed side
+    const b = Math.min(1, T / 3), ring = (rr) => ringRect(W - 2 * rr, H - 2 * rr, Math.max(0.5, r - rr), 6);
+    const lv = (y, inset, head, soft) => [y, ring(inset), [...sc.map(([x, z]) => pCirc(head, x, z, 48)), ...cab.map(([x, z]) => pCirc(d / 2 + soft, x, z, 64))]];
+    const hs = [0, 0.6, b, Math.max(b, cone), T].map(v => +v.toFixed(4)).filter((v, i, A) => A.indexOf(v) === i).sort((p, q) => p - q);
+    P.hole = n ? d : 0;
+    return { P, printed:[{ key:"plate", name:"Wall plate", solid:stackLoops(hs.map(y => lv(y, Math.max(0, b - y), S.hole / 2 + Math.max(0, cone - y), Math.max(0, 0.6 - y)))) }] };
+  }
+  function homeMake(raw){
+    const s = homeClean(raw), warn = [];
+    const made = { hook:makeHook, bracket:makeBracket, planter:makePlanter, label:makeLabels, cable:makeCable, plate:makePlate }[s.kind](s, warn);
+    return { settings:s, plan:made.P, printed:made.printed, info:homeInfo(s, made.P, made.printed, warn) };
+  }
+  function homeInfo(s, P, printed, warn){
+    const checks = [], notes = [], bom = [], kg = v => v >= 10 ? Math.floor(v) + "" : (Math.floor(v * 10) / 10).toFixed(1);
+    const ok = (name, good, why) => checks.push({ name, ok:!!good, why });
+    const guide = "The load is a guide worked out for a solid part, not a promise: hang the weight over something soft for a day before you trust it, and never above a bed, a child or a walkway.";
+    const solidly = "Print it solid (100% infill, or 6 walls): the load is worked out for that.";
+    if (s.kind === "hook"){
+      ok("The arm holds the load", P.holds >= s.load - 1e-6, `${P.T} mm thick in ${P.M.label} holds about ${kg(P.holds)} kg`);
+      if (P.holds < s.load) warn.push(s.thick > 0 ? `The arm needs ${Math.ceil(P.need * 2) / 2} mm for ${s.load} kg: make it thicker or wider, or set 0 to have it worked out.` : "This load needs a wider hook, a shorter reach, or two hooks.");
+      if (s.fix === "screws"){ ok("The top screw holds", P.pull <= 250, `pulled by about ${kg(P.pull / HOME.g)} kg; a 4 mm screw in wood or a good plug takes 25`);
+        if (P.pull > 250) warn.push("The top screw is pulled hard: a taller back plate or a shorter reach helps.");
+        if (P.oneScrew) warn.push("There is room for one screw only: a taller back plate takes two, and then it can't turn."); }
+      if (s.fix === "tape"){ const t = P.area / 57 * 1; ok("The tape holds", t >= s.load, `${P.area.toFixed(0)} cm² of foam tape carries about ${t < 0.1 ? "0.1" : kg(t)} kg for years, by 3M's rule of 4 square inches a pound`);
+        if (t < s.load) warn.push("Tape alone won't hold this for long: use screws, a bigger back plate or less weight."); }
+      if (s.fix === "door") notes.push(`Goes over a door ${s.door} mm thick, with 0.6 mm to spare; the strip over the top is ${P.over} mm, so check the gap above the door.`);
+      notes.push("Prints on its side with no supports: the layers run along the arm, which is what makes it strong.", solidly, guide);
+      if (P.screws) bom.push([P.screws * s.count, `${s.screw} mm countersunk screw${P.screws * s.count > 1 ? "s" : ""}, and plugs for the wall`]);
+      if (s.fix === "tape") bom.push([1, "roll of double-sided foam tape"]);
+    } else if (s.kind === "bracket"){
+      ok("The brackets hold the shelf", P.holds >= s.shelf - 1e-6, `${s.brackets} brackets ${P.T} mm thick in ${P.M.label} hold about ${kg(P.holds)} kg, spread along the shelf`);
+      if (P.holds < s.shelf) warn.push(s.thick > 0 ? `They need ${Math.ceil(P.need * 2) / 2} mm for ${s.shelf} kg: make them thicker or wider, or set 0 to have it worked out.` : "This load needs wider brackets, more of them, or a shallower shelf.");
+      ok("The top screws hold", P.pull <= 250, `each pulled by about ${kg(P.pull / HOME.g)} kg; a 4 mm screw in wood or a good plug takes 25`);
+      notes.push(`The upper screw in the wall does the holding. The strut sits to one side, so a screwdriver reaches all four screws.`, "Prints on its side with no supports: the layers run along the legs and the strut.", solidly, "A shelf deeper than its bracket by more than a third tips forward: let the bracket reach most of the way.", guide);
+      if (s.count < s.brackets) notes.push(`You are printing ${s.count}: set How many to ${s.brackets} for the whole shelf.`);
+      bom.push([2 * s.count, `${s.screw} mm countersunk screws for the wall, with plugs`], [2 * s.count, `${s.screw} mm countersunk screws for the shelf, shorter than ${P.T} mm plus the shelf`]);
+    } else if (s.kind === "planter"){
+      ok("Water gets out", s.drains > 0, s.drains > 0 ? `${s.drains} holes, ${P.drain} mm each` : "no drain holes: most plants drown in a pot without");
+      if (s.saucer) ok("The saucer holds a watering", P.keeps * 1000 >= P.litres * 80, `it holds ${Math.round(P.keeps * 1000)} ml under a pot of ${P.litres.toFixed(1)} litres`);
+      notes.push(`Holds about ${P.litres.toFixed(1)} litres of soil.`, "For a pot that doesn't sweat, print 3 walls or more, a little hot and slow; PETG or ASA outdoors (PLA softens in the sun).",
+        s.saucer ? "Three ribs in the saucer hold the pot up out of the water, so the holes stay open." : "Put it on something that catches the water.", "Neither part needs supports.");
+    } else if (s.kind === "label"){
+      ok("The letters are easy to read", s.letter >= 6, `${s.letter} mm tall`);
+      notes.push("Prints flat, the letters last: the second filament, or a colour change at their first layer.", "ASA or PETG lasts for years outdoors; PLA goes brittle in the sun after a summer or two.");
+    } else if (s.kind === "cable"){
+      ok("The cables stay in", s.neck < 100, s.neck < 100 ? `the way in is ${(s.cable * s.neck / 100).toFixed(1)} mm for a ${s.cable} mm cable` : "the way in is as wide as the cable");
+      notes.push("Screw or tape its back to the desk's edge or the wall, and push each cable in from the front: the soft jacket squeezes through and springs back.", "Prints flat with no supports.");
+      if (s.cableFix === "tape") bom.push([1, `piece of double-sided foam tape, ${Math.round(P.W)} × ${s.holderT} mm`]); else bom.push([2 * s.count, `${s.screw} mm countersunk screws`]);
+    } else {
+      ok("For low voltage only", true, "network, speaker, aerial or HDMI cables, or an empty box");
+      warn.push("Not for mains sockets or switches: printed plastic isn't tested against heat, fire or shock. Use a bought plate there.");
+      notes.push(`Screws ${P.gap} mm apart. Measure yours before you print: boxes differ.`, "Prints face down, so the front is as smooth as the bed; no supports.");
+      bom.push([2 * s.count, "of the box's own screws"]);
+    }
+    const B = printed.map(p => solidBounds(p.letters ? mergeSolids([p.solid, p.letters]) : p.solid)), size = B[0].size.map(v => Math.round(v * 10) / 10);
+    return { ok:checks.every(c => c.ok), checks, notes, bom, warn, size, thick:P.T || 0, holds:P.holds || 0 };
+  }
+
+  // ---------- organisers (Session 99, the roadmap's 0.79): bins and baseplates on the 42 mm grid of Gridfinity (Zack Freedman's open
+  // system, MIT), so they fit the ones people already have, and trays that fill a drawer. Everything prints standing, with no support ----------
+  const STORE_KINDS = { bin:"Storage bin", base:"Baseplate for bins", drawer:"Drawer tray" };
+  // the grid's own sizes (mm): a cell, the gap between bins, a height unit; and how far in from the cell's 42 mm (or the bin's 41.5) each
+  // step of the foot, the socket and the stacking lip is
+  const GRID = { cell:42, gap:0.5, unit:7, foot:[[0, 35.6, 0.8], [0.8, 37.2, 1.6], [2.6, 37.2, 1.6], [4.75, 41.5, 3.75]], socket:[[0, 36.3, 1.15], [0.7, 37.7, 1.85], [2.5, 37.7, 1.85], [4.25, 41.2, 3.6], [4.4, 41.2, 3.6]],
+    lip:[[0, 2.6, 1.15], [0.7, 1.9, 1.85], [2.5, 1.9, 1.85], [4.1, 0.3, 3.45]], mag:6.5, magT:2.4, magAt:13 };
+  const STORE_SETTINGS = {
+    kind:{ opts:Object.keys(STORE_KINDS), def:"bin", label:"What to make", group:"Basics" },
+    nx:[2, 1, 6, 1, "Wide (42 mm squares)", { kind:"bin" }, "Basics"],
+    ny:[1, 1, 6, 1, "Deep (42 mm squares)", { kind:"bin" }, "Basics"],
+    units:[5, 2, 16, 1, "Tall (steps of 7 mm)", { kind:"bin" }, "Basics"],
+    gx:[5, 1, 16, 1, "Wide (42 mm squares)", { kind:"base" }, "Basics"],
+    gy:[4, 1, 16, 1, "Deep (42 mm squares)", { kind:"base" }, "Basics"],
+    dw:[300, 60, 900, 1, "The drawer inside, wide (mm)", { kind:"drawer" }, "Basics"],
+    dd:[240, 60, 900, 1, "The drawer inside, deep (mm)", { kind:"drawer" }, "Basics"],
+    dh:[45, 12, 150, 1, "Tray's height (mm)", { kind:"drawer" }, "Basics"],
+    cx:[2, 1, 10, 1, "Compartments across", { kind:["bin", "drawer"] }, "Compartments"],
+    cy:[1, 1, 10, 1, "Compartments deep", { kind:["bin", "drawer"] }, "Compartments"],
+    scoop:{ bool:true, def:true, label:"A curved front, to scoop small parts out", when:{ kind:"bin" }, group:"Compartments" },
+    ledge:{ bool:true, def:true, label:"A ledge for a label at the back", when:{ kind:"bin" }, group:"Compartments" },
+    names:{ text:true, def:"SCREWS, NUTS", max:240, label:"Names on the ledge, with commas between them", when:{ kind:"bin", ledge:true }, group:"Compartments" },
+    wall:[1.2, 0.8, 3, 0.1, "Wall (mm)", { kind:["bin", "drawer"] }, "Walls and base"],
+    lip:{ bool:true, def:true, label:"A lip, so another bin stacks on top", when:{ kind:"bin" }, group:"Walls and base" },
+    play:[1, 0, 6, 0.5, "Room round the trays (mm)", { kind:"drawer" }, "Walls and base"],
+    magnets:{ bool:true, def:false, label:"Holes for 6 × 2 mm magnets", when:{ kind:["bin", "base"] }, group:"Walls and base" },
+    count:[1, 1, 12, 1, "How many", { kind:"bin" }, "Copies"]
+  };
+  const storeShown = (k, s) => { const sp = STORE_SETTINGS[k], w = Array.isArray(sp) ? sp[5] : sp && sp.when; return !w || Object.entries(w).every(([k2, v]) => Array.isArray(v) ? v.includes(s[k2]) : s[k2] === v); };
+  function storeClean(raw){
+    const r = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}, out = {};
+    for (const [k, sp] of Object.entries(STORE_SETTINGS)){
+      const own = Object.prototype.hasOwnProperty.call(r, k) ? r[k] : undefined;
+      if (Array.isArray(sp)){ const v = own === "" || own == null || typeof own === "object" ? NaN : +own, [d, lo, hi, st] = sp; out[k] = Number.isFinite(v) ? +Math.min(hi, Math.max(lo, Math.round(v / st) * st)).toFixed(4) : d; }
+      else if (sp.bool) out[k] = typeof own === "boolean" ? own : sp.def;
+      else if (sp.text) out[k] = typeof own === "string" ? own.toUpperCase().replace(HOME.chars, "").slice(0, sp.max) : sp.def;
+      else out[k] = typeof own === "string" && sp.opts.includes(own) ? own : sp.def;
+    }
+    return out;
+  }
+  const storeRing = (w, d, r, x, z) => ringRect(w, d, r, 6).map(p => [p[0] + (x || 0), p[1] + (z || 0)]);
+  const storeMags = (x, z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => pCirc(GRID.mag / 2, x + a * GRID.magAt, z + b * GRID.magAt, 32));
+  // the compartments' walls, inside a box from x0 to x1 and z0 to z1
+  function storeWalls(x0, x1, z0, z1, cx, cy, t, y0, y1){
+    const L = [], w = (x1 - x0 - t * (cx - 1)) / cx, d = (z1 - z0 - t * (cy - 1)) / cy;
+    for (let i = 1; i < cx; i++){ const x = x0 + i * w + (i - 1) * t; L.push(pBox(x, x + t, y0, y1, z0 - t * 0.5, z1 + t * 0.5)); }
+    for (let i = 1; i < cy; i++){ const z = z0 + i * d + (i - 1) * t; L.push(pBox(x0 - t * 0.5, x1 + t * 0.5, y0, y1, z, z + t)); }
+    return { list:L, w, d };
+  }
+  // the names for each bin: one each when there are no more names than bins, else one for every compartment, from the back left
+  function storeNames(s){
+    const all = s.names.split(",").map(q => q.replace(/\s+/g, " ").trim()); while (all.length && !all[all.length - 1]) all.pop();
+    if (!all.length) return [];
+    const each = all.length <= s.count ? 1 : s.cx * s.cy;
+    return Object.assign(Array.from({ length:s.count }, (_, n) => all.slice(n * each, (n + 1) * each)), { each });
+  }
+  function makeBin(s, warn){
+    const { cell, gap, unit } = GRID, W = s.nx * cell - gap, D = s.ny * cell - gap, H = s.units * unit, t = s.wall, floor = 6.2, list = [];
+    for (let i = 0; i < s.nx; i++) for (let j = 0; j < s.ny; j++){
+      const x = (i - (s.nx - 1) / 2) * cell, z = (j - (s.ny - 1) / 2) * cell, at = ([y, w, r], holes) => [y, storeRing(w, w, r, x, z), holes || []], F = GRID.foot;
+      // where two feet meet they lean together at 45° over the last quarter of a millimetre, so the floor has no gap to bridge
+      const m = 0.26, l = i ? m : 0, r = i < s.nx - 1 ? m : 0, f = j ? m : 0, b = j < s.ny - 1 ? m : 0, top = [5.01, storeRing(F[3][1] + l + r, F[3][1] + f + b, 3.75, x + (r - l) / 2, z + (b - f) / 2), []];
+      if (s.magnets){ const h = () => storeMags(x, z); list.push(stackLoops([at(F[0], h()), at(F[1], h()), at([GRID.magT, F[1][1], F[1][2]], h())]), stackLoops([at([GRID.magT - 0.01, F[1][1], F[1][2]]), at(F[2]), at(F[3]), top])); }
+      else list.push(stackLoops([...F.map(q => at(q)), top]));
+    }
+    // the walls, and the lip on them: its underside leans in at 45° from the wall
+    const out = storeRing(W, D, 3.75), hole = (inset, r) => [storeRing(W - 2 * inset, D - 2 * inset, Math.max(0.4, r))], lv = [[5, out, hole(t, 3.75 - t)]];
+    if (s.lip){ const from = Math.max(floor + 0.5, H - Math.max(0, GRID.lip[0][1] - t) * 1.05 - 0.6); lv.push([from, out, hole(t, 3.75 - t)]); GRID.lip.forEach(([y, inset, r], i) => { if (!i) lv.push([H - 0.6, out, hole(Math.max(t, inset), r)]); lv.push([H + y, out, hole(i ? Math.max(inset, 0.3) : Math.max(t, inset), r)]); }); }
+    else lv.push([H, out, hole(t, 3.75 - t)]);
+    list.push(stackLoops(lv), prismXZ(storeRing(W - t, D - t, 3.75 - t / 2), [], 5, floor));
+    const x0 = -W / 2 + t, x1 = W / 2 - t, z0 = -D / 2 + t, z1 = D / 2 - t, lipIn = s.lip ? Math.max(0, GRID.lip[0][1] - t) : 0, top = H - (s.lip ? 0 : 0.01);
+    // names on the ledge stand out 0.6 mm: under a lip the ledge then lies lower, so the bin on top clears them
+    const names = s.ledge ? storeNames(s) : [], sunk = !s.lip ? 0 : names.length ? 1.1 : 0.3;
+    const C0 = storeWalls(x0, x1, z0, z1, s.cx, s.cy, t, floor - 0.2, top - sunk); list.push(...C0.list);
+    const room = top - floor; let ledge = 0, scoop = 0;
+    // the ledge at the back (-z) of every row, its underside at 45°; the scoop at the front (+z)
+    if (s.ledge){ ledge = Math.min(12 + lipIn, C0.d * 0.45, room - 6); if (ledge < lipIn + 6){ ledge = 0; warn.push("No room for the label's ledge: a taller bin or fewer rows leaves some."); } }
+    if (s.scoop){ scoop = Math.min(14, room * 0.45, C0.d * 0.45); if (scoop < 3) scoop = 0; }
+    for (let j = 0; j < s.cy; j++){ const a = z0 + j * (C0.d + t), b = a + C0.d;
+      if (ledge){ const y = top - sunk; list.push(prismZY([[a - t * 0.4, y], [a + ledge, y], [a + ledge, y - 1], [a - t * 0.4, y - 1 - (ledge + t * 0.4) * 1.05]], [], x0 - t * 0.4, x1 + t * 0.4)); }
+      if (scoop){ const in2 = j === s.cy - 1 ? lipIn : 0, e = b - in2, L = [[b + t * 0.4, floor - 0.2], [b + t * 0.4, floor + scoop + (in2 ? 0 : 0)]]; L.push([e, floor + scoop]); for (let i = 1; i <= 12; i++){ const q = i / 12 * Math.PI / 2; L.push([e - scoop * (1 - Math.cos(q)), floor + scoop - scoop * Math.sin(q)]); } L.push([e - scoop, floor - 0.2]); list.push(prismZY(L, [], x0 - t * 0.4, x1 + t * 0.4)); } }
+    // each bin's own letters, one name across the whole ledge or one for each compartment
+    const written = [], small = [];
+    if (ledge && names.length) for (let n = 0; n < s.count; n++){
+      const out = [], words = [], y = top - sunk;
+      names[n].forEach((nm, q) => { if (!nm) return;
+        const one = names.each === 1, i = q % s.cx, j = Math.floor(q / s.cx), w = (one ? x1 - x0 : C0.w) - 2, back = z0 + j * (C0.d + t) + (j ? 0 : lipIn), deep = ledge - (j ? 0 : lipIn) - 1.6;
+        const wide = strokeText(nm, 0, 0, 1, false).width; let h = Math.min(8, deep / 1.15), pen = Math.max(0.42, h * 0.075); if (h * wide + 2 * pen > w){ h = (w - 2 * pen) / wide; pen = Math.max(0.42, h * 0.075); }
+        if (h < 3.5){ small.push(nm); return; }
+        const txt = strokeText(nm, one ? 0 : x0 + i * (C0.w + t) + C0.w / 2, -(back + 0.8 + deep / 2), h, false); if (!txt.segs.length) return;
+        out.push(extrudePolysAt(strokePolys(txt.segs, pen, Math.max(0.05, pen / 5)), y - 0.02, y + 0.6)); words.push(nm); });
+      written.push(out.length ? { solid:mergeSolids(out), words:words.join(", ") } : null);
+    }
+    if (small.length) warn.push(`${small.slice(0, 3).join(", ")}${small.length > 3 ? " and others" : ""}: too long to read on the ledge. A shorter name or fewer compartments helps.`);
+    return { P:{ W, D, H:H + (s.lip ? 4.1 : 0), written, cw:C0.w, cd:C0.d, ch:room, ledge:ledge ? ledge - lipIn : 0, scoop, magnets:s.magnets ? 4 * s.nx * s.ny : 0 }, printed:[{ key:"bin", name:"Bin", solid:mergeSolids(list) }] };
+  }
+  // how many of n fit `most` at a time, shared out evenly
+  const storeShare = (n, most) => { const k = Math.ceil(n / Math.max(1, most)), L = []; for (let i = 0; i < k; i++) L.push(Math.floor(n / k) + (i < n % k ? 1 : 0)); return L; };
+  function makeBase(s, warn, bed){
+    const { cell } = GRID, most = [Math.max(1, Math.floor((bed[0] - 6) / cell)), Math.max(1, Math.floor((bed[1] - 6) / cell))], X = storeShare(s.gx, most[0]), Z = storeShare(s.gy, most[1]), printed = [], y0 = s.magnets ? 3.2 : 0;
+    Z.forEach((nz, b) => X.forEach((nx, a) => {
+      const W = nx * cell, D = nz * cell, list = [], cells = []; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) cells.push([(i - (nx - 1) / 2) * cell, (j - (nz - 1) / 2) * cell]);
+      const corner = 4, out = storeRing(W, D, corner);
+      list.push(stackLoops(GRID.socket.map(([y, w, r]) => [y0 + (y || (y0 ? -0.01 : 0)), out, cells.map(([x, z]) => storeRing(w, w, r, x, z))])));
+      if (y0) list.push(prismXZ(out, [], 0, 0.81), prismXZ(out, cells.flatMap(([x, z]) => storeMags(x, z)), 0.8, y0));
+      printed.push({ key:"base" + printed.length, name:X.length * Z.length > 1 ? `Baseplate ${String.fromCharCode(65 + b)}${a + 1} (${nx} × ${nz})` : "Baseplate", solid:mergeSolids(list) });
+    }));
+    return { P:{ W:s.gx * cell, D:s.gy * cell, pieces:printed.length, magnets:s.magnets ? 4 * s.gx * s.gy : 0 }, printed };
+  }
+  function makeDrawer(s, warn, bed){
+    const W = s.dw - 2 * s.play, D = s.dd - 2 * s.play, t = s.wall, floor = Math.max(1.2, Math.min(2, t)), most = [bed[0] - 6, bed[1] - 6]; let { cx, cy } = s;
+    // a compartment bigger than the bed can't be one tray: more of them
+    const need = [Math.ceil(W / most[0]), Math.ceil(D / most[1])]; if (cx < need[0] || cy < need[1]){ cx = Math.max(cx, need[0]); cy = Math.max(cy, need[1]); warn.push(`Made ${cx} × ${cy} compartments: a single one would be bigger than your printer's bed.`); }
+    const cw = W / cx, cd = D / cy, X = storeShare(cx, Math.floor(most[0] / cw + 1e-6)), Z = storeShare(cy, Math.floor(most[1] / cd + 1e-6)), printed = []; let free = [0, 0];
+    Z.forEach((nz, b) => X.forEach((nx, a) => {
+      const w = nx * cw - 0.4, d = nz * cd - 0.4, r = Math.min(3, w / 4, d / 4), list = [stackLoops([[0, storeRing(w - 1, d - 1, Math.max(0.5, r - 0.5)), [storeRing(w - 2 * t - 1, d - 2 * t - 1, Math.max(0.4, r - t))]], [0.5, storeRing(w, d, r), [storeRing(w - 2 * t, d - 2 * t, Math.max(0.4, r - t))]], [s.dh, storeRing(w, d, r), [storeRing(w - 2 * t, d - 2 * t, Math.max(0.4, r - t))]]]),
+        stackLoops([[0, storeRing(w - t - 1, d - t - 1, r), []], [0.5, storeRing(w - t, d - t, r), []], [floor, storeRing(w - t, d - t, r), []]])];
+      const C0 = storeWalls(-w / 2 + t, w / 2 - t, -d / 2 + t, d / 2 - t, nx, nz, t, floor - 0.2, s.dh); list.push(...C0.list); free = [C0.w, C0.d];
+      printed.push({ key:"tray" + printed.length, name:X.length * Z.length > 1 ? `Tray ${String.fromCharCode(65 + b)}${a + 1}` : "Tray", solid:mergeSolids(list) });
+    }));
+    return { P:{ W, D, H:s.dh, cx, cy, cw:free[0], cd:free[1], ch:s.dh - floor, pieces:printed.length }, printed };
+  }
+  function storeMake(raw, bed){
+    const s = storeClean(raw), warn = [], b = Array.isArray(bed) && bed[0] > 60 && bed[1] > 60 ? bed : [256, 256, 256];
+    const made = { bin:makeBin, base:makeBase, drawer:makeDrawer }[s.kind](s, warn, b), P = made.P, checks = [], notes = [], bom = [];
+    const ok = (name, good, why) => checks.push({ name, ok:!!good, why }), f1 = v => (Math.round(v * 10) / 10).toString();
+    if (P.cw){ ok("A finger gets in", Math.min(P.cw, P.cd) >= 16, `each compartment is ${f1(P.cw)} × ${f1(P.cd)} mm inside, ${f1(P.ch)} mm deep`); if (Math.min(P.cw, P.cd) < 16) warn.push("The compartments are narrower than a finger: fewer of them is handier."); }
+    if (s.kind === "bin"){
+      notes.push(`Fits any baseplate with the 42 mm grid (Gridfinity, by Zack Freedman). ${s.lip ? "Another bin stacks on its lip." : "Without the lip, bins don't stack."}`, "Prints standing, with no supports. Two walls are plenty for screws and small parts.");
+      const named = P.written.some(Boolean), left = s.names.split(",").filter(q => q.trim()).length - s.count * s.cx * s.cy;
+      if (P.ledge) notes.push(named ? "The names stand 0.6 mm out of the ledge, in the second filament: one for each bin, or one for each compartment, from the back left." : `The ledge at the back takes a label ${f1(P.ledge)} mm deep.`);
+      if (P.ledge && left > 0) warn.push(`${left} name${left > 1 ? "s" : ""} left over: there are only ${s.count * s.cx * s.cy} compartments.`);
+    } else if (s.kind === "base"){
+      notes.push(`${s.gx} × ${s.gy} squares, ${f1(P.W)} × ${f1(P.D)} mm.${P.pieces > 1 ? ` In ${P.pieces} pieces for your bed: lay them side by side.` : ""}`, "For a drawer, divide its inside by 42 and round down. Bins sit in it by their own weight; magnets hold them when it moves.", "Prints flat, with no supports.");
+    } else notes.push(`${P.cx} × ${P.cy} compartments${P.pieces > 1 ? `, in ${P.pieces} trays that fit your bed and stand side by side` : " in one tray"}.`, `Leaves ${s.play} mm round the edge. Drawers are seldom square: measure at the front and at the back, and use the smaller.`, "Prints standing, with no supports.");
+    if (P.magnets){ bom.push([P.magnets * (s.kind === "bin" ? s.count : 1), "magnets, 6 mm across and 2 mm thick, glued in"]); notes.push("Mark which side of every magnet faces out before you glue: the bin's and the plate's must pull, not push."); }
+    const b0 = solidBounds(made.printed[0].solid).size.map(v => Math.round(v * 10) / 10);
+    return { settings:s, plan:P, printed:made.printed, info:{ ok:checks.every(c => c.ok), checks, notes, bom, warn, size:b0 } };
+  }
+
   global.PRCore = {
     // loft, sweep, thin shells (Session 83) and the mechanical parts library (Session 82)
     loft, sweep, shellSurface,
     flower:{ make:flowerMake, clean:flowerClean, settings:FLOWER_SETTINGS, styles:FLOWER_STYLES, sketch:flowerSketch, power:FLOWER_POWER, wall:FLOWER_WALL },
     bird:{ make:birdMake, clean:birdClean, settings:BIRD_SETTINGS, birds:BIRDS, solar:BIRD_SOLAR, sketch:birdSketch },
     nock:{ make:nockMake, clean:nockClean, settings:NOCK_SETTINGS, presets:NOCK_PRESETS, shown:nockShown },
+    home:{ make:homeMake, clean:homeClean, settings:HOME_SETTINGS, kinds:HOME_KINDS, plastics:HOME_PLASTIC, shown:homeShown, stack:stackLoops },
+    store:{ make:storeMake, clean:storeClean, settings:STORE_SETTINGS, kinds:STORE_KINDS, shown:storeShown, grid:GRID },
     fume:{ make:fumeMake, clean:fumeClean, settings:FUME_SETTINGS, fans:FUME_FANS, displays:FUME_DISPLAYS, switches:FUME_SWITCHES },
     parts:{ list:partList, make:part, clean:partClean, snap, travel:partTravel, fourBarAngle, crankSliderX, overCentre, petalAngle, petalArm, servos:PART_SERVOS, bearings:PART_BEARINGS, fasteners:PART_FASTENERS, boards:PART_BOARDS, rings:PART_RINGS, clearance:PART_CLEARANCE },
     hexToRgb, rgbToHex, colorDist, luma, kmeans, buildCellMap, makeProjector, buildDecalSolids, weldSoup, parseSTL,
@@ -8689,7 +9863,7 @@
     seededRandom, jigsawGrid, jigsawCut, jigsawEdge, jigsawPiece, jigsawSVG, jigsawCutLines, ringField, ringDistance, outlineBand, strokeText,
     gridAround, heightSheet,
     meshEditor, meshTopology, paintCode, paintDecode, triangleGrid, paintHeights, stripeCuts, paintStripes, paintDirection, gradientCuts, gradientLayers, paintGradient, paintSwap, meshShells, paintShells,
-    meshRegions, paintRegions, paintNoise, paintPictureWrap, paintCurvature, curvatureClasses, layerSlots, pauseColours, colourChanges, paintBrush, brushTris, strokeField, strokeTris, paintStroke, areaField, pictureUV, pictureWrapUV, pictureFields, symmetryCopies, areaTris, paintFill, paintPicture, parseOBJ, parse3MFModel,
+    EdgeMap, paintMesh, meshRegions, paintRegions, paintNoise, paintPictureWrap, paintCurvature, curvatureClasses, calmColours, palApart, paletteDetails, changesWith, paintTidy, layWays, meshParts, partClosed, partScore, partStops, partGuess, partHas, partNode, partSpot, partTris, partShape, partTwins, partSplit, partColours, labelValues, valuesInside, nearestFace, layerSlots, pauseColours, colourChanges, paintBrush, brushTris, strokeField, strokeTris, paintStroke, areaField, pictureUV, pictureWrapUV, pictureFields, symmetryCopies, areaTris, paintFill, fillTris, paintPicture, parseOBJ, parse3MFModel,
     PHOTO_CAMS, PHOTO_ANGLES, photoCam, photoXY, photoRef, photoUV, PHOTO_K_MAX, srgbToLab, photoMask, photoModelMask, photoView, photoPalette, photoClasses, photoRaster, photoFit, photoFitCloseness, photoFitFull, photoFitClosenessSteps, photoFitFullSteps, paintFromPhotos, photoBend, photoBendApply, graphCut, cheapestLabels, photoLight, photoUnshade, photoLitBy, photoTriNormals, meshBVH, bvhRaycast,
     samInput, samPrompt, samMask, maskRLE, maskFromRLE, photoMaskTris,
     photoNetInput, photoNetOutput, photoMaskFromMap, keepFigure, cutoutWithMap, edgeOpacity, pictureBackground, cutoutByColour, plateColour, cutoutCombine, photoFixMap, photoFixMask,

@@ -11,7 +11,7 @@ const LIBS = [[/three@[\d.]+\/build\/three\.min\.js/, "three/build/three.min.js"
   const errs = []; p.on("pageerror", e => errs.push(e.message));
   await p.addInitScript(() => { try { localStorage.clear(); } catch (e) {} });
   await p.goto("file://" + path.resolve(process.argv[2] || path.join(__dirname, "index.html")));
-  await p.waitForFunction(() => window.MakerForge && window.MakerForge.rev > 0 && !window.MakerForge.busy, null, { timeout: 60000 });
+  await p.waitForFunction(() => window.MakerForge && window.MakerForge.rev > 0 && !window.MakerForge.busy, null, { timeout: 60000 }); await p.evaluate(() => { const u = window.MakerForge.ui; if (u) u.starts(false); });     // Start from opens by itself the first time
   const settle = () => p.waitForFunction(() => !window.MakerForge.busy, null, { timeout: 60000 }).then(() => p.waitForTimeout(400));
   await p.evaluate(async () => { const sel = document.querySelector("#objectSel"); sel.value = "enclosure"; sel.dispatchEvent(new Event("change")); await new Promise(r => setTimeout(r, 1500));
     const MF = window.MakerForge; MF.examples.drop && MF.examples.drop(); await new Promise(r => setTimeout(r, 600));

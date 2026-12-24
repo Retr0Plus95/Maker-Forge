@@ -56,13 +56,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const search = document.querySelector("#startSearch"), shown = s => all(s).filter(b => !b.hidden && !b.closest("[hidden]")).map(b => b.dataset.k);
     const type = async t => { search.value = t; search.dispatchEvent(new win.Event("input")); await sleep(20); };
     await type("psu");
-    check(shown("#presetGallery button").join() === "PSU box,Bench supply (left),Bench supply (right)", "\"psu\" finds the bench supply halves and the PSU box", shown("#presetGallery button").join());
+    check(shown("#presetGallery .startcard").join() === "PSU box,Bench supply (left),Bench supply (right)", "\"psu\" finds the bench supply halves and the PSU box", shown("#presetGallery button").join());
     await type("esp32");
-    check(shown("#presetGallery button").includes("RGB lamp controller"), "\"esp32\" finds the RGB lamp controller");
+    check(shown("#presetGallery .preset").includes("RGB lamp controller"), "\"esp32\" finds the RGB lamp controller");
     await type("");
     all(".startchips button").find(b => b.dataset.cat === "workshop").click(); await sleep(20);
-    check(shown("#presetGallery button").join() === "RGB lamp controller,Bench supply (left),Bench supply (right)" && shown(".objcard").sort().join() === "birdhouse,flower,fume,nock",
-      "From the workshop: the owner's three boxes and their four objects", `${shown("#presetGallery button")} | ${shown(".objcard")}`);
+    check(shown("#presetGallery .preset").join() === "RGB lamp controller,Bench supply (left),Bench supply (right)" && shown("#presetGallery .objcard").sort().join() === "birdhouse,flower,fume,nock",
+      "From the workshop: the owner's three boxes and their four objects", `${shown("#presetGallery .preset")} | ${shown("#presetGallery .objcard")}`);
     all(".startchips button").find(b => b.dataset.cat === "electronics").click(); await sleep(20);
     check(["RGB lamp controller", "Bench supply (left)", "Raspberry Pi case"].every(k => shown("#presetGallery button").includes(k)), "and among Electronics");
   }

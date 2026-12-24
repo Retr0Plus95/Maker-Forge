@@ -55,7 +55,7 @@
       const log = []; let sigBefore = null;
       for (let step = 0; step < STEPS; step++) {
         if (process.env.UNDO) { await sleep(500); await settle(); sigBefore = sig(); }
-        const icons = $$("#secrail button"); if (icons.length) { const ic = pick(icons); if (ic.getAttribute("aria-pressed") !== "true") { ic.click(); await sleep(15); } }
+        const pages = MF.ui.pages; if (pages.length) { MF.ui.open(pick(pages)); await sleep(15); }
         const ranges = $$("#panel input[type=range]").filter(visible), selects = $$("#panel select").filter(visible),
           checks = $$("#panel input[type=checkbox]").filter(visible), segs = $$("#panel .seg button").filter(visible),
           texts = $$("#panel input[type=text], #panel textarea").filter(visible);

@@ -220,7 +220,7 @@ async function appTests({ win, document, MF, C, settle, sleep }){
     const said = [], clip = { writeText:() => Promise.reject(new Error("NotAllowedError")) };
     Object.defineProperty(win.navigator, "clipboard", { value:clip, configurable:true });
     const press = async (text) => { const notice = document.querySelector("#notice"); notice.textContent = "";
-      for (let i = 0; i < 30; i++){ if ($$("#panel button").some(x => x.textContent === text)) break; const bs = $$("#secrail button"); if (i >= bs.length) break; bs[i].click(); await sleep(20); }
+      for (const pg of MF.ui.pages){ if ($$("#panel button").some(x => x.textContent === text)) break; MF.ui.open(pg); await sleep(20); }
       const b = $$("#panel button").find(x => x.textContent === text); if (!b) return `no "${text}" button`;
       b.click(); await sleep(60); return notice.textContent; };
     said.push(await press("Copy it"));

@@ -40,33 +40,70 @@ const figureKit = () => { globalThis.earcut = globalThis.earcut || require("earc
     await page.route("**/*", r => { const u = r.request().url(); for (const [re, f] of LIBS) if (re.test(u)) return r.fulfill({ path: path.join(NM, f), contentType: "application/javascript" }); r.continue(); });
     page.on("pageerror", e => console.log("  page error:", e.message));
     await page.goto("file://" + FILE);
-    await page.waitForFunction(() => window.MakerForge && !MakerForge.busy, null, { timeout: 120000 });
+    await page.waitForFunction(() => window.MakerForge && !MakerForge.busy, null, { timeout: 120000 }); await page.evaluate(() => { const u = window.MakerForge.ui; if (u) u.starts(false); });     // Start from opens by itself the first time
     return { ctx, page };
   };
   const idle = async page => { await page.waitForTimeout(300); await page.waitForFunction(() => !MakerForge.busy, null, { timeout: 300000 }); await page.waitForTimeout(800); };
-  const preset = async (page, k) => { await page.click(`#presetGallery button[data-k="${k.replace(/"/g, '\\"')}"]`); await idle(page); };
-  const object = async (page, k) => { await page.selectOption("#objectSel", k); await idle(page); };
+  const preset = async (page, k) => { await page.evaluate(k => [...document.querySelectorAll("#presetGallery button.preset")].find(b => b.dataset.k === k).click(), k); await idle(page); };
+  const object = async (page, k) => { await page.evaluate(k => { const s = document.querySelector("#objectSel"); s.value = k; s.dispatchEvent(new Event("change")); }, k); await idle(page); };
   const tab = async (page, k) => { await page.click(`#tabs button[data-k="${k}"]`); await page.waitForTimeout(400); };
   const railPage = async (page, re) => {
-    const i = await page.evaluate(src => [...document.querySelectorAll("#secrail button")].findIndex(b => new RegExp(src, "i").test(b.textContent)), re);
-    if (i >= 0) { await page.click(`#secrail button >> nth=${i}`); await page.waitForTimeout(400); }
+    await page.evaluate(src => { const t = MakerForge.ui.pages.find(t => new RegExp(src, "i").test(t)); if (t) MakerForge.ui.open(t); }, re); await page.waitForTimeout(400);
   };
-  // the Art tab's How it prints page (Raised, Engraved, Inlaid): its own page on a wide screen, a heading on a narrow one
-  const howItPrints = async page => { await page.evaluate(() => { const b = document.querySelector('#secrail button[data-title="How it prints"]');
-    if (b) b.click(); else { const h = [...document.querySelectorAll("#panel h2")].find(x => /How it prints/.test(x.textContent)); if (h) h.scrollIntoView({ block: "start" }); } }); await page.waitForTimeout(500); };
-  const quiet = page => page.evaluate(() => document.querySelector("#notice").classList.remove("show"));
+  // the Art tab's How it prints section (Raised, Engraved, Inlaid)
+  const howItPrints = async page => { await page.evaluate(() => MakerForge.ui.open("How it prints")); await page.waitForTimeout(500); };
+  const quiet = page => page.evaluate(() => { document.querySelector("#notice").classList.remove("show"); const a = document.activeElement; if (a && a.blur) a.blur(); });
   const shot = async (page, file, clip) => { await quiet(page); await page.waitForTimeout(200); await page.screenshot({ path: file, type: "jpeg", quality: 84, clip }); console.log("  " + path.relative(__dirname, file)); };
 
   const scenes = {
+    // Session 98: the Part tool on the test figure (one arm painted, the other suggested), then the whole model by its parts
+    async parts() {
+      const { PC } = figureKit(), f = require("./tools-paint-figure.js")(PC).figure(0.8), s = f.solid, n = s.idx.length / 3, d = Buffer.alloc(84 + 50 * n), file = path.join(TMP, "figure.stl"); d.writeUInt32LE(n, 80);
+      for (let t = 0, o = 84; t < n; t++, o += 2) { o += 12; for (let k = 0; k < 3; k++, o += 12) { const i = 3 * s.idx[3 * t + k]; d.writeFloatLE(s.pos[i], o); d.writeFloatLE(-s.pos[i + 2], o + 4); d.writeFloatLE(s.pos[i + 1], o + 8); } } fs.writeFileSync(file, d);
+      const { ctx, page } = await open(); await page.setInputFiles("#stlInput", file); await page.waitForFunction(() => MakerForge.state.base.type === "stl" && !MakerForge.busy, null, { timeout: 60000 }); await idle(page);
+      await page.evaluate(() => { ["#f0c3a0", "#c8372d", "#27406b", "#5b3a24"].forEach((h, i) => { MakerForge.state.slots[i].hex = h; }); ["Skin", "Red", "Navy", "Brown"].forEach((n, i) => { MakerForge.state.slots[i].name = n; }); MakerForge.rebuild(false); }); await idle(page);
+      await tab(page, "paint"); await railPage(page, "Brush and fill"); if (await page.$('#vDim[aria-pressed="true"]')) await page.click("#vDim"); await page.click('#paintDock [data-d="t-part"]'); await idle(page);
+      const lo = [1e9, 1e9, 1e9]; for (let i = 0; i < s.pos.length; i++) lo[i % 3] = Math.min(lo[i % 3], s.pos[i]);
+      const T = PC.meshTopology(s), cls = f.truth(T), front = name => { const p = f.names.indexOf(name); let b = -1; const c = [0, 0, 0]; let a = 0; for (let t = 0; t < T.n; t++) if (cls[t] === p) { a += T.area[t]; for (let k = 0; k < 3; k++) c[k] += T.cen[3 * t + k] * T.area[t]; } return c.map((v, k) => v / a - lo[k]); };
+      const at = p => page.evaluate(p => { const s = MakerForge.parts[0].solid, lo = [1e9, 1e9, 1e9]; for (let i = 0; i < s.pos.length; i++) lo[i % 3] = Math.min(lo[i % 3], s.pos[i]); const v = MakerForge.camera.position.clone(); v.set(p[0] + lo[0], p[1] + lo[1], p[2] + lo[2]).project(MakerForge.camera); const r = document.querySelector("#view canvas").getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }, front(p));
+      for (const [key, name, twins] of [["2", "body"], ["4", "hair"], ["3", "left leg", true], ["2", "left arm"]]) { await page.keyboard.press(key); const [x, y] = await at(name); await page.mouse.move(x - 3, y); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.up(); await idle(page); if (twins) { await page.keyboard.press("Enter"); await idle(page); } }
+      await shot(page, path.join(IMAGES, "paint-parts.jpg"));
+      await page.evaluate(() => { MakerForge.state.paint.ops = [{ k: "parts", count: 12, slots: [0, 1, 2, 3], turn: 0 }]; MakerForge.paint.repaint(); }); await railPage(page, "Auto colour"); await idle(page);
+      await page.evaluate(() => { const b = [...document.querySelectorAll("#panel .method")].find(b => /^Parts of the model/.test(b.textContent)); if (b) b.click(); }); await idle(page);
+      await shot(page, path.join(IMAGES, "paint-parts-auto.jpg")); await ctx.close();
+    },
     // the whole app on the Make tab, the iron-on patch example
     async overview() { const { ctx, page } = await open(); await preset(page, "Iron-on patch"); await shot(page, path.join(MANUAL, "overview.jpg")); await ctx.close(); },
-    // the Start from sidebar with its pictures, and the app on the phone case
+    // the Start from window with its pictures, and the app on the phone case
     async sidebar() {
       const { ctx, page } = await open(1440, 1000); await preset(page, "Phone case");
+      await shot(page, path.join(IMAGES, "phone-case-example.jpg")); await page.evaluate(() => MakerForge.ui.starts(true)); await page.waitForTimeout(600);
       await page.evaluate(() => { const b = document.querySelector("#startsBody"); if (b) b.scrollTop = 0; });   // from the top: the Find box and the chips
       const box = await (await page.$("#starts")).boundingBox();
-      await shot(page, path.join(MANUAL, "start-sidebar.jpg"), { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 1000 - box.y) });
-      await shot(page, path.join(IMAGES, "phone-case-example.jpg")); await ctx.close();
+      await shot(page, path.join(MANUAL, "start-sidebar.jpg"), { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 1000 - box.y) }); await ctx.close();
+    },
+    // Session 99: things from the home and storage libraries, side by side on a plain ground
+    async home() {
+      const { ctx, page } = await open(1300, 760);
+      const lay = (list, file, cam) => page.evaluate(([list, cam]) => {
+        const C = window.MakerForge.core, scene = new THREE.Scene(); scene.background = new THREE.Color(0xe9eef3);
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x8f99a8, 0.95)); const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(-0.6, 1.2, 0.7); scene.add(sun);
+        const box = new THREE.Box3(), put = (sol, col, at, turn) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(sol.pos), 3)); g.setIndex([...sol.idx]);
+          const flat = g.toNonIndexed(); flat.computeVertexNormals(); const m = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ color:new THREE.Color(col).convertSRGBToLinear(), roughness:0.7, side:THREE.DoubleSide }));
+          m.rotation.set(...(turn || [0, 0, 0])); m.updateMatrixWorld(); const b = new THREE.Box3().setFromObject(m); m.position.set(at[0], at[1] - b.min.y, at[2]); scene.add(m); m.updateMatrixWorld(); box.expandByObject(m); };
+        for (const q of list) { const r = C[q.lib].make(q.set).printed; const p = r[q.part || 0]; put(p.solid, q.col, q.at, q.turn); if (p.letters) put(p.letters, q.ink, [q.at[0], q.at[1] + (q.lift || 0), q.at[2]], q.turn);
+          const w = C[q.lib].make(q.set).plan.written; if (w && w[0]) put(w[0].solid, q.ink, [q.at[0], q.at[1] + C.solidBounds(w[0].solid).mn[1], q.at[2]]); }
+        const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length(), view = new THREE.PerspectiveCamera(26, 1300 / 560, 1, 5000);
+        view.position.set(c.x + cam[0] * size, c.y + cam[1] * size, c.z + cam[2] * size); view.lookAt(c);
+        const R = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true }); R.setPixelRatio(1); R.setSize(1300, 560); R.outputEncoding = THREE.sRGBEncoding; R.render(scene, view); return R.domElement.toDataURL("image/jpeg", 0.86);
+      }, [list, cam]).then(u => { fs.writeFileSync(path.join(IMAGES, file), Buffer.from(u.split(",")[1], "base64")); console.log("  docs/images/" + file); });
+      const up = [-Math.PI / 2, 0, 0], leaf = 0x3f8f6b, clay = 0xc8714a, cream = 0xf0ead8, night = 0x2b3a4a, gold = 0xe0a63a;
+      await lay([{ lib:"home", set:{ kind:"planter", shape:"ribs", twist:30 }, part:0, col:clay, at:[0, 8, 0] }, { lib:"home", set:{ kind:"planter", shape:"ribs", twist:30 }, part:1, col:night, at:[0, 0, 0] },
+        { lib:"home", set:{ kind:"bracket" }, col:gold, at:[185, 0, 10] }, { lib:"home", set:{ kind:"hook" }, col:leaf, at:[-150, 0, 20] },
+        { lib:"home", set:{ kind:"label", names:"BASIL" }, col:cream, ink:leaf, at:[-150, 0, 105], lift:2.4 }, { lib:"home", set:{ kind:"cable" }, col:night, at:[-60, 0, 125] }, { lib:"home", set:{ kind:"plate", holes:1 }, col:cream, at:[40, 0, 130] }], "home-garden.jpg", [0.08, 0.62, 1.02]);
+      await lay([{ lib:"store", set:{ kind:"base", gx:4, gy:2 }, col:night, at:[0, 0, 0] }, { lib:"store", set:{ nx:2, ny:1 }, col:gold, ink:night, at:[-42, 0, -21] }, { lib:"store", set:{ nx:1, ny:1, units:4, cx:1, names:"M3" }, col:leaf, ink:cream, at:[21, 0, -21] },
+        { lib:"store", set:{ nx:2, ny:1, units:3, cx:3, names:"10K, 47K, 1M" }, col:cream, ink:leaf, at:[-42, 0, 80] }, { lib:"store", set:{ kind:"drawer", dw:200, dd:150, cx:3, cy:2, dh:40 }, col:clay, at:[215, 0, 20] }], "bins-trays.jpg", [0.06, 0.78, 0.92]);
+      await ctx.close();
     },
     // Session 33: the business card's example, front (it prints face down, so the view is turned over) and back, in the
     // app, and the two side by side, close up, for the manual
@@ -109,7 +146,7 @@ const figureKit = () => { globalThis.earcut = globalThis.earcut || require("earc
       const page = await ctx.newPage();
       await page.route("**/*", r => { const u = r.request().url(); for (const [re, f] of LIBS) if (re.test(u)) return r.fulfill({ path: path.join(NM, f), contentType: "application/javascript" }); r.continue(); });
       await page.goto("file://" + FILE);
-      await page.waitForFunction(() => window.MakerForge && !MakerForge.busy, null, { timeout: 120000 });
+      await page.waitForFunction(() => window.MakerForge && !MakerForge.busy, null, { timeout: 120000 }); await page.evaluate(() => { const u = window.MakerForge.ui; if (u) u.starts(false); });     // Start from opens by itself the first time
       await page.evaluate(() => document.querySelector('#presetGallery button[data-k="Iron-on patch"]').click()); await idle(page);
       const pics = [];
       const grab = async () => { await quiet(page); await page.waitForTimeout(300); pics.push((await page.screenshot({ type: "jpeg", quality: 88 })).toString("base64")); };
@@ -134,7 +171,7 @@ const figureKit = () => { globalThis.earcut = globalThis.earcut || require("earc
       await page.evaluate(() => { const MF = window.MakerForge; MF.state.items.length = 0; MF.state.active = -1; MF.state.printer.colors = 6; document.querySelector("#objectSel").value = "stl"; });
       await page.setInputFiles("#stlInput", f);
       await page.waitForFunction(() => window.MakerForge.model.colour && window.MakerForge.state.paint.ops.some(o => o.k === "model"), null, { timeout: 180000 });
-      await idle(page); await tab(page, "paint"); await page.evaluate(() => { const b = document.querySelector('#secrail button[data-title="Auto colour"]'); if (b) b.click(); }); await idle(page);
+      await idle(page); await tab(page, "paint"); await page.evaluate(() => { MakerForge.ui.open("Auto colour"); }); await idle(page);
       await shot(page, path.join(IMAGES, "model-colours.jpg")); fs.unlinkSync(f); await ctx.close();
     },
     // Session 20: a photo on a bookshelf, the figure fixed by hand with brush strokes, then lined up again
@@ -160,7 +197,7 @@ const figureKit = () => { globalThis.earcut = globalThis.earcut || require("earc
       await page.waitForFunction(() => { const o = window.MakerForge.paint.photo.op; return o && o.views.length === 1 && window.MakerForge.paint.photo.info(o); }, null, { timeout: 240000 });
       await idle(page);
       // the photo card is on the Auto colour page (the Paint tab opens on the brush)
-      await page.evaluate(() => { const b = document.querySelector('#secrail button[data-title="Auto colour"]'); if (b) b.click(); }); await page.waitForTimeout(300);
+      await page.evaluate(() => { MakerForge.ui.open("Auto colour"); }); await page.waitForTimeout(300);
       const pass = async (re, r, gap, step, far) => {
         await page.evaluate(([src, r]) => { window.MakerForge.paint.ui.photoFixR = r * 100; const b = [...document.querySelectorAll("#panel .seg.tool button")].find(b => new RegExp(src).test(b.textContent)); b.click(); }, [re, r]);
         await page.waitForTimeout(300);

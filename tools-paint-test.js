@@ -51,6 +51,15 @@ console.log("splitting a mesh without cracks");
     const r1 = a1.solid(), r2 = a2.solid(), v0 = C.checkMesh(ball).volume, m4 = C.checkMesh(r2);
     let st = 0; for (let t = 0; t < r2.idx.length; t += 3) { const ys = [0, 1, 2].map(k => r2.pos[r2.idx[t + k] * 3 + 1]); if (hs.some(h => Math.min(...ys) < h - 1e-4 && Math.max(...ys) > h + 1e-4)) st++; }
     check(m4.tris === C.checkMesh(r1).tris && m4.open === 0 && manifold(r2) === 0 && near(m4.volume, v0, v0 * 1e-6) && st === 0, "121 layer cuts at once: the same mesh as one cut at a time, closed, nothing straddles", `${m4.tris} triangles`); }
+  // long thin strips (a cylinder's sides): once 900,000 needles and still not done (Session 98)
+  { const ring = Array.from({ length: 160 }, (_, k) => [35 * Math.cos(2 * Math.PI * k / 160), 35 * Math.sin(2 * Math.PI * k / 160)]), cy = C.extrudePolysAt([{ outer: ring, holes: [] }], 0, 90), e5 = C.meshEditor(cy), done = e5.refine(1.2, 9e5), r5 = e5.solid(), m5 = C.checkMesh(r5), v5 = C.checkMesh(cy).volume;
+    check(done && m5.tris < 2e5 && m5.open === 0 && manifold(r5) === 0 && near(m5.volume, v5, v5 * 1e-6), "a plain 70 mm cylinder in small triangles: done, closed, the same volume, far from the limit", `${m5.tris} triangles`);
+    const areas = s => { const t = C.meshTopology(s); return t; }, T0 = areas(cy), T5 = areas(r5), src5 = e5.source(), sum = new Float64Array(T0.n); let turned = 0, needles = 0;
+    for (let t = 0; t < T5.n; t++) { const o = src5[t]; sum[o] += T5.area[t]; if (T5.nrm[3 * t] * T0.nrm[3 * o] + T5.nrm[3 * t + 1] * T0.nrm[3 * o + 1] + T5.nrm[3 * t + 2] * T0.nrm[3 * o + 2] < 0.999) turned++;
+      const q = [0, 1, 2].map(k => [0, 1, 2].map(j => r5.pos[3 * r5.idx[3 * t + k] + j])), l = Math.max(...[0, 1, 2].map(k => Math.hypot(...[0, 1, 2].map(j => q[k][j] - q[(k + 1) % 3][j])))); if (2 * T5.area[t] / l < 0.15 * l) needles++; }
+    let off = 0; for (let o = 0; o < T0.n; o++) off = Math.max(off, Math.abs(sum[o] - T0.area[o]) / T0.area[o]);
+    check(turned === 0 && off < 1e-4, "each original triangle is covered by its own pieces, no more and no less, and none is turned over", `${(100 * off).toFixed(4)}% off at most`);
+    check(needles < 0.1 * T5.n, "and few of them are needles", `${(100 * needles / T5.n).toFixed(1)}%`); }
   const e4 = C.meshEditor(b); const ok = e4.refine(0.2, 2000);
   check(ok === false && e4.tris() >= 2000 && e4.tris() < 2100, "refinement stops at the triangle budget", e4.tris());
 }
@@ -223,7 +232,7 @@ async function settle() {
     if (st().paint.ops.length + st().items.length !== n) { MF.rebuild(false); await settle(); }
   };
   const toTab = k => $$("#tabs button").find(b => b.dataset.k === k).click();
-  const toPage = t => { const b = $$("#secrail button").find(b => b.dataset.title === t); if (b) b.click(); return !!b; };
+  const toPage = t => MF.ui.open(t);
   const painted = () => { const c = {}; MF.parts.forEach(p => p.paint && p.paint.forEach(v => c[v] = (c[v] || 0) + 1)); return c; };
   console.log("\nthe Paint tab");
   await choose("turned", true);
@@ -235,7 +244,7 @@ async function settle() {
   await choose("turned");
   check(!st().paint.ops.length, "and the example's paint goes quietly when it is taken away", st().paint.ops.length);
   toTab("paint"); await sleep(60);
-  check($$("#secrail button").map(b => b.dataset.title).join("|") === "Paint|Auto colour|Brush and fill|Paint list|Layers and colour changes|Paint detail", "six pages", $$("#secrail button").map(b => b.dataset.title).join(", "));
+  check([...MF.ui.pages].sort().join("|") === "Auto colour|Brush and fill|Layers and colour changes|Paint|Paint detail|Paint list", "six pages", MF.ui.pages.join(", "));
   const vis = [...document.querySelectorAll("#panel > .section")].find(d => !d.hidden);
   check(vis.querySelectorAll(".pswatch[role=radio]").length === st().slots.length, "a big swatch per loaded filament", vis.querySelectorAll(".pswatch[role=radio]").length);
   const methods = ["height", "gradient", "stripes", "dir", "shells", "regions", "noise", "curve", "swap"];

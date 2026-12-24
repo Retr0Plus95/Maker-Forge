@@ -37,10 +37,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check(root.style.getPropertyValue("--accent-ink") === "#ffffff", "and light text on a dark one");
     await openSettings(); all(".schemes button").find(b => b.dataset.scheme === "forest").click(); await sleep(30);
     check(root.getAttribute("data-scheme") === "forest" && !root.style.getPropertyValue("--accent"), "another scheme clears your colour from the page (it stays saved)", saved().accent);
+    // your own "Save my work" switch: this browser's, not the project's (Session 97)
+    await openSettings(); const sw = all("#modal label.check").find(l => /Save my work/.test(l.textContent)).querySelector("input");
+    sw.checked = false; sw.dispatchEvent(new win.Event("change")); await sleep(20);
+    check(saved().autosave === false && !("autosave" in MF.state.view), "Save my work off: kept in this browser, not put in the project"); closeModal();
     // Easy reading's "Back to normal" leaves the colours alone
     document.querySelector("#easyBtn").click(); await sleep(30);
     all("#modal button").find(b => /Back to normal/.test(b.textContent)).click(); await sleep(30);
     check(root.getAttribute("data-scheme") === "forest" && saved().scheme === "forest" && saved().backdrop === "dots", "Easy reading's Back to normal leaves the colours and the background alone");
+    check(saved().autosave === false, "and does not switch saving back on");
     closeModal();
   }
 
@@ -48,24 +53,28 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   {
     const sb = document.querySelector("#startsBody"), shown = s => all(s).filter(b => !b.hidden && !b.closest("[hidden]"));
     const search = document.querySelector("#startSearch"), type = async t => { search.value = t; search.dispatchEvent(new win.Event("input")); await sleep(20); };
-    check(all("#presetGallery button").length === 34 && shown("#presetGallery button").length === 34, "all 34 quick starts (the tests and tools find them the same way)");
+    const qs = "#presetGallery .preset", ob = "#presetGallery .objcard", names = s => shown(s).map(b => b.dataset.k).join();
+    check(all(qs).length === 41 && shown(qs).length === 41, "all 41 quick starts (the tests and tools find them the same way)");
+    // every object is there once: as a card of its own, or as the quick start that is that object just as it comes
+    const types = [...document.querySelector("#objectSel").options].map(o => o.value), cards = all("#presetGallery .startcard").map(b => b.dataset.obj).filter(Boolean);
+    check(types.every(t => cards.filter(c => c === t).length === 1) && cards.length === types.length, "and every object, once", types.filter(t => cards.filter(c => c === t).length !== 1).join());
     await type("lamp");
-    const p = shown("#presetGallery button").map(b => b.dataset.k), o = shown(".objcard").map(b => b.dataset.k);
-    check(p.join() === "Lithophane lamp,RGB lamp controller" && o.includes("flower") && o.includes("lithophane") && !o.includes("nameplate"), "\"lamp\" finds the lithophane lamp, the RGB lamp controller, the lithophane and the flower lamp", `${p} | ${o}`);
+    const p = names(qs), o = names(ob);
+    check(p === "Lithophane,Lithophane lamp,RGB lamp controller" && o === "flower", "\"lamp\" finds the lithophane lamp, the RGB lamp controller, the lithophane and the flower lamp", `${p} | ${o}`);
     await type("arrow");
-    check(shown(".objcard").map(b => b.dataset.k).join() === "nock" && document.querySelector("#presetGallery").hidden, "\"arrow\" finds the arrow nocks, and hides the quick starts' heading when none match");
+    check(names("#presetGallery .startcard") === "nock" && shown("#startsBody .startgroup .objcat").length === 1, "\"arrow\" finds the arrow nocks, and only their group's heading is left", names("#presetGallery .startcard"));
     await type("zzqx");
     check(!document.querySelector("#startsNone").hidden, "nothing matching says so");
     await type("");
     all(".startchips button").find(b => b.dataset.cat === "workshop").click(); await sleep(20);
-    check(shown(".objcard").map(b => b.dataset.k).sort().join() === "birdhouse,flower,fume,nock" && shown("#presetGallery button").length === 3, "From the workshop: the owner's own projects (the flower lamp, the bird house, the nocks, the fume extractor, and their three boxes)");
+    check(shown(ob).map(b => b.dataset.k).sort().join() === "birdhouse,flower,fume,nock" && shown(qs).length === 3, "From the workshop: the owner's own projects (the flower lamp, the bird house, the nocks, the fume extractor, and their three boxes)");
     all(".startchips button").find(b => b.dataset.cat === "electronics").click(); await sleep(20);
-    check(shown("#presetGallery button").map(b => b.dataset.k).includes("Raspberry Pi case") && shown(".objcard").map(b => b.dataset.k).sort().join() === "enclosure,phonecase", "Electronics: the boxes and cases, quick starts and objects");
+    check(["Raspberry Pi case", "Project box", "Phone case", "Circuit board"].every(k => names(qs).split(",").includes(k)) && !shown(ob).length && !shown(qs).some(b => /keychain|Lithophane$/.test(b.dataset.k)), "Electronics: the boxes, the cases and the circuit board", names(qs));
     all(".startchips button").find(b => b.dataset.cat === "all").click(); await sleep(20);
     const heads = all("#startsBody .objcat").map(h => h.textContent);
-    check(["Names and signs", "From a picture", "Gifts and décor", "Electronics", "Workshop and repair", "Hobbies and outdoors"].every(h => heads.includes(h)) && !heads.includes("Functional"),
-      "the objects grouped by what they are for (\"Functional\" had eight)", heads.join(" | "));
-    check(all(".objcard .newbadge").map(b => b.closest(".objcard").dataset.k).sort().join() === "birdhouse,flower,fume,nock", "the newest objects carry a New badge");
+    check(["Names, tags and cards", "Signs and letters", "Photos and pictures", "Gifts and decorations", "Toys, puzzles and sport", "Electronics and phones", "Repair and mechanics", "Home and garden", "Storage and drawers", "Basic shapes and your own"].every(h => heads.includes(h)),
+      "everything grouped by what it is for", heads.join(" | "));
+    check(all("#presetGallery .newbadge").map(b => b.closest(".startcard").dataset.k).sort().join() === "Bin baseplate,Drawer tray,Flowerpot,Plant labels,Shelf bracket,Storage bin,Wall hook,fume,home", "the newest objects and quick starts carry a New badge", all("#presetGallery .newbadge").map(b => b.closest(".startcard").dataset.k).join());
     await type("nock"); search.dispatchEvent(new win.KeyboardEvent("keydown", { key:"Enter" })); await settle();
     check(MF.state.base.type === "nock", "Enter opens the first thing found");
     await type("");
@@ -75,16 +84,34 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check(document.querySelector("#startsBody").classList.contains("small") && saved().tiles === "small", "small pictures: three to a row");
   }
 
+  console.log("\nStart from: the window, the first visit, pinned");
+  {
+    const app = document.querySelector(".app"), starts = document.querySelector("#starts"), key = k => document.dispatchEvent(new win.KeyboardEvent("keydown", { key:k, bubbles:true }));
+    MF.ui.starts(false); check(!app.classList.contains("starts-open") && saved().seen === true, "closed once, it is remembered: the next visit starts with the model");
+    document.querySelector("#crumb").click(); await sleep(60);
+    check(app.classList.contains("starts-open") && document.querySelector(".sheet").inert === true && starts.getAttribute("role") === "dialog", "the object's name over the settings opens it; the page behind can't be reached");
+    key("Escape"); await sleep(20); check(!app.classList.contains("starts-open") && !document.querySelector(".sheet").inert, "Escape closes it");
+    document.querySelector("#startBtn").click(); await sleep(60); all("#presetGallery button").find(b => b.dataset.k === "Phone case").click(); await settle();
+    check(MF.state.base.type === "phonecase" && !app.classList.contains("starts-open"), "choosing something closes it and shows the model");
+    check(document.querySelector("#presetGallery [data-k='Phone case']").getAttribute("aria-pressed") === "true", "and it is marked as the one you have");
+    // pinned: a sidebar beside the model, on a wide screen
+    Object.defineProperty(win, "innerWidth", { value:1500, configurable:true }); win.dispatchEvent(new win.Event("resize")); await sleep(20);
+    document.querySelector("#startBtn").click(); await sleep(40); document.querySelector("#startsPin").click(); await sleep(40);
+    check(app.classList.contains("pinned") && !app.classList.contains("starts-open") && saved().pin === true && starts.getAttribute("role") === "complementary" && !document.querySelector(".sheet").inert, "pinned: it stands beside the model, kept in this browser");
+    document.querySelector("#startsPin").click(); await sleep(20); check(!app.classList.contains("pinned") && saved().pin === false, "and unpinned");
+  }
+
   console.log("\nread back from this browser, cleaned");
   {
-    const bad = JSON.stringify({ scheme:"<b>", accent:"red;}body{x", backdrop:5, tiles:"huge", recent:["object:nock", "<img src=x>", 7, "preset:Name keychain", "object:a/b"], ui:1.3, contrast:"high" });
+    const bad = JSON.stringify({ scheme:"<b>", accent:"red;}body{x", backdrop:5, tiles:"huge", recent:["object:nock", "<img src=x>", 7, "preset:Bench supply (left)", "preset:Name keychain", "object:a/b"], pin:"yes", seen:1, ui:1.3, contrast:"high" });
     const env2 = boot(file, { storage:{ "makerforge.prefs":bad } }); await sleep(800);
     const r2 = env2.window.document.documentElement, MF2 = env2.window.MakerForge;
     const p2 = JSON.parse(env2.window.localStorage.getItem("makerforge.prefs") || "{}");
     check(!r2.hasAttribute("data-scheme") && !r2.hasAttribute("data-backdrop") && !r2.style.getPropertyValue("--accent") && r2.getAttribute("data-contrast") === "high",
       "odd saved values give the defaults (and the good ones, like high contrast, stay)");
     const rec = [...env2.window.document.querySelectorAll("#recentRow button")].map(b => b.dataset.recent);
-    check(rec.join() === "object:nock,preset:Name keychain", "the recent picks keep only real ones", rec.join());
+    check(rec.join() === "object:nock,preset:Bench supply (left),preset:Name keychain", "the recent picks keep only real ones (a name with brackets too)", rec.join());
+    check(env2.window.document.querySelector(".app").classList.contains("starts-open"), "and Start from opens by itself the first time");
     const env3 = boot(file, { storage:{ "makerforge.prefs":JSON.stringify({ scheme:"retro", backdrop:"blueprint", contrast:"high" }) } }); await sleep(800);
     const r3 = env3.window.document.documentElement;
     check(r3.getAttribute("data-scheme") === "retro" && r3.getAttribute("data-backdrop") === "blueprint" && r3.getAttribute("data-contrast") === "high", "a saved scheme and background come back when the page opens, with high contrast on top");

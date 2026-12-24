@@ -81,7 +81,7 @@ if (env.CSP === "site") {
   });
 }
 
-const shots = [], findings = [], notes = [];
+const shots = [], findings = [], notes = []; let firstLook = false;
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 let shotN = 0;
 
@@ -94,7 +94,7 @@ function pageLayout() {
   if (de.scrollWidth > vw + 1 && getComputedStyle(document.body).overflowX !== "hidden") out.push(`page scrolls sideways (${de.scrollWidth} px in a ${vw} px window)`);
   // the app bar (Session 21): every button on the screen (a Download button past the edge cannot be pressed)
   // and the section icons (Session 26: on a phone the Export tab's last four were past the edge)
-  for (const b of document.querySelectorAll(".appbar button, .secrail button")) {
+  for (const b of document.querySelectorAll(".appbar button, .secrail button, .sheet-head button, .viewtools > button, .viewtools .vopen")) {
     if (!vis(b)) continue; const r = b.getBoundingClientRect();
     if (r.right > vw + 1 || r.left < -1) out.push(`off the screen: ${name(b)}`);
   }
@@ -130,7 +130,7 @@ function pageLayout() {
   }
   // HUD: pills must not sit under the view buttons, and neither may leave the view
   const stage = document.querySelector("#view"), vt = document.querySelector(".viewtools");
-  const hud = [...document.querySelectorAll(".hudpills .pill, #notice, .explode")].filter(vis);
+  const hud = [...document.querySelectorAll(".hudpills .pill, #notice, #sectionBox")].filter(vis);
   if (vt && vis(vt)) {
     const a = vt.getBoundingClientRect();
     for (const el of hud) {
@@ -194,6 +194,12 @@ function pageCoverage() {
     await page.waitForFunction(() => window.MakerForge && window.MakerForge.rev > 0 && !window.MakerForge.busy, null, { timeout: 60000 })
       .catch(e => { console.error(`${label}: the app did not start. Errors so far:\n  ${errors.slice(-15).join("\n  ") || "(none)"}`); throw e; });
     await page.evaluate(() => document.fonts.ready);
+    // the first visit: Start from opens by itself; the first page checks it, the others close it
+    if (!firstLook) { firstLook = true;
+      const f = await page.evaluate(() => ({ open: document.querySelector(".app").classList.contains("starts-open"), inert: document.querySelector(".sheet").inert, cards: document.querySelectorAll("#presetGallery .startcard").length }));
+      if (!f.open || !f.inert || f.cards < 45) findings.push({ where: "the first visit", what: "Start from did not open by itself: " + JSON.stringify(f) });
+      await shot(page, "first-visit", "The first visit: Start from is open"); await page.keyboard.press("Escape"); }
+    await page.evaluate(() => { const u = window.MakerForge.ui; if (u) u.starts(false); });
     return page;
   }
   const settle = page => page.evaluate(async () => {
@@ -259,22 +265,22 @@ function pageCoverage() {
     const tabs = (await page.evaluate(() => [...document.querySelectorAll("#tabs button")].map(b => b.dataset.k))).filter(t => t !== "make");
     for (const t of tabs) {
       await byText(page, "#tabs button", t); await page.waitForTimeout(150);
-      const n = await page.evaluate(() => document.querySelectorAll("#secrail button").length);
+      const pages = await page.evaluate(() => window.MakerForge.ui.pages), n = pages.length;
       for (let i = 0; i < (env.PAGES === "0" ? 1 : n); i++) {
-        await page.evaluate(i => { const b = document.querySelectorAll("#secrail button")[i]; if (b && b.getAttribute("aria-pressed") !== "true") b.click(); }, i);
+        await page.evaluate(t => window.MakerForge.ui.open(t), pages[i]);
         await page.waitForTimeout(120);
-        const title = await page.evaluate(() => (document.querySelector("#sheetTitle") || {}).textContent || "");
+        const title = pages[i];
         await shot(page, `tab-${t}-${i}`, `${t} tab, page ${i + 1}/${n}: ${title}`);
       }
     }
     for (const [btn, cap] of [["#settingsBtn", "Settings dialog"], ["#aboutBtn", "About dialog"]]) {
-      await page.click(btn); await page.waitForTimeout(200); await shot(page, cap, cap);
+      await page.click("#moreBtn"); await page.click(btn); await page.waitForTimeout(200); await shot(page, cap, cap);
       await page.click("#modalClose"); await page.waitForTimeout(100);
     }
     await byText(page, "#tabs button", "make");
   }
   // quick starts
-  const presets = ONLY && !env.PRESETS ? [] : await page.evaluate(() => [...document.querySelectorAll("#presetGallery button")].map(b => b.dataset.k));
+  const presets = ONLY && !env.PRESETS ? [] : await page.evaluate(() => [...document.querySelectorAll("#presetGallery button.preset")].map(b => b.dataset.k));
   const printRows = [];
   for (const k of presets) {
     await page.evaluate(k => [...document.querySelectorAll("#presetGallery button")].find(b => b.dataset.k === k).click(), k);
@@ -296,11 +302,11 @@ function pageCoverage() {
     await page.evaluate(obj => { const s = document.querySelector("#objectSel"); s.value = obj; s.dispatchEvent(new Event("change")); }, obj);
     await settle(page);
     const info = await modelInfo(page, "object " + obj);
-    const n = await page.evaluate(() => document.querySelectorAll("#secrail button").length);
+    const pages = await page.evaluate(() => window.MakerForge.ui.pages), n = pages.length;
     for (let i = 0; i < (env.PAGES === "0" ? 1 : n); i++) {
-      await page.evaluate(i => { const b = document.querySelectorAll("#secrail button")[i]; if (b && b.getAttribute("aria-pressed") !== "true") b.click(); }, i);
+      await page.evaluate(t => window.MakerForge.ui.open(t), pages[i]);
       await page.waitForTimeout(120);
-      const title = await page.evaluate(() => (document.querySelector("#sheetTitle") || {}).textContent || "");
+      const title = pages[i];
       await shot(page, `object-${obj}-${i}`, `Object ${obj}, Make page ${i + 1}/${n}: ${title}`, i ? {} : info);
     }
   }
@@ -646,11 +652,11 @@ function pageCoverage() {
       return out;
     });
     await byText(page, "#tabs button", "make");
-    await page.evaluate(() => { const b = document.querySelector('#secrail button[data-title="Split into parts"]'); if (b) b.click(); }); await settle(page);
+    await page.evaluate(() => { window.MakerForge.ui.open("Split into parts"); }); await settle(page);
     await shot(page, "split-assembled", `A 300 mm project box on a 256 mm bed, made in ${sp.n} parts that screw together`, await modelInfo(page, "split box"));
-    await page.click("#vLayout"); await settle(page);
+    await page.evaluate(() => document.querySelector("#vLayout").click()); await settle(page);
     await shot(page, "split-laid-out", `The same box laid out as it prints: ${sp.plates} plates`, {});
-    await page.click("#vLayout"); await settle(page);
+    await page.evaluate(() => document.querySelector("#vLayout").click()); await settle(page);
     await page.evaluate(p => { const [pr, en] = JSON.parse(p), MF = window.MakerForge; Object.assign(MF.state.printer, pr); MF.state.base.enclosure = en; MF.rebuild(false); }, keepPrinter); await settle(page);
     const sizeOk = sp.sizes.length === 2 * sp.plates && sp.sizes.every(z => Array.isArray(z) && z[0] <= 256 && z[1] <= 256 && z[2] <= 260);
     if (sp.n !== 2 || sp.open || sp.warn.length || !sp.fits || !sizeOk || sp.stls < 4 || !/heat inserts/.test(sp.howto) || !sp.readme) findings.push({ where: "split box", what: JSON.stringify(sp) });
@@ -664,7 +670,7 @@ function pageCoverage() {
       const sel = document.querySelector("#objectSel"); sel.value = "turned"; sel.dispatchEvent(new Event("change")); await settle();
       MF.state.paint.ops = [{ k:"height", slots:[0, 1], cuts:[45] }]; MF.paint.repaint(); await settle();
       [...document.querySelectorAll("#tabs button")].find(b => b.dataset.k === "paint").click(); await sleep(100);
-      [...document.querySelectorAll("#secrail button")].find(b => b.dataset.title === "Brush and fill").click(); await sleep(100);
+      MF.ui.open("Brush and fill"); await sleep(100);
       MF.paint.ui.tool = "brush"; MF.paint.ui.slot = Math.min(2, MF.state.slots.length - 1); MF.paint.ui.r = 5;
       const r = document.querySelector("#view canvas").getBoundingClientRect();
       return { x: r.left + r.width/2, y: r.top + r.height/2, ops: MF.state.paint.ops.length };
@@ -699,9 +705,12 @@ function pageCoverage() {
     const exp = await page.evaluate(async () => {
       const MF = window.MakerForge, parts = MF.exportParts(), zip = await MF.paint.buildZip(parts, "vase"), u8 = await zip.file("model-bambu.3mf").async("uint8array");
       // the filament each triangle in the file prints in: its paint, or its part's own filament (a brim too)
-      const c = {}; parts.forEach(p => { const n = p.idx.length / 3; for (let t = 0; t < n; t++){ const v = p.paint && p.paint[t] !== 255 ? p.paint[t] : p.slot; c[v] = (c[v] || 0) + 1; } });
+      // (and the slivers with two corners closer than the file's 0.0001 mm, which are nothing once it is written: only those may be missing)
+      const c = {}, thin = {}, near = (p, a, b) => Math.hypot(...[0, 1, 2].map(k => p.pos[3*a + k] - p.pos[3*b + k])) < 2e-4;
+      parts.forEach(p => { const n = p.idx.length / 3; for (let t = 0; t < n; t++){ const v = p.paint && p.paint[t] !== 255 ? p.paint[t] : p.slot, [a, b, d] = p.idx.slice(3*t, 3*t + 3); c[v] = (c[v] || 0) + 1;
+        if (near(p, a, b) || near(p, b, d) || near(p, a, d)) thin[v] = (thin[v] || 0) + 1; } });
       let b = ""; for (let i = 0; i < u8.length; i += 0x8000) b += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
-      return { b64: btoa(b), counts: JSON.stringify(c), parts: parts.map(p => `${p.name} ${p.slot} ${p.idx.length / 3}`).join(", ") };
+      return { b64: btoa(b), counts: JSON.stringify(c), thin, parts: parts.map(p => `${p.name} ${p.slot} ${p.idx.length / 3}`).join(", ") };
     });
     const f3 = path.join(OUT, "painted.3mf"); fs.writeFileSync(f3, Buffer.from(exp.b64, "base64"));
     await page.evaluate(() => { const sel = document.querySelector("#objectSel"); sel.value = "stl"; });
@@ -711,11 +720,12 @@ function pageCoverage() {
     // the opened file only: a picture still on the project is laid on the new model as a fresh decal
     const back = await page.evaluate(() => { const MF = window.MakerForge, c = {};
       MF.parts.filter(p => "importPaint" in p).forEach(p => { const n = p.solid.idx.length / 3; for (let t = 0; t < n; t++){ const v = p.paint && p.paint[t] !== 255 ? p.paint[t] : p.slot; c[v] = (c[v] || 0) + 1; } });
-      return { type:MF.state.base.type, counts:JSON.stringify(c), parts:MF.parts.map(p => `${p.name} ${p.slot} ${p.solid.idx.length / 3}`).join(", ") }; });
+      return { type:MF.state.base.type, counts:JSON.stringify(c), open:MF.parts.filter(p => "importPaint" in p).reduce((a, p) => a + MF.core.checkMesh(p.solid).open, 0), parts:MF.parts.map(p => `${p.name} ${p.slot} ${p.solid.idx.length / 3}`).join(", ") }; });
     fs.unlinkSync(f3);
-    if (back.type !== "stl" || back.counts !== exp.counts) findings.push({ where:"painted 3mf", what:`exported ${exp.counts} (${exp.parts}), read back ${back.counts} (${back.type}: ${back.parts})` });
+    const [went, came] = [exp.counts, back.counts].map(t => JSON.parse(t)), kept = Object.keys({ ...went, ...came }).every(k => { const lost = (went[k] || 0) - (came[k] || 0); return lost >= 0 && lost <= (exp.thin[k] || 0); });
+    if (back.type !== "stl" || !kept || back.open) findings.push({ where:"painted 3mf", what:`exported ${exp.counts} (${exp.parts}), read back ${back.counts} (${back.type}: ${back.parts})` });
     await shot(page, "paint-reimported", "A painted Bambu 3mf opened again: the paint is kept");
-    notes.push(`painter: a mouse stroke of ${brushed.pts} points; a painted 3mf read back ${back.counts === exp.counts ? "with every triangle's colour" : "DIFFERENT"}`);
+    notes.push(`painter: a mouse stroke of ${brushed.pts} points; a painted 3mf read back ${kept && !back.open ? "with every triangle's colour" : "DIFFERENT"}`);
   }
   // ---------- colour from a photo: a plain figure, then a photo of its front and one of its back (Session 16) ----------
   {
@@ -736,7 +746,7 @@ function pageCoverage() {
     await settle(page);
     await page.evaluate(async () => {
       [...document.querySelectorAll("#tabs button")].find(b => b.dataset.k === "paint").click(); await new Promise(r => setTimeout(r, 100));
-      const b = [...document.querySelectorAll("#secrail button")].find(b => b.dataset.title === "Auto colour"); if (b) b.click();
+      window.MakerForge.ui.open("Auto colour");
     });
     // Session 30: the helper thread colours it, whatever its size (below, the page does it again from nothing)
     await page.evaluate(() => { window.MakerForge.paint.photo.helperMin = 0; });
@@ -794,7 +804,7 @@ function pageCoverage() {
       await shot(page, "paint-patterns", "Easy reading: a pattern on each filament, to tell them apart without colour");
       if (diff < 2000) findings.push({ where: "filament patterns", what: `switching patterns on changed only ${diff} pixels of the view` });
       await page.evaluate(() => { const MF = window.MakerForge; MF.paint.prefs.patterns = false; MF.paint.applyPrefs(); MF.render(); });
-      await page.evaluate(() => { const b = [...document.querySelectorAll("#secrail button")].find(b => b.dataset.title === "Layers and colour changes"); if (b) b.click(); });
+      await page.evaluate(() => { window.MakerForge.ui.open("Layers and colour changes"); });
       await page.waitForTimeout(200);
       const lay = await page.evaluate(() => { const MF = window.MakerForge, L = MF.checks.layers; MF.paint.showLayerCut(true, 60); return L ? { changes: L.changes, busiest: L.busiest, text: (document.querySelector("#layerSum") || {}).textContent || "" } : null; });
       await settle(page);
@@ -816,7 +826,12 @@ function pageCoverage() {
     // a model file that is not the right one is refused before it runs (from the CDN, or from models/ under CSP=site)
     const bad = r2 => r2.fulfill({ status: 200, contentType: "application/octet-stream", headers: { "access-control-allow-origin": "*" }, body: Buffer.from("not the model") });
     await page.route(/(gh\/Retr0Plus95\/Maker-Forge@[^/]+|127\.0\.0\.1:\d+)\/models\/u2netp\.onnx/, bad);
-    const clicked = await aiClick(); await page.waitForTimeout(500); await aiIdle();
+    // (Session 98) the runtime arrives after the wrong model was refused: its progress must not take the place of what went wrong
+    const late = async r2 => { await new Promise(q => setTimeout(q, 1500)); await r2.fallback().catch(() => {}); };
+    await page.route(/ort-wasm-simd-threaded\.wasm/, late);
+    const clicked = await aiClick(); await page.waitForTimeout(3000); const line = await page.evaluate(() => [document.querySelector("#statusLine").textContent, document.querySelector("#progress").classList.contains("on")]); await aiIdle();
+    await page.unroute(/ort-wasm-simd-threaded\.wasm/, late);
+    if (/Downloading/.test(line[0]) || line[1]) findings.push({ where: "AI figure finder", what: `after a refused file it still says it is downloading: ${JSON.stringify(line)}` });
     const refused = await page.evaluate(() => ({ ai: !!window.MakerForge.paint.photo.op.views[0].ai, notice: document.querySelector("#notice").textContent }));
     await page.unroute(/(gh\/Retr0Plus95\/Maker-Forge@[^/]+|127\.0\.0\.1:\d+)\/models\/u2netp\.onnx/, bad);
     if (!clicked || refused.ai || !/was not the one it should be/.test(refused.notice)) findings.push({ where: "AI figure finder", what: `a wrong model file was not refused: ${JSON.stringify(refused)}` });
@@ -836,7 +851,7 @@ function pageCoverage() {
     let fixR = null;
     {
       // back to the photo card (the layers page is showing), then the Take away brush
-      await page.evaluate(() => { const b = [...document.querySelectorAll("#secrail button")].find(b => b.dataset.title === "Auto colour"); if (b) b.click(); });
+      await page.evaluate(() => { window.MakerForge.ui.open("Auto colour"); });
       await page.waitForTimeout(300);
       await page.evaluate(() => { const b = [...document.querySelectorAll("#panel .seg.tool button")].find(b => /Take away/.test(b.textContent)); if (b) b.click(); });
       await page.waitForTimeout(300);
@@ -1048,7 +1063,7 @@ function pageCoverage() {
       const layout = await ph.evaluate(pageLayout); layout.forEach(t => findings.push({ where: "phone " + obj, what: t }));
       shots.push({ file, caption: `Phone: ${obj}`, layout, ...info });
     }
-    // Session 21: what a phone needs: Start from as a drawer, the More menu, the views folded, the settings scrolling
+    // Session 21: what a phone needs: Start from over the whole screen, the More menu, the views folded, the settings scrolling
     const ev = f => ph.evaluate(f);
     const layoutMode = await ev(() => document.documentElement.dataset.layout);
     await ph.click("#startBtn"); await ph.waitForTimeout(300);

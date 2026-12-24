@@ -151,7 +151,7 @@ const check = (ok, what, got) => { console.log(`${ok ? "  ok  " : "  FAIL"} ${wh
     check(!MF.enclosure.warn.some(w => /lid's lip|left out/.test(w.t)) && E().h > 16, "one too big to go lower: the box gets taller", `h 16 → ${E().h}, ${MF.enclosure.warn.map(w => w.t).join("; ")}`);
     // a board's own port is not a panel part
     await fresh({ w:110, d:80, h:40, lid:"screw", board:"pi", cut:[] });
-    [...document.querySelectorAll("#secrail button")].find(b => b.dataset.title === "Board mounts").click(); await sleep(30);
+    MF.ui.open("Board mounts"); await sleep(30);
     await press(/^Add this board's ports$/);
     check(E().cut.some(c => c.kind === "jack35" && c.auto === "ports") && !MF.enclosure.warn.some(w => /reaches/.test(w.t)), "a board's own audio jack is not checked as a panel jack", MF.enclosure.warn.map(w => w.t).join("; "));
   }
@@ -171,16 +171,16 @@ const check = (ok, what, got) => { console.log(`${ok ? "  ok  " : "  FAIL"} ${wh
     // moving parts: the mechanisms' gap kept with the printer, and a new one starting with it
     const sel = document.querySelector("#objectSel"); sel.value = "mech"; sel.dispatchEvent(new win.Event("change")); await settle(); await make();
     MF.state.base.fit.gap = 0.35; MF.rebuild(false); await settle(); await make();
-    const fitPage = [...document.querySelectorAll("#secrail button")].find(b => b.dataset.title === "Fit"); if (fitPage) { fitPage.click(); await sleep(50); }
+    MF.ui.open("Fit"); await sleep(50);
     const kb = [...document.querySelectorAll("#panel button")].find(b => /^Keep 0\.35 mm for every new part$/.test(b.textContent)); if (kb) { kb.click(); await settle(); }
     check(kb && stored().fit.move === 0.35 && MF.defaults.fit && MF.defaults.fit.gap === 0.35, "the moving parts' gap kept with the printer: new parts start with it", JSON.stringify(stored().fit));
     // every test print from the printer's page
     [...document.querySelectorAll("#tabs button")].find(b => b.dataset.k === "colour").click(); await sleep(60);
-    const rail = [...document.querySelectorAll("#secrail button")].find(b => b.dataset.title === "Fits (from the calibration card)"); if (rail) { rail.click(); await sleep(60); }
+    MF.ui.open("Fits (from the calibration card)"); await sleep(60);
     const go = [...document.querySelectorAll("#panel button")].find(b => /^Project boxes: the calibration card$/.test(b.textContent)); if (go) { go.click(); await settle(); }
     check(go && MF.state.base.type === "enclosure" && E().test === true && E().testKind === "holders", "Project boxes: the calibration card opens it, ready to print");
     [...document.querySelectorAll("#tabs button")].find(b => b.dataset.k === "colour").click(); await sleep(60);
-    const rail2 = [...document.querySelectorAll("#secrail button")].find(b => b.dataset.title === "Fits (from the calibration card)"); if (rail2) { rail2.click(); await sleep(60); }
+    MF.ui.open("Fits (from the calibration card)"); await sleep(60);
     const go2 = [...document.querySelectorAll("#panel button")].find(b => /^Moving parts: the fit test$/.test(b.textContent)); if (go2) { go2.click(); await settle(); }
     check(go2 && MF.state.base.type === "mech" && MF.state.base.mech.kind === "coupon", "Moving parts: the fit test opens the mechanisms' fit test");
     sel.value = "enclosure"; sel.dispatchEvent(new win.Event("change")); await settle();
@@ -191,8 +191,7 @@ const check = (ok, what, got) => { console.log(`${ok ? "  ok  " : "  FAIL"} ${wh
   {
     delete MF.state.printer.fitMat;                          // (the card's picks, kept for PLA, would stand over these)
     [...document.querySelectorAll("#tabs button")].find(b => b.dataset.k === "colour").click(); await sleep(60);
-    const rail = [...document.querySelectorAll("#secrail button")].find(b => b.dataset.title === "Fits (from the calibration card)");
-    if (rail) { rail.click(); await sleep(60); }
+    const rail = MF.ui.open("Fits (from the calibration card)"); await sleep(60);
     const grp = rail && document.querySelector("#panel"), n = grp ? grp.querySelectorAll('input[type="number"], input.num, .field input').length : 0;
     check(grp && n >= Object.keys(F.defaults).length, "Settings → Printer has the fits as numbers", n);
     await fresh({ w:110, d:80, h:40, lid:"screw" });

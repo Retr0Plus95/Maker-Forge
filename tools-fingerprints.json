@@ -108,8 +108,8 @@
   },
   {
    "name": "Picture (Charcoal)",
-   "tris": 2120,
-   "vol": 194,
+   "tris": 2084,
+   "vol": 193.1,
    "size": [
     30.47,
     1.5,
@@ -117,13 +117,13 @@
    ]
   },
   {
-   "name": "Picture (Fox orange)",
-   "tris": 1944,
-   "vol": 525,
+   "name": "Picture (Red)",
+   "tris": 1956,
+   "vol": 525.9,
    "size": [
     25.27,
     1.5,
-    21.53
+    21.67
    ]
   }
  ],
@@ -508,6 +508,40 @@
     129,
     15.99,
     129
+   ]
+  }
+ ],
+ "object home": [
+  {
+   "name": "Hook",
+   "tris": 584,
+   "vol": 12350.2,
+   "size": [
+    43.24,
+    18,
+    60
+   ]
+  }
+ ],
+ "object store": [
+  {
+   "name": "Bin",
+   "tris": 1528,
+   "vol": 45272.2,
+   "size": [
+    83.5,
+    39.1,
+    41.5
+   ]
+  },
+  {
+   "name": "Letters SCREWS, NUTS",
+   "tris": 2424,
+   "vol": 122.9,
+   "size": [
+    76.44,
+    0.62,
+    9.2
    ]
   }
  ],
@@ -1054,7 +1088,7 @@
  "object sphere": [
   {
    "name": "Object",
-   "tris": 91520,
+   "tris": 85760,
    "vol": 179479,
    "size": [
     70,
@@ -1189,17 +1223,7 @@
    ]
   },
   {
-   "name": "Picture (Black TPU)",
-   "tris": 2124,
-   "vol": 194.1,
-   "size": [
-    30.47,
-    1.5,
-    23.8
-   ]
-  },
-  {
-   "name": "Picture (Cream TPU)",
+   "name": "Picture (Cream)",
    "tris": 192,
    "vol": 9.5,
    "size": [
@@ -1209,13 +1233,23 @@
    ]
   },
   {
-   "name": "Picture (Coral TPU)",
-   "tris": 1920,
-   "vol": 524.9,
+   "name": "Picture (Charcoal)",
+   "tris": 2084,
+   "vol": 193.1,
+   "size": [
+    30.47,
+    1.5,
+    23.8
+   ]
+  },
+  {
+   "name": "Picture (Red)",
+   "tris": 1956,
+   "vol": 525.9,
    "size": [
     25.27,
     1.5,
-    21.53
+    21.67
    ]
   }
  ],
@@ -1251,7 +1285,7 @@
    ]
   },
   {
-   "name": "Picture (Yellow TPU)",
+   "name": "Picture (Gold)",
    "tris": 1224,
    "vol": 181.4,
    "size": [
@@ -1268,6 +1302,90 @@
     101.73,
     0.8,
     22
+   ]
+  }
+ ],
+ "preset Business card": [
+  {
+   "name": "Card",
+   "tris": 71532,
+   "vol": 5438.5,
+   "size": [
+    85.61,
+    1.56,
+    53.99
+   ]
+  },
+  {
+   "name": "Gold",
+   "tris": 12620,
+   "vol": 422.3,
+   "size": [
+    82,
+    1.56,
+    50.25
+   ]
+  },
+  {
+   "name": "Cream",
+   "tris": 18368,
+   "vol": 721.7,
+   "size": [
+    76.38,
+    1.56,
+    42.25
+   ]
+  },
+  {
+   "name": "Red",
+   "tris": 49984,
+   "vol": 611.9,
+   "size": [
+    85.61,
+    1.56,
+    53.99
+   ]
+  }
+ ],
+ "preset Car badge": [
+  {
+   "name": "Object",
+   "tris": 172,
+   "vol": 4813.8,
+   "size": [
+    95,
+    1.6,
+    32
+   ]
+  },
+  {
+   "name": "Silver",
+   "tris": 21612,
+   "vol": 714.1,
+   "size": [
+    86.89,
+    1,
+    26.73
+   ]
+  },
+  {
+   "name": "Red",
+   "tris": 2928,
+   "vol": 314.8,
+   "size": [
+    18.15,
+    1,
+    23.42
+   ]
+  },
+  {
+   "name": "Gunmetal",
+   "tris": 4920,
+   "vol": 155.4,
+   "size": [
+    77.88,
+    1,
+    20.29
    ]
   }
  ],
@@ -1323,341 +1441,95 @@
    ]
   }
  ],
- "preset Car badge": [
+ "preset House number": [
   {
-   "name": "Object",
-   "tris": 172,
-   "vol": 4813.8,
+   "name": "Letters",
+   "tris": 248,
+   "vol": 230034.3,
    "size": [
-    95,
-    1.6,
-    32
+    179.95,
+    12,
+    119.95
+   ]
+  }
+ ],
+ "preset Light-up letters": [
+  {
+   "name": "Letters",
+   "tris": 984,
+   "vol": 77623.6,
+   "size": [
+    233.35,
+    27,
+    99.95
    ]
   },
   {
-   "name": "Silver",
-   "tris": 21612,
-   "vol": 714.1,
+   "name": "Diffuser faces",
+   "tris": 84,
+   "vol": 18238.9,
    "size": [
-    86.89,
+    229.8,
     1,
-    26.73
-   ]
-  },
-  {
-   "name": "Red",
-   "tris": 2928,
-   "vol": 314.8,
-   "size": [
-    18.15,
-    1,
-    23.42
-   ]
-  },
-  {
-   "name": "Gunmetal",
-   "tris": 4920,
-   "vol": 155.4,
-   "size": [
-    77.88,
-    1,
-    20.29
+    96.4
    ]
   }
  ],
- "preset Ornament": [
-  {
-   "name": "Object",
-   "tris": 832,
-   "vol": 11513.6,
-   "size": [
-    70,
-    3,
-    70
-   ]
-  },
-  {
-   "name": "Snow",
-   "tris": 4540,
-   "vol": 265.9,
-   "size": [
-    42.89,
-    1,
-    46.49
-   ]
-  },
-  {
-   "name": "Green",
-   "tris": 6800,
-   "vol": 418.9,
-   "size": [
-    34.48,
-    1,
-    30.29
-   ]
-  },
-  {
-   "name": "Gold",
-   "tris": 8976,
-   "vol": 404.2,
-   "size": [
-    53.25,
-    1,
-    53.09
-   ]
-  }
- ],
- "preset Tea light": [
-  {
-   "name": "Shell",
-   "tris": 2156,
-   "vol": 21606,
-   "size": [
-    70,
-    80,
-    70
-   ]
-  },
-  {
-   "name": "Night blue",
-   "tris": 67744,
-   "vol": 772.3,
-   "size": [
-    52.65,
-    28.82,
-    12.31
-   ]
-  }
- ],
- "preset Plastic canvas": [
-  {
-   "name": "Panel",
-   "tris": 22628,
-   "vol": 37585.7,
-   "size": [
-    161,
-    1.6,
-    161
-   ]
-  },
-  {
-   "name": "Cream stitches",
-   "tris": 7416,
-   "vol": 10708.7,
-   "size": [
-    152.3,
-    1.2,
-    152.3
-   ]
-  },
-  {
-   "name": "Charcoal stitches",
-   "tris": 1632,
-   "vol": 2356.6,
-   "size": [
-    134.3,
-    1.2,
-    125.3
-   ]
-  },
-  {
-   "name": "Red stitches",
-   "tris": 624,
-   "vol": 901.1,
-   "size": [
-    107.3,
-    1.2,
-    111.8
-   ]
-  },
-  {
-   "name": "Ginger stitches",
-   "tris": 4200,
-   "vol": 6064.8,
-   "size": [
-    116.3,
-    1.2,
-    116.3
-   ]
-  }
- ],
- "preset Bobble head": [
-  {
-   "name": "Head",
-   "tris": 23968,
-   "vol": 41915.5,
-   "size": [
-    44,
-    42,
-    44
-   ]
-  },
-  {
-   "name": "Body",
-   "tris": 13440,
-   "vol": 66699.1,
-   "size": [
-    50,
-    58,
-    50
-   ]
-  },
-  {
-   "name": "Spring neck",
-   "tris": 5208,
-   "vol": 876.3,
-   "size": [
-    11.75,
-    37.6,
-    9.8
-   ]
-  },
-  {
-   "name": "Skin",
-   "tris": 72,
-   "vol": 2.2,
-   "size": [
-    12.15,
-    1.22,
-    1.35
-   ]
-  },
-  {
-   "name": "Navy",
-   "tris": 1052,
-   "vol": 33.6,
-   "size": [
-    15.09,
-    10.32,
-    2.33
-   ]
-  },
-  {
-   "name": "Coral",
-   "tris": 548,
-   "vol": 22.3,
-   "size": [
-    22.79,
-    5.68,
-    3.1
-   ]
-  },
-  {
-   "name": "Brown",
-   "tris": 3440,
-   "vol": 74.8,
-   "size": [
-    28.03,
-    8.85,
-    6.1
-   ]
-  }
- ],
- "preset Cookie cutter": [
-  {
-   "name": "Cutter",
-   "tris": 3024,
-   "vol": 9416.5,
-   "size": [
-    84.79,
-    16,
-    99.96
-   ]
-  }
- ],
- "preset Trace a part": [
-  {
-   "name": "Traced part",
-   "tris": 840,
-   "vol": 6776.9,
-   "size": [
-    80,
-    5,
-    40.58
-   ]
-  }
- ],
- "preset Lightbox": [
-  {
-   "name": "Diffuser panel",
-   "tris": 108,
-   "vol": 11999.3,
-   "size": [
-    150,
-    0.8,
-    100
-   ]
-  },
-  {
-   "name": "Frame",
-   "tris": 3004,
-   "vol": 7243.3,
-   "size": [
-    150,
-    1.65,
-    82.58
-   ]
-  },
-  {
-   "name": "Red",
-   "tris": 3328,
-   "vol": 7991.8,
-   "size": [
-    150,
-    1.31,
-    80
-   ]
-  },
-  {
-   "name": "Gold",
-   "tris": 924,
-   "vol": 3801.8,
-   "size": [
-    150,
-    0.95,
-    44.4
-   ]
-  },
-  {
-   "name": "Frame",
-   "tris": 256,
-   "vol": 15807.3,
-   "size": [
-    170,
-    3,
-    120
-   ]
-  },
-  {
-   "name": "Stand",
-   "tris": 180,
-   "vol": 70942.7,
-   "size": [
-    36,
-    20,
-    159.8
-   ]
-  }
- ],
- "preset Circuit board": [
+ "preset Neon sign": [
   {
    "name": "Board",
-   "tris": 764,
-   "vol": 16064.2,
+   "tris": 2740,
+   "vol": 26541.1,
    "size": [
-    120,
-    1.6,
-    84
+    227.53,
+    2,
+    79.2
    ]
   },
   {
-   "name": "Copper",
-   "tris": 5168,
-   "vol": 988.8,
+   "name": "Walls",
+   "tris": 2060,
+   "vol": 15038.9,
    "size": [
-    100.19,
-    0.8,
-    59.16
+    207.53,
+    10.01,
+    59.2
+   ]
+  }
+ ],
+ "preset Lithophane": [
+  {
+   "name": "Lithophane",
+   "tris": 179502,
+   "vol": 24407,
+   "size": [
+    108,
+    80.5,
+    16.83
+   ]
+  }
+ ],
+ "preset Lithophane lamp": [
+  {
+   "name": "Lithophane",
+   "tris": 395820,
+   "vol": 41384.4,
+   "size": [
+    76,
+    80,
+    76
+   ]
+  }
+ ],
+ "preset Photo relief": [
+  {
+   "name": "Relief",
+   "tris": 175324,
+   "vol": 35825.6,
+   "size": [
+    100,
+    7,
+    75
    ]
   }
  ],
@@ -1732,6 +1604,196 @@
     42.95,
     2.9,
     88.55
+   ]
+  }
+ ],
+ "preset Lightbox": [
+  {
+   "name": "Diffuser panel",
+   "tris": 108,
+   "vol": 11999.3,
+   "size": [
+    150,
+    0.8,
+    100
+   ]
+  },
+  {
+   "name": "Frame",
+   "tris": 3004,
+   "vol": 7243.3,
+   "size": [
+    150,
+    1.65,
+    82.58
+   ]
+  },
+  {
+   "name": "Red",
+   "tris": 3328,
+   "vol": 7991.8,
+   "size": [
+    150,
+    1.31,
+    80
+   ]
+  },
+  {
+   "name": "Gold",
+   "tris": 924,
+   "vol": 3801.8,
+   "size": [
+    150,
+    0.95,
+    44.4
+   ]
+  },
+  {
+   "name": "Frame",
+   "tris": 256,
+   "vol": 15807.3,
+   "size": [
+    170,
+    3,
+    120
+   ]
+  },
+  {
+   "name": "Stand",
+   "tris": 180,
+   "vol": 70942.7,
+   "size": [
+    36,
+    20,
+    159.8
+   ]
+  }
+ ],
+ "preset Plastic canvas": [
+  {
+   "name": "Panel",
+   "tris": 22628,
+   "vol": 37585.7,
+   "size": [
+    161,
+    1.6,
+    161
+   ]
+  },
+  {
+   "name": "Cream stitches",
+   "tris": 7416,
+   "vol": 10708.7,
+   "size": [
+    152.3,
+    1.2,
+    152.3
+   ]
+  },
+  {
+   "name": "Charcoal stitches",
+   "tris": 1632,
+   "vol": 2356.6,
+   "size": [
+    134.3,
+    1.2,
+    125.3
+   ]
+  },
+  {
+   "name": "Red stitches",
+   "tris": 624,
+   "vol": 901.1,
+   "size": [
+    107.3,
+    1.2,
+    111.8
+   ]
+  },
+  {
+   "name": "Ginger stitches",
+   "tris": 4200,
+   "vol": 6064.8,
+   "size": [
+    116.3,
+    1.2,
+    116.3
+   ]
+  }
+ ],
+ "preset Tea light": [
+  {
+   "name": "Shell",
+   "tris": 2156,
+   "vol": 21606,
+   "size": [
+    70,
+    80,
+    70
+   ]
+  },
+  {
+   "name": "Night blue",
+   "tris": 67744,
+   "vol": 772.3,
+   "size": [
+    52.65,
+    28.82,
+    12.31
+   ]
+  }
+ ],
+ "preset Ornament": [
+  {
+   "name": "Object",
+   "tris": 832,
+   "vol": 11513.6,
+   "size": [
+    70,
+    3,
+    70
+   ]
+  },
+  {
+   "name": "Snow",
+   "tris": 4540,
+   "vol": 265.9,
+   "size": [
+    42.89,
+    1,
+    46.49
+   ]
+  },
+  {
+   "name": "Green",
+   "tris": 6800,
+   "vol": 418.9,
+   "size": [
+    34.48,
+    1,
+    30.29
+   ]
+  },
+  {
+   "name": "Gold",
+   "tris": 8976,
+   "vol": 404.2,
+   "size": [
+    53.25,
+    1,
+    53.09
+   ]
+  }
+ ],
+ "preset Cookie cutter": [
+  {
+   "name": "Cutter",
+   "tris": 3024,
+   "vol": 9416.5,
+   "size": [
+    84.79,
+    16,
+    99.96
    ]
   }
  ],
@@ -1849,27 +1911,75 @@
    ]
   }
  ],
- "preset Lithophane": [
+ "preset Bobble head": [
   {
-   "name": "Lithophane",
-   "tris": 179502,
-   "vol": 24407,
+   "name": "Head",
+   "tris": 23968,
+   "vol": 41915.5,
    "size": [
-    108,
-    80.5,
-    16.83
+    44,
+    42,
+    44
    ]
-  }
- ],
- "preset Lithophane lamp": [
+  },
   {
-   "name": "Lithophane",
-   "tris": 395820,
-   "vol": 41384.4,
+   "name": "Body",
+   "tris": 13440,
+   "vol": 66699.1,
    "size": [
-    76,
-    80,
-    76
+    50,
+    58,
+    50
+   ]
+  },
+  {
+   "name": "Spring neck",
+   "tris": 5208,
+   "vol": 876.3,
+   "size": [
+    11.75,
+    37.6,
+    9.8
+   ]
+  },
+  {
+   "name": "Skin",
+   "tris": 72,
+   "vol": 2.2,
+   "size": [
+    12.15,
+    1.22,
+    1.35
+   ]
+  },
+  {
+   "name": "Navy",
+   "tris": 1052,
+   "vol": 33.6,
+   "size": [
+    15.09,
+    10.32,
+    2.33
+   ]
+  },
+  {
+   "name": "Coral",
+   "tris": 548,
+   "vol": 22.3,
+   "size": [
+    22.79,
+    5.68,
+    3.1
+   ]
+  },
+  {
+   "name": "Brown",
+   "tris": 3440,
+   "vol": 74.8,
+   "size": [
+    28.03,
+    8.85,
+    6.1
    ]
   }
  ],
@@ -1922,6 +2032,28 @@
     12.66,
     6.66,
     12.66
+   ]
+  }
+ ],
+ "preset Raspberry Pi case": [
+  {
+   "name": "Box",
+   "tris": 2652,
+   "vol": 38217.9,
+   "size": [
+    100,
+    34,
+    76
+   ]
+  },
+  {
+   "name": "Lid",
+   "tris": 15012,
+   "vol": 17439.6,
+   "size": [
+    100,
+    5.4,
+    76
    ]
   }
  ],
@@ -1996,236 +2128,6 @@
     160,
     6,
     110
-   ]
-  }
- ],
- "preset Raspberry Pi case": [
-  {
-   "name": "Box",
-   "tris": 2652,
-   "vol": 38217.9,
-   "size": [
-    100,
-    34,
-    76
-   ]
-  },
-  {
-   "name": "Lid",
-   "tris": 15012,
-   "vol": 17439.6,
-   "size": [
-    100,
-    5.4,
-    76
-   ]
-  }
- ],
- "preset Business card": [
-  {
-   "name": "Card",
-   "tris": 71532,
-   "vol": 5438.5,
-   "size": [
-    85.61,
-    1.56,
-    53.99
-   ]
-  },
-  {
-   "name": "Gold",
-   "tris": 12620,
-   "vol": 422.3,
-   "size": [
-    82,
-    1.56,
-    50.25
-   ]
-  },
-  {
-   "name": "Cream",
-   "tris": 18368,
-   "vol": 721.7,
-   "size": [
-    76.38,
-    1.56,
-    42.25
-   ]
-  },
-  {
-   "name": "Red",
-   "tris": 49984,
-   "vol": 611.9,
-   "size": [
-    85.61,
-    1.56,
-    53.99
-   ]
-  }
- ],
- "preset Phone case": [
-  {
-   "name": "Case",
-   "tris": 117192,
-   "vol": 20398.1,
-   "size": [
-    75.6,
-    11.75,
-    153.7
-   ]
-  },
-  {
-   "name": "Back picture (Cream TPU)",
-   "tris": 2800,
-   "vol": 114.4,
-   "size": [
-    51.32,
-    0.6,
-    81.75
-   ]
-  },
-  {
-   "name": "Back picture (Coral TPU)",
-   "tris": 1212,
-   "vol": 174.8,
-   "size": [
-    44.15,
-    0.6,
-    18.58
-   ]
-  },
-  {
-   "name": "Back picture (Yellow TPU)",
-   "tris": 1456,
-   "vol": 497.5,
-   "size": [
-    44.93,
-    0.6,
-    25.52
-   ]
-  }
- ],
- "preset Light-up letters": [
-  {
-   "name": "Letters",
-   "tris": 984,
-   "vol": 77623.6,
-   "size": [
-    233.35,
-    27,
-    99.95
-   ]
-  },
-  {
-   "name": "Diffuser faces",
-   "tris": 84,
-   "vol": 18238.9,
-   "size": [
-    229.8,
-    1,
-    96.4
-   ]
-  }
- ],
- "preset Neon sign": [
-  {
-   "name": "Board",
-   "tris": 2740,
-   "vol": 26541.1,
-   "size": [
-    227.53,
-    2,
-    79.2
-   ]
-  },
-  {
-   "name": "Walls",
-   "tris": 2060,
-   "vol": 15038.9,
-   "size": [
-    207.53,
-    10.01,
-    59.2
-   ]
-  }
- ],
- "preset House number": [
-  {
-   "name": "Sign",
-   "tris": 776,
-   "vol": 285746.9,
-   "size": [
-    199.89,
-    14,
-    139.9
-   ]
-  }
- ],
- "preset Photo relief": [
-  {
-   "name": "Relief",
-   "tris": 175324,
-   "vol": 35825.6,
-   "size": [
-    100,
-    7,
-    75
-   ]
-  }
- ],
- "preset Gear pair": [
-  {
-   "name": "Gear 1 (24 teeth)",
-   "tris": 2984,
-   "vol": 6194.1,
-   "size": [
-    39,
-    10,
-    39
-   ]
-  },
-  {
-   "name": "Gear 2 (12 teeth)",
-   "tris": 1784,
-   "vol": 1693.5,
-   "size": [
-    21,
-    10,
-    21
-   ]
-  }
- ],
- "preset Bolt and nut": [
-  {
-   "name": "Bolt",
-   "tris": 39044,
-   "vol": 3036,
-   "size": [
-    18.48,
-    31.5,
-    16
-   ]
-  },
-  {
-   "name": "Nut",
-   "tris": 13392,
-   "vol": 1257.4,
-   "size": [
-    18.48,
-    8.4,
-    16
-   ]
-  }
- ],
- "preset Replacement knob": [
-  {
-   "name": "Knob",
-   "tris": 3088,
-   "vol": 12872.6,
-   "size": [
-    31.23,
-    18,
-    32
    ]
   }
  ],
@@ -2322,6 +2224,312 @@
     27.36,
     7.66,
     12.66
+   ]
+  }
+ ],
+ "preset Phone case": [
+  {
+   "name": "Case",
+   "tris": 117192,
+   "vol": 20398.1,
+   "size": [
+    75.6,
+    11.75,
+    153.7
+   ]
+  },
+  {
+   "name": "Back picture (Cream TPU)",
+   "tris": 2800,
+   "vol": 114.4,
+   "size": [
+    51.32,
+    0.6,
+    81.75
+   ]
+  },
+  {
+   "name": "Back picture (Coral TPU)",
+   "tris": 1212,
+   "vol": 174.8,
+   "size": [
+    44.15,
+    0.6,
+    18.58
+   ]
+  },
+  {
+   "name": "Back picture (Yellow TPU)",
+   "tris": 1456,
+   "vol": 497.5,
+   "size": [
+    44.93,
+    0.6,
+    25.52
+   ]
+  }
+ ],
+ "preset Circuit board": [
+  {
+   "name": "Board",
+   "tris": 764,
+   "vol": 16064.2,
+   "size": [
+    120,
+    1.6,
+    84
+   ]
+  },
+  {
+   "name": "Copper",
+   "tris": 5168,
+   "vol": 988.8,
+   "size": [
+    100.19,
+    0.8,
+    59.16
+   ]
+  }
+ ],
+ "preset Trace a part": [
+  {
+   "name": "Traced part",
+   "tris": 840,
+   "vol": 6776.9,
+   "size": [
+    80,
+    5,
+    40.58
+   ]
+  }
+ ],
+ "preset Replacement knob": [
+  {
+   "name": "Knob",
+   "tris": 3088,
+   "vol": 12872.6,
+   "size": [
+    31.23,
+    18,
+    32
+   ]
+  }
+ ],
+ "preset Gear pair": [
+  {
+   "name": "Gear 1 (24 teeth)",
+   "tris": 2984,
+   "vol": 6194.1,
+   "size": [
+    39,
+    10,
+    39
+   ]
+  },
+  {
+   "name": "Gear 2 (12 teeth)",
+   "tris": 1784,
+   "vol": 1693.5,
+   "size": [
+    21,
+    10,
+    21
+   ]
+  }
+ ],
+ "preset Bolt and nut": [
+  {
+   "name": "Bolt",
+   "tris": 39044,
+   "vol": 3036,
+   "size": [
+    18.48,
+    31.5,
+    16
+   ]
+  },
+  {
+   "name": "Nut",
+   "tris": 13392,
+   "vol": 1257.4,
+   "size": [
+    18.48,
+    8.4,
+    16
+   ]
+  }
+ ],
+ "preset Wall hook": [
+  {
+   "name": "Hook",
+   "tris": 584,
+   "vol": 12350.2,
+   "size": [
+    43.24,
+    18,
+    60
+   ]
+  }
+ ],
+ "preset Shelf bracket": [
+  {
+   "name": "Bracket 1",
+   "tris": 820,
+   "vol": 97098,
+   "size": [
+    180,
+    24,
+    168
+   ]
+  },
+  {
+   "name": "Bracket 2",
+   "tris": 820,
+   "vol": 97098,
+   "size": [
+    180,
+    24,
+    168
+   ]
+  }
+ ],
+ "preset Flowerpot": [
+  {
+   "name": "Pot",
+   "tris": 5456,
+   "vol": 106605.3,
+   "size": [
+    126,
+    105,
+    126
+   ]
+  },
+  {
+   "name": "Saucer",
+   "tris": 2912,
+   "vol": 27649.1,
+   "size": [
+    114.85,
+    16,
+    114.85
+   ]
+  }
+ ],
+ "preset Plant labels": [
+  {
+   "name": "Label BASIL",
+   "tris": 124,
+   "vol": 3502.7,
+   "size": [
+    48.93,
+    2.4,
+    86.4
+   ]
+  },
+  {
+   "name": "Letters BASIL",
+   "tris": 1216,
+   "vol": 103.3,
+   "size": [
+    41.73,
+    0.82,
+    9.2
+   ]
+  },
+  {
+   "name": "Label MINT",
+   "tris": 124,
+   "vol": 3156.3,
+   "size": [
+    40.13,
+    2.4,
+    86.4
+   ]
+  },
+  {
+   "name": "Letters MINT",
+   "tris": 944,
+   "vol": 77.4,
+   "size": [
+    32.93,
+    0.82,
+    9.2
+   ]
+  },
+  {
+   "name": "Label THYME",
+   "tris": 124,
+   "vol": 3502.7,
+   "size": [
+    48.93,
+    2.4,
+    86.4
+   ]
+  },
+  {
+   "name": "Letters THYME",
+   "tris": 1172,
+   "vol": 97.4,
+   "size": [
+    41.73,
+    0.82,
+    9.2
+   ]
+  }
+ ],
+ "preset Storage bin": [
+  {
+   "name": "Bin",
+   "tris": 1528,
+   "vol": 45272.2,
+   "size": [
+    83.5,
+    39.1,
+    41.5
+   ]
+  },
+  {
+   "name": "Letters SCREWS, NUTS",
+   "tris": 2424,
+   "vol": 122.9,
+   "size": [
+    76.44,
+    0.62,
+    9.2
+   ]
+  }
+ ],
+ "preset Bin baseplate": [
+  {
+   "name": "Baseplate",
+   "tris": 5956,
+   "vol": 25649.7,
+   "size": [
+    210,
+    4.4,
+    168
+   ]
+  }
+ ],
+ "preset Drawer tray": [
+  {
+   "name": "Tray A1",
+   "tris": 524,
+   "vol": 103191.8,
+   "size": [
+    148.6,
+    45,
+    237.6
+   ]
+  },
+  {
+   "name": "Tray A2",
+   "tris": 524,
+   "vol": 103191.7,
+   "size": [
+    148.6,
+    45,
+    237.6
    ]
   }
  ]

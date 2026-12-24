@@ -16,7 +16,7 @@ const [out, setup, re = "^Box$", dir = "[0.35,1.1,0.8]", W = "1200", H = "900"] 
   p.on("pageerror", e => console.log("PAGE ERROR", e.message));
   await p.addInitScript(() => { try { localStorage.clear(); } catch (e) {} });
   await p.goto(process.env.MF_URL || "file://" + (process.env.MF_FILE || path.join(__dirname, "index.html")));
-  await p.waitForFunction(() => window.MakerForge && window.MakerForge.rev > 0 && !window.MakerForge.busy, null, { timeout: 60000 });
+  await p.waitForFunction(() => window.MakerForge && window.MakerForge.rev > 0 && !window.MakerForge.busy, null, { timeout: 60000 }); await p.evaluate(() => { const u = window.MakerForge.ui; if (u) u.starts(false); });     // Start from opens by itself the first time
   const settle = () => p.evaluate(async () => { const MF = window.MakerForge, r0 = MF.rev, sleep = ms => new Promise(r => setTimeout(r, ms));
     for (let i = 0; i < 40 && MF.rev === r0 && !MF.busy; i++) await sleep(30);
     for (let i = 0; i < 6000; i++) { if (!MF.busy) { await sleep(60); if (!MF.busy) break; } await sleep(25); } });

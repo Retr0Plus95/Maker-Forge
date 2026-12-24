@@ -41,7 +41,7 @@ const W = 160, H = 120;
   };
   const idle = async page => { await page.waitForTimeout(300); await page.waitForFunction(() => !MakerForge.busy, null, { timeout: 300000 }); await page.waitForTimeout(700); };
   const first = await open();
-  const presets = await first.page.evaluate(() => [...document.querySelectorAll("#presetGallery button")].map(b => b.dataset.k));
+  const presets = await first.page.evaluate(() => [...document.querySelectorAll("#presetGallery button.preset")].map(b => b.dataset.k));
   // every object but the two that start empty (an imported model, nothing): one with an example shows it, the others (the
   // mechanisms, the parts library, the flower lamp, fix-it parts, signs) their default build (Session 86: they had no picture)
   const objects = await first.page.evaluate(() => [...document.querySelectorAll("#objectSel option")].map(o => o.value).filter(v => v !== "stl" && v !== "none"));
@@ -50,8 +50,9 @@ const W = 160, H = 120;
   const out = fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, "utf8")) : {};
   for (const [kind, k] of jobs) {
     const t0 = Date.now(), { ctx, page } = await open();
-    if (kind === "preset") await page.click(`#presetGallery button[data-k="${k.replace(/"/g, '\\"')}"]`);
-    else await page.selectOption("#objectSel", k);
+    await page.evaluate(([kind, k]) => { MakerForge.ui.starts(false);      // (Start from is a window: chosen without opening it)
+      if (kind === "preset") [...document.querySelectorAll("#presetGallery button.preset")].find(b => b.dataset.k === k).click();
+      else { const s = document.querySelector("#objectSel"); s.value = k; s.dispatchEvent(new Event("change")); } }, [kind, k]);
     await idle(page);
     const url = await page.evaluate(([w, h]) => MakerForge.thumb(w, h), [W, H]);
     out[kind + ":" + k] = url;

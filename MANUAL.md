@@ -27,31 +27,37 @@ This manual walks through the app from the first click to a finished print. The 
 
 Open `index.html` in a recent browser (Chrome, Edge, Firefox or Safari). That is the whole install. Keep the file anywhere you like; it works from your desktop or a USB stick. The first time, it needs the internet for a moment to fetch three small code libraries.
 
-The screen has five areas:
+The first time, **Start from** opens over the page: pick what you want to make and the app opens on it, with an example. After that the screen has four areas (new in 0.74):
 
-- **The top bar.** The five tabs, **Make · Art · Colours · Paint · Export**, then Undo and Redo, **Aa** (Easy reading), light or dark, Settings, **?** (this manual), About, and **Download files**.
-- **The page icons** down the left edge. Each tab's settings are split into pages; click an icon to open that page. The first icon of every tab holds the everyday settings.
-- **The panel** next to them, with the settings of the open page. Every slider has a **↺** button that puts it back to where it started, and every page has **Reset this page** at the bottom. The **🔊** button reads the page aloud.
-- **The 3D view** in the middle: the model as it will print, sitting on your printer's bed. The line at the top says its size and whether it is ready to print.
-- **Start from** on the right: every quick start and every object, each with a picture of what it makes.
+- **The top bar.** **Start from** (what to make), the five tabs **Make · Art · Colours · Paint · Export**, Undo and Redo, **Aa** (Easy reading), **?** (this manual), **⋯** (light or dark, Settings, About), and **Download files**.
+- **The groups** down the left edge: each tab's settings in a few groups with a name and a picture, such as **Basics**, **Boards**, **Openings** and **Inside** on a project box. The first one always holds the everyday settings.
+- **The panel** next to them, with the settings of the open group in sections. Click a section's heading to open or close it; under its name it says what is in it. Your choice is remembered.
+- **The 3D view**: the model as it will print, sitting on your printer's bed. The two labels at its top say the size, and whether something needs checking, how much it weighs and how long it takes. Click the second one for the checks.
 
 The line along the bottom says what the app is doing. Click it to see a log of everything that happened.
+
+### Changing settings
+
+- **Find a setting:** the magnifying glass at the top of the panel, or the **/** key. Type a word (*lid*, *font*, *hole*) and choose what you meant: its section opens and it is marked.
+- **What you changed** (new in 0.74): open the magnifying glass and type nothing. It lists every setting on this tab that differs from how it started, what it was, and a **↺** to put just that one back.
+- **Sums** (new in 0.74): type `120/2+5` in any number box and press Enter. A box in mm also takes `2in` or `12cm`.
+- Every slider has a **↺** button that puts it back to where it started, and every section with more than one has **Reset this section** at its end. **Start this object over**, in the first group, goes back to how the quick start began.
+- **‹** closes the panel, so the model gets the room; click any group to open it again.
 
 ### On a phone or tablet
 
 Maker Forge works on phones and tablets too. On a narrower screen, or with bigger text from **Aa**, the layout changes to fit:
 
-- **Start from** becomes a button in the top bar. It opens the quick starts and objects over the page, and closes once you have chosen one (or with **✕**).
-- The less-used buttons in the top bar (Redo, **Aa**, light or dark, Settings, the manual and About) move into the **⋯** menu.
-- The seven view buttons fold into one, **◱▾**.
-- On a phone held upright, the model sits at the top and the settings scroll below it. The page icons run in a row between the two. **‹** hides the settings so the model gets the whole screen; tap any page icon to bring them back. Turn the phone on its side and the settings sit beside the model instead.
+- **Start from** fills the screen when you open it, and closes once you have chosen (or with **✕**).
+- The less-used buttons in the top bar (Redo, **Aa**, the manual, light or dark, Settings and About) are all in the **⋯** menu, and the tools of the 3D view show their pictures only.
+- On a phone held upright, the model sits at the top and the settings scroll below it. The groups run in a row between the two. **‹** hides the settings so the model gets the whole screen; tap any group to bring them back. Turn the phone on its side and the settings sit beside the model instead.
 - In the 3D view, drag with one finger to turn the model and use two fingers to zoom and move it. While you paint, one finger on the model paints and one finger beside it turns the model; two fingers zoom and move it, and **✋ Move** (bottom left of the view) frees the view until you press it again.
 
 A computer is still the easiest place for detailed work, but every setting, and **Download files**, is within reach on a phone.
 
 ### Your first print in five steps
 
-1. Click a button under **Start from**, for example **Iron-on patch**. A finished example appears.
+1. Press **Start from** and click a picture, for example **Iron-on patch**. A finished example appears.
 2. On the **Art** tab, add your own picture. It takes the example's place, with the same settings.
 3. On the **Colours** tab, choose your printer and set the filament colours to the spools you have loaded.
 4. On the **Export** tab, read **Before you print**. Fix anything red.
@@ -59,17 +65,17 @@ A computer is still the easiest place for detailed work, but every setting, and 
 
 ## 2. Start from: quick starts, objects and examples
 
-The **Start from** sidebar has two kinds of button.
+**Start from**, at the top left, opens a window with everything you can make, each with a picture, sorted by what it is for: names, signs, photos, gifts, toys, electronics, repair, home and garden, storage, and basic shapes. There are two kinds of button in it:
 
-- **Quick starts** set everything up for one product: the object, its size, the filaments that suit it and a tip on how to print it. *Car badge*, for example, makes a 95 × 32 mm plate and reminds you that PLA softens in a hot car.
-- **Objects** are the makers behind the quick starts: a flat shape, a name plate, a jigsaw, a lithophane and so on. Choosing one keeps your pictures and colours and changes only the object.
+- **Quick starts** set everything up for one product: the object, its size, the filaments that suit it and a tip on how to print it. *Car badge*, for example, makes a 95 × 32 mm plate and reminds you that PLA softens in a hot car. A quick start always opens the same way, whatever you had open before; its colours leave with it when you go on to something else.
+- **Objects** are the makers behind the quick starts: a flat shape, a sign, fix-it parts and so on. Choosing one keeps your pictures and colours and changes only the object. An object that a quick start opens just as it is (*Project box*, *Lithophane*) is shown once.
 
-Finding things (new in 0.69):
+Finding things:
 
-- **Find** at the top: type what you want to make (*keychain*, *box*, *lamp*, *arrow*) and only what matches stays. **Enter** opens the first one.
-- The **chips** under it show one kind at a time: **Names and signs**, **From a picture**, **Gifts and décor**, **Electronics**, **Workshop
-  and repair**, **Hobbies and outdoors**, **Basic shapes**, or **From the workshop**: the maker's own projects (the flower lamp, the bird
-  house, the arrow nocks, the fume extractor (new in 0.71) and, new in 0.70, their boxes, below). **All** shows everything again.
+- **Find** at the top left: type what you want to make (*keychain*, *box*, *lamp*, *arrow*) and only what matches stays. **Enter** opens the first one.
+- The **list on the left** shows one kind at a time. **Everything** shows it all again. **From the workshop** has the maker's own projects: the flower lamp, the bird house, the arrow nocks, the fume extractor, and their boxes, below.
+- **The pin** 📌 keeps Start from beside the model, as a sidebar, for as long as you like (on a wide screen).
+- **All objects**, the list at the bottom left, has every object by name. **Open a project file** is there as well.
 - **From the workshop's boxes** (new in 0.70) are the maker's own project boxes, exactly as they made them, to print or to change:
   - **RGB lamp controller**: the box for their ESP32 RGB lamp controller ([Retr0Plus95/ESP32-LED-RGB-](https://github.com/Retr0Plus95/ESP32-LED-RGB-)),
     171 × 91 × 50 mm, a 90 × 70 mm board on M2.5 posts, the IR receiver, a status light and the on/off button in front, USB, 12 V and the
@@ -81,9 +87,9 @@ Finding things (new in 0.69):
 
 ![The owner's three boxes: the RGB lamp controller's box, and the bench supply's left and right halves with their lids](docs/images/workshop-boxes.jpg)
 - **Recently** at the top lists what you opened last in this browser, and the newest objects carry a **New** badge.
-- **Small pictures** (Settings) puts three to a row.
+- **Small pictures** (Settings) fits more on the screen.
 
-![The Start from sidebar, each button with a picture of its example](docs/manual/start-sidebar.jpg)
+![The Start from window, each button with a picture of its example](docs/manual/start-sidebar.jpg)
 
 ### The examples
 
@@ -92,7 +98,7 @@ While you have no pictures of your own, every button opens with a finished examp
 - **Add your own picture** and it takes the example's place, with all the same settings. On a phone case or a project box, your picture goes onto the back or the lid, just as the example did.
 - The example also picks **filaments** that match its picture, but only while you have not changed them yourself. Undo (Ctrl+Z) brings your old colours back.
 - The vase and the planet show off the **Paint** tab instead: their colours are painted on, and you can change or clear them there.
-- A phone case, the project boxes and a business card carry their picture on the side that prints on the bed, so they open **turned over** to show it. A phone case also turns over by itself whenever you put a picture in its back. The **⟳** button above the model turns it back, and the case stays that way until you open something else.
+- A phone case, the project boxes and a business card carry their picture on the side that prints on the bed, so they open **turned over** to show it. A phone case also turns over by itself whenever you put a picture in its back. **Turn over** above the model turns it back, and the case stays that way until you open something else.
 
 All the example pictures were drawn for Maker Forge and are free to use, like the rest of the app.
 
@@ -129,17 +135,24 @@ All the example pictures were drawn for Maker Forge and are free to use, like th
 | Replacement knob | A knob for a D-shaped or round shaft | The shaft's size, from calipers |
 | Light-up letters | Hollow letters for an LED strip, with faces that drop in | Your text |
 | Neon sign | A channel for LED neon strip along each letter, on a board | Your text (capitals and digits) |
-| House number | Solid numbers with keyholes in their backs | Your number |
+| House number | Solid numbers with holes in their backs for pins | Your number |
+| Wall hook | A hook with its thickness worked out from the load | The weight, in kilos |
+| Shelf bracket | A pair of brackets, worked out from the shelf and what stands on it | The shelf's depth and the weight |
+| Flowerpot | A pot with drainage holes and a saucer | The size of the plant's own pot |
+| Plant labels | Labels with a point for the soil, the names in a second colour | The names, one on each line |
+| Storage bin | A bin for drawers and shelves that fits Gridfinity | How many squares, how tall, how many compartments |
+| Bin baseplate | The plate the bins stand in, in pieces if it is bigger than your bed | Your drawer's size |
+| Drawer tray | Trays with compartments that fill a drawer | The drawer's inside, measured |
 | Photo relief | A plaque whose surface rises with a photo, from AI depth | A photo of a face, a pet or a place |
 
 ## 3. Make: the object itself
 
-The **Make** tab holds the settings of the object you chose: its size, shape, thickness, holes and everything particular to it. The first page, **Basics**, has the ones most people need. The other pages hold the rest; a short line at the top of each page says what it is for.
+The **Make** tab holds the settings of the object you chose: its size, shape, thickness, holes and everything particular to it. The first group, **Basics**, has the ones most people need. The other groups hold the rest, in sections; the line under a section's name says what is in it.
 
-At the bottom of the Basics page:
+In the first group:
 
 - **Object filament** says which of your filaments the object prints in.
-- **Change the object** opens the Start from sidebar.
+- The object's name under the panel's heading opens **Start from**, to make something else.
 - **Size and mirror** scales the whole model, or mirrors it. Paint stays on the same spots when you do.
 
 An imported model has its own **Scale (%)** on the Make tab. Changing it is instant, even on a big model: the paint and any pictures or text on it grow and shrink with it.
@@ -175,10 +188,10 @@ Some objects in brief:
   - **Describe your project** (new in 0.43) fills the box in from a few words: type what goes in it ("ESP32, a 4-channel relay, LM2596 buck converter, OLED, two buttons, 60 mm fan, cable gland") and press **Fill it in from the words**. Each part is matched to a board, module or opening; the boards are arranged in the smallest box that fits your bed, the box grows for its openings, and each opening goes on a sensible face (screens in the lid, where they print without support; fans and vents on a side; sockets and glands at the back; the rest on the front), moving to the next face when one is full. It says what it found and what it didn't recognise. The ready-made buttons (**ESP32 sensor box**, **Relay controller**, **Fan-cooled box**, **Battery LED controller**, **Bench power supply**) fill the words in for you. With **AI help** set up (see [AI help](#ai-help)), **Plan it with AI** also picks faces, levels and a lid icon. It starts the box's boards and openings again; Undo puts them back.
 
     ![Describe your project: a box filled in from one line of words](docs/images/describe-box.jpg)
-  - **Plan of the inside** (new in 0.54, its own page): the box seen from above, to scale, one floor at a time (**Floor**, **Level 1**…). Every board, module and battery is drawn with its name, its screw holes and its ports; round it the corner posts, a level's posts or brackets, dividers, cable channels, and the openings as orange marks in the walls (and dashed on the floor). A part with something to fix is red; one on another floor is dashed.
+  - **Plan of the inside** (new in 0.54, its own section): the box seen from above, to scale, one floor at a time (**Floor**, **Level 1**…). Every board, module and battery is drawn with its name, its screw holes and its ports; round it the corner posts, a level's posts or brackets, dividers, cable channels, and the openings as orange marks in the walls (and dashed on the floor). A part with something to fix is red; one on another floor is dashed.
     - **Click a part** to pick it: its size, its problems and its settings come up under the plan (across, front to back, turned, which floor, Centre it, Duplicate, Remove).
     - **Drag it** to move it, in 0.5 mm steps. With the plan picked, the **arrow keys** move it 1 mm (**Shift**: 5 mm), **R** turns it, **D** copies it beside it, **Delete** takes it out and **Escape** lets go.
-    - **⤢ See it bigger** opens the plan in a window. The picked part is amber in the 3D view too, and each part has its **name over it** there (switch it off on the plan's page or the Inside page). Picking a part in the 3D view (with ✋ Move things) picks it in the plan.
+    - **⤢ See it bigger** opens the plan in a window. The picked part is amber in the 3D view too, and each part has its **name over it** there (switch it off in the plan's section or the **Inside: levels and dividers** section). Picking a part in the 3D view (with ✋ Move things) picks it in the plan.
 
       ![The plan of the inside: an Arduino Uno with its holes and ports, a relay, a buck converter and a battery, the corner posts, a divider and the openings in the walls](docs/images/box-plan.jpg)
   - **Browse the parts, with pictures** (Board mounts) and **Browse the openings, with pictures** (Openings): every board, module and battery drawn from above at one scale (so a XIAO looks small beside a power supply), with its screw holes, its ports, its size, how tall it stands and how it's held; every opening drawn as the hole it cuts. Search and pick a group at the top. **Add to the box** (where there is room), **As the main board**, or **Add** an opening on the face chosen at the top. The window stays open, so you can add several.
@@ -187,12 +200,12 @@ Some objects in brief:
   - **Boards on a wall or under the lid** (new in 0.55): any board with screw holes can be **Mounted on** the front, back or a side wall, or under the lid, instead of the floor. It stands on standoffs from that face: on a wall they lie sideways as the wall prints, so each is a teardrop pointing down with a pointed top inside its screw hole (no support); under the lid they stand up as the lid prints. **Its parts face into the box**, or **the wall** (or **the lid**) for a screen or LEDs behind a window: **Cut a window in front of it** adds a window the board's size, and a board from KiCad gets **Cut holes for its LEDs, buttons and knobs** in front of each. Along the wall and the height of its middle place it. A board on a wall is drawn in the plan and the 3D view, and anything it runs into is named (a part under it, a level, the corner posts).
 
     ![A Raspberry Pi standing on the back wall of a box on four sideways standoffs, seen in the 3D view with the parts named](docs/images/box-wall.jpg)
-  - **Wiring** (new in 0.55, its own page): say what connects to what, from a part or an opening to another, with a pin name at each end (5V, VCC, IN1…) and a colour. Each wire is drawn in the plan along the floor and through the levels' cable passes, with a length to cut (10% and 20 mm to spare); the page totals each colour. The download has `wiring.txt`, and How to put it together points to it.
+  - **Wiring** (new in 0.55, its own section): say what connects to what, from a part or an opening to another, with a pin name at each end (5V, VCC, IN1…) and a colour. Each wire is drawn in the plan along the floor and through the levels' cable passes, with a length to cut (10% and 20 mm to spare); the section totals each colour. The download has `wiring.txt`, and How to put it together points to it.
 
     ![The plan with five wires: from a barrel jack to a buck converter and on to an Uno, the Uno to a relay, and up to a Pi on the back wall](docs/images/box-wiring.jpg)
   - **Import a board (KiCad, EasyEDA, Eagle)** (KiCad new in 0.55, the others in 0.56, Board mounts): pick a `.kicad_pcb`, an Eagle `.brd` or an EasyEDA Standard `.json` (the PCB saved as JSON). Each is read the same way. Its outline (Edge.Cuts), its mounting holes (MountingHole footprints, or unplated holes of 2.5 mm and more), the connectors at its edges (USB, barrel jack, RJ45, HDMI, audio, SD, SMA) as ports, and its LEDs, buttons, knobs and switches as panel parts become a board of its own, kept in the project. It goes in as the main board (with its port openings) or beside it. Set how tall its parts stand under Board mounts.
   - **The parts' real shapes** (new in 0.55): common boards (Uno, Mega, Nano, Pi, ESP32 DevKits, relay modules, the LM2596 and the L298N) have their sockets, headers, relays, capacitors and heatsinks drawn in the plan, the catalogue and the 3D view, and checked one by one: an Uno's USB-B socket reaching past its edge into the next part is named, and a level's bracket over the low end of a Pi is fine where one over its USB sockets is not.
-  - **Heat and air** (new in 0.55, its own page): how warm each part runs (typical, in watts: change it for yours), how much a closed box sheds through its walls, the open area of its vents and grilles, and what it needs: about 3 cm² of vents per watt over that, half low on one wall and half high on the other, or above 15 W a fan. **Add the vents** sizes them from their real open area; **Add a fan instead** puts a fan high on one side and a vent low on the other. Rules of thumb, not a simulation.
+  - **Heat and air** (new in 0.55, its own section): how warm each part runs (typical, in watts: change it for yours), how much a closed box sheds through its walls, the open area of its vents and grilles, and what it needs: about 3 cm² of vents per watt over that, half low on one wall and half high on the other, or above 15 W a fan. **Add the vents** sizes them from their real open area; **Add a fan instead** puts a fan high on one side and a vent low on the other. Rules of thumb, not a simulation.
   - **Shape** (new in 0.57, under the box's size): **Rectangle**, **Round**, **Hexagon**, **Octagon**, **Sloped top** or **Clamshell**. A shaped box is laid out as any box is (openings, labels, boards, the checks), then its walls, top and lid are made as solids by the cutting tool (0.6 MB, downloaded once, as for engraved art), and every opening and label is cut square to its own face, so a round hole stays round on a round wall and a label follows the curve. Picking **Round** gives the box a lid that twists onto a neck at the top of the wall; since 0.62 any opening reaching that neck is lowered to clear it when there's room, and the app says which.
     - **Round**: picked first, it is made as wide as it is deep, with a **twist-on lid**: it screws onto a neck at the top of the box (a 4 mm thread, 3 mm on a small box, its flanks at about 42°, so neither part needs support; the lid has grip ridges round its edge, and the lid gap is the thread's). Make the width and depth different for an **oval** box (with a press-fit or screwed lid). Openings can't reach up to the neck.
     - **Hexagon**: flat at the front and back, pointed at the sides (the width that makes it even is given under it). An opening on the left or right goes on one of the two faces either side of the point: one across the point is left out, saying so.
@@ -205,7 +218,7 @@ Some objects in brief:
       ![A round box with a gold band and grooves, and a hexagonal one with hexagons and a red band](docs/images/box-shape-style.jpg)
 
     ![The six shapes: round with a twist-on lid, a hexagon, an octagon, a sloped console, a clamshell and a rectangle](docs/images/box-shapes.jpg)
-  - **Style** (new in 0.55, its own page): a **chamfered** or **rounded** lid edge (the lid's outer top edge, in 0.2 mm steps; rounded prints best up to 2 mm), **grooves** or **hexagons** cut into the walls round the openings and labels (pointed tops, so no support), and **a band of another colour** inlaid round the box at the height you choose.
+  - **Style** (new in 0.55, its own section): a **chamfered** or **rounded** lid edge (the lid's outer top edge, in 0.2 mm steps; rounded prints best up to 2 mm), **grooves** or **hexagons** cut into the walls round the openings and labels (pointed tops, so no support), and **a band of another colour** inlaid round the box at the height you choose.
   - **The plan's tools** (new in 0.55): drag an opening along its wall (or anywhere on the floor) and pick it to see its settings; the picked part shows its **distances** to the walls and its nearest neighbours; a dragged part **snaps** to the others' edges and middles, 3 mm from them, the walls and the middle (hold **Alt** to drag freely); **Tab** and **Shift+Tab** step through the parts and openings. A part on a wall slides along it with the arrows that point along it, and goes up and down with the other two (and Page Up, Page Down).
   - **Room for what you add** (new in 0.54): the box's size behaves sensibly when you add things.
     - **Grows to fit what I add** / **Stays this size**, under the size fields. Growing, a board, module or opening that doesn't fit makes the box bigger **on the side it needs, by just enough**; what's already in it keeps its place against the walls (the box stays centred, so the numbers shift by half the growth). Staying, it is left out with a warning.
@@ -235,14 +248,14 @@ Some objects in brief:
     - e-paper (1.54 to 4.2-inch), small ST7789 and ILI9341 TFTs, a round GC9A01, a 3.5-inch TFT, a 128×64 LCD, a 5-inch HDMI screen and the Raspberry Pi 7-inch touch screen;
     - gas, waterproof distance, laser distance, light and gesture sensors, a MEMS microphone hole and a sensor vent; speakers from 40 to 77 mm and a piezo disc;
     - PG and metric cable glands, a grommet and zip-tie slots.
-  - **Round holes in the walls** (Print and colours page): **Round**, **Pointed top** (a 45° teardrop point, so the top never sags) or, new in 0.55, **Pointed, cut flat**: 45° sides and a flat top just 1 mm over the circle, a short bridge, so it prints without support and a cable gland's flange or a sensor's lip still covers it all round. Use it for boxes outdoors. New boxes start with it (since 0.62), so their round holes need no support.
+  - **Round holes in the walls** (**Print and colours**): **Round**, **Pointed top** (a 45° teardrop point, so the top never sags) or, new in 0.55, **Pointed, cut flat**: 45° sides and a flat top just 1 mm over the circle, a short bridge, so it prints without support and a cable gland's flange or a sensor's lip still covers it all round. Use it for boxes outdoors. New boxes start with it (since 0.62), so their round holes need no support.
   - **A board from a photo** (new in 0.56, Board mounts): for a board with no file: a photo of it from straight above (on a cutting mat, or beside a ruler). Click two opposite corners, type its real width and depth (measure with a ruler), then click each mounting hole's middle (and pick its screws) and each port where it meets the edge (pick which). **Make the board** puts it in the box as a board of your own; save it to your parts to use it again.
   - **Your parts** (new in 0.56, Board mounts): **Save “…” to my parts** keeps an imported board in this browser, and **Save my measured board to my parts** keeps the one you typed the size and hole spacing of (**My own board**). **Add from my parts** puts a copy into any project (the project keeps its copy, so it opens anywhere); **Remove it from my parts** takes it out of the list.
   - **For a button or an LED on a board behind a wall or the lid** (new in 0.56), on the opening's settings: **Print a plunger for it** (a tactile button cap opening) makes a printed button that goes through the hole: a cap 1.5 mm proud outside, a flange inside that keeps it in, and a stem as long as you say to the switch. **Print the light pipe** (a light pipe opening) does the same as a rod in your clear filament. Both print standing up, in front of the box. **A clear window in it** (LEDs, lights and screens) fills the outside 0.8 mm of the hole with your clear filament, printed with the box or the lid in one go: it lets the light through and keeps dust out. The filament: one named clear, transparent or natural; else the box's, so load one.
   - **Flexing button in the lid** (new in 0.56, an opening): no hole: a slot 0.8 mm wide round three sides frees a tongue (9 × 16 mm, yours to change) that bends when you press it, and a nub under its tip presses the board's button (say how far). Thin lids and PETG bend best.
   - **Scale round the knob** (new in 0.56, for a pot, an encoder or a rotary switch): ticks, **0 to 10** or **MIN to MAX** cut round it over 270°, just outside a knob of the size you give. Left out with a word when it would run into something.
   - (new in 0.55) **What a part takes up behind the wall:** switches, jacks, sockets, pilot lights, buttons, pots and motion sensors have a typical body depth. It is shown in the 3D view as a block behind the opening, and the box says when one meets a board (a rocker switch's body is about 20 mm deep). **Make it all fit** moves that wall out by enough. Since 0.62.9 the same goes for parts in the lid, hanging down from it (a motion sensor's body is about 20 mm long): **Make it all fit** first slides such an opening beside the board, and makes the box taller only when there's no room. A board's own ports (added with **Add this board's ports**) are part of the board and not counted.
-  - Sizes are for typical parts, and the clearance on the Print and colours page is added on top. Modules differ between makers, so measure yours with calipers; the screens marked "check yours" vary most. A microwave radar sensor (RCWL-0516) needs no hole: it sees through plastic.
+  - Sizes are for typical parts, and the clearance under **Print and colours** is added on top. Modules differ between makers, so measure yours with calipers; the screens marked "check yours" vary most. A microwave radar sensor (RCWL-0516) needs no hole: it sees through plastic.
   - **Board mounts** holds the electronics (new in 0.39: over 60 boards and modules, with a search like the openings):
     - Arduino (Uno, Leonardo, Mega, Due, Nano, Micro, Pro Mini, MKR), Raspberry Pi (5/4/3, 3 A+, Zero, Pico), ESP32 and ESP8266 boards (DevKits, S3, C3 SuperMini, ESP32-CAM, XIAO, NodeMCU, D1 mini, T-Display), Teensy, STM32 pills, Feather, ItsyBitsy and micro:bit;
     - LiPo pouches from 110 to 8000 mAh, among them the 126090 (8000 mAh, 60 × 90 × 12.6 mm, about 94 mm long with its protection board; new in 0.55);
@@ -254,7 +267,7 @@ Some objects in brief:
       ![An ESP32 in a cradle with ribs, a relay held by snap clips, and a Raspberry Pi on snap pins](docs/images/grips.jpg)
     - **Add another board or module** puts more in the same box (up to 12), each with its own position, height and standoffs or cradle, where there is room (see Room for what you add). Two that take the same place are named.
     - **Add this board's ports** (Arduino Uno, Leonardo, Mega, Raspberry Pi 5/4/3, 3 A+, Zero, Pico, Nano, ESP32 and ESP8266 boards, XIAO, Teensy, STM32, Feather, TP4056) slides the board against the walls its ports face and adds an opening for each port, at the height the board puts it. Check them against your board: makers move ports about.
-    - **✋ Move things with the mouse in the 3D view** (new in 0.52): switch it on (Board mounts, the Art page, or a level with posts where you put them) and drag a board (on its own floor or level), a word, icon or picture on a wall, or a post you put. It follows the pointer in 0.5 mm steps and the box is rebuilt as you go; drag anywhere else to turn the view as usual. The numbers on the panel change with it, and Undo puts it back.
+    - **✋ Move things with the mouse in the 3D view** (new in 0.52): switch it on (Board mounts, the **Art, words and icons on the box** section, or a level with posts where you put them) and drag a board (on its own floor or level), a word, icon or picture on a wall, or a post you put. It follows the pointer in 0.5 mm steps and the box is rebuilt as you go; drag anywhere else to turn the view as usual. The numbers on the panel change with it, and Undo puts it back.
     - **Arrange it for me** (new in 0.42) lays them all out for you. **Arrange it for me (smallest box)** packs every board and module on its floor or level, 3 mm apart and clear of the corner screw posts, with the main board against the walls its ports face (its port openings move with it), then makes the box as small as that allows while still fitting your printer's bed. **Arrange in this box** keeps the box's size, or tells you it is too small. Undo puts everything back.
   - **Inside: levels and dividers** (new in 0.40):
     - **Show the parts inside** draws each board, the room its parts take (a relay's cube, a heatsink, a USB socket) and its ports see-through in the box. They aren't printed. The box warns when parts reach the lid or the level above, and names a port with no opening in front of it.
@@ -264,7 +277,7 @@ Some objects in brief:
       - **Posts where I put them**: two to six posts, each where you type it, in the gaps between your boards;
       - **Ledges on the side walls**: 45° ledges it rests on, no screws.
       A board under a post or a bracket is named, and **Arrange it for me** keeps the boards clear of them; a post you put that a board ends up over is moved to the nearest free place (new in 0.54).
-    - **Short lid posts** (new in 0.46, on the Lid page): **Short posts (floor free)** keeps only the top of each corner screw post, over a 45° cone into the corner, so a board can go right into the corner under it. Arrange it for me uses the corners too.
+    - **Short lid posts** (new in 0.46, under **Lid and screws**): **Short posts (floor free)** keeps only the top of each corner screw post, over a 45° cone into the corner, so a board can go right into the corner under it. Arrange it for me uses the corners too.
 
       ![A box with a Raspberry Pi in a cradle, a LiPo and two 18650 cells in strap trays, short lid posts and the screw brackets for a level on the side walls](docs/images/mounts.jpg)
     - **Add a divider** splits the box (up to four), across or front to back. The plate slides into grooves on the walls and the floor and prints flat. It can hold a fan (40 to 140 mm) and have a notch for cables. It stands up to the lid, or under the lowest level.
@@ -284,7 +297,7 @@ Some objects in brief:
     - **Engraved** cuts it into the face (one filament; paint it in for contrast). **Inlaid** fills that pocket flush in another filament, smooth to the touch. **Raised** stands it out of a wall (walls only: the lid and the floor print face down, so there it is inlaid). Raised more than 0.8 mm, its underside steps back in at 45° (since 0.64.1), so it prints with the wall, without support.
     - The words use any of the app's fonts. The picture is split into your filaments like the lid logo.
     - Art that would cover an opening, or run off the face, is left out and the warning says why. **Copy** makes another one just below.
-    - **Label every opening** names each opening that has no label yet (USB-C, HDMI, DC IN, ON/OFF, PUSH, LED…), engraved under it; change any of them on the Openings page.
+    - **Label every opening** names each opening that has no label yet (USB-C, HDMI, DC IN, ON/OFF, PUSH, LED…), engraved under it; change any of them under **Openings**.
 
       ![A project box with WEATHER inlaid in orange on the front, a sun icon, engraved USB-C and PUSH labels, a raised Wi-Fi icon on the side, and a cloud and Station 1 inlaid in the lid](docs/images/box-art.jpg)
   - **Floor, names and extras** (new in 0.48):
@@ -292,42 +305,42 @@ Some objects in brief:
     - **Each board's name engraved on the floor beside it**, 0.4 mm deep, so every board goes back in its place.
     - **Covers for the cable channels:** a strip for each channel with a tongue that presses between its lips, printed flat.
     - **Spacers** (printed tubes, any height, for M2 to M4 screws) and **zip-tie mounts** that screw down, printed flat in front of the box.
-  - **A finger pull** (on the Lid page): a notch in the top of the front wall, so a press-fit or magnet lid lifts off easily. The lid's lip has a gap over it.
-  - **Gasket groove** (new in 0.51, a screwed or magnet lid, on the Lid page): a groove in the lid's inside face over the middle of the walls, for a 1.5, 2, 2.5 or 3 mm silicone or EPDM cord. The screws squeeze the cord onto the walls' tops, keeping out dust and splashes (not water under pressure). It needs walls at least the cord's size + 1.5 mm thick. What you'll need gives the cord's length.
+  - **A finger pull** (under **Lid and screws**): a notch in the top of the front wall, so a press-fit or magnet lid lifts off easily. The lid's lip has a gap over it.
+  - **Gasket groove** (new in 0.51, a screwed or magnet lid, under **Lid and screws**): a groove in the lid's inside face over the middle of the walls, for a 1.5, 2, 2.5 or 3 mm silicone or EPDM cord. The screws squeeze the cord onto the walls' tops, keeping out dust and splashes (not water under pressure). It needs walls at least the cord's size + 1.5 mm thick. What you'll need gives the cord's length.
 
     ![A lid seen from inside, with the gasket groove running round it over the walls](docs/images/gasket.jpg)
   - **A battery under a door** (new in 0.51): pick **Under a door** for a battery on the floor. It sits over an opening in the floor, on a printed door that screws on from underneath with two M2 screws into posts at its ends, so you change the battery without opening the box. The door sits flush in a recess and prints flat in front of the box. A door that would reach the walls, a floor under 1.6 mm, or a battery on a level gets a strap tray instead, with a note why.
 
     ![The floor from underneath: the recess and opening for a battery door, and the door beside it](docs/images/battery-door.jpg)
-  - **Hinged at the back** (new in 0.50, a press-fit lid, on the Lid page): five knuckles along the back, three on the box and two on the lid, turn on a length of 1.75 mm filament pushed through them as the pin (trim it flush). They print without support: the lid's lie on the bed, the box's have a 45° slope under them. The top of the back is kept for them, so a back opening up there, or hanging tabs, strap loops or hooks on the back, are named. Add snap catches or a finger pull to keep it shut and lift it.
+  - **Hinged at the back** (new in 0.50, a press-fit lid, under **Lid and screws**): five knuckles along the back, three on the box and two on the lid, turn on a length of 1.75 mm filament pushed through them as the pin (trim it flush). They print without support: the lid's lie on the bed, the box's have a 45° slope under them. The top of the back is kept for them, so a back opening up there, or hanging tabs, strap loops or hooks on the back, are named. Add snap catches or a finger pull to keep it shut and lift it.
 
     ![A box with a blue lid on a hinge at the back: three knuckles on the box and two on the lid, on a filament pin](docs/images/hinge.jpg)
-  - **Snap catches** (a press-fit lid, on the Lid page): four small 45° bumps on the lid's lip click into grooves inside the front and back walls, so the lid holds without screws. They need a lip at least 3 mm tall.
+  - **Snap catches** (a press-fit lid, under **Lid and screws**): four small 45° bumps on the lid's lip click into grooves inside the front and back walls, so the lid holds without screws. They need a lip at least 3 mm tall.
   - **My own battery or pack** (in the battery list): type its length, width and thickness and it gets a strap tray or a cradle like the others.
-  - **How the lid is held** (Lid page): heat inserts, **Nuts** (new in 0.56: each corner post gets a pocket for an M2–M4 hex nut 3 mm under its top, open to the inside so the nut slides in, with a roof that steps in at 45°, so no support and no soldering iron), self-tapping screws, or no screws. **Print the gasket in TPU** (new in 0.56, with a gasket groove) adds a ring the cord's width to print in TPU and press into the groove, standing half the cord proud, instead of buying cord.
-  - **Battery life** (new in 0.56, its own page, with a battery in the box): about how long the batteries run, from their energy (from each one's mAh and cells; type yours) and what the parts draw awake (the Heat page's watts) and asleep (typical deep-sleep draws; type yours). **Always on** or **Wakes now and then** (how many times a day, how long each time), what the box powers outside it (a camera box beside a battery box), and which part uses most of it. It counts 80% of the battery and a converter's loss. Rules of thumb: test with a USB power meter.
+  - **How the lid is held** (**Lid and screws**): heat inserts, **Nuts** (new in 0.56: each corner post gets a pocket for an M2–M4 hex nut 3 mm under its top, open to the inside so the nut slides in, with a roof that steps in at 45°, so no support and no soldering iron), self-tapping screws, or no screws. **Print the gasket in TPU** (new in 0.56, with a gasket groove) adds a ring the cord's width to print in TPU and press into the groove, standing half the cord proud, instead of buying cord.
+  - **Battery life** (new in 0.56, its own section, with a battery in the box): about how long the batteries run, from their energy (from each one's mAh and cells; type yours) and what the parts draw awake (the **Heat and air** section's watts) and asleep (typical deep-sleep draws; type yours). **Always on** or **Wakes now and then** (how many times a day, how long each time), what the box powers outside it (a camera box beside a battery box), and which part uses most of it. It counts 80% of the battery and a converter's loss. Rules of thumb: test with a USB power meter.
 
-    ![The Battery life page: about 29 days on the 126090 LiPo, waking 20 times a day, with what uses most of it](docs/images/box-battery.jpg)
+    ![The **Battery life** section: about 29 days on the 126090 LiPo, waking 20 times a day, with what uses most of it](docs/images/box-battery.jpg)
 
-  - **Outdoors** (new in 0.56, its own page): everything a box out in the rain needs in one place: the gasket, **Round holes that seal** (pointed and cut flat), **Rain hoods** over the wall openings (a little 45° roof outside each, so it prints without support; one by one on the Openings page), **Add a breather vent** (an M12 membrane plug low on a wall: damp air out, water kept out) and **Solar panel in the lid** (five common sizes or yours): its outline cut 0.4 mm into the lid's outside to place it by, with a 5 mm hole under it for the wires; bed the panel in clear silicone.
+  - **Outdoors** (new in 0.56, its own section): everything a box out in the rain needs in one place: the gasket, **Round holes that seal** (pointed and cut flat), **Rain hoods** over the wall openings (a little 45° roof outside each, so it prints without support; one by one under **Openings**), **Add a breather vent** (an M12 membrane plug low on a wall: damp air out, water kept out) and **Solar panel in the lid** (five common sizes or yours): its outline cut 0.4 mm into the lid's outside to place it by, with a 5 mm hole under it for the wires; bed the panel in clear silicone.
 
     ![A box for outdoors: a rain hood over the motion sensor's dome, round holes that seal, a breather low on the front and screw ears](docs/images/box-outdoors.jpg)
 
-  - **Cover over it, for plugs** (new in 0.62.8, each wall opening on the Openings page, for a box outdoors): a printed hood that screws on over a port with a cable plugged in, like an outdoor socket's. It has a roof, two sides down to the bottom of the box and a front that stops just above the lowest port, so you can still plug in; it is open underneath, so the cables leave downwards and rain runs off. Openings with a cover on the same wall share one. **Cover depth** (15–60 mm, 30 by default) is its room for a plug and the cable's bend. It prints roof-down beside the box without support, and two M3 self-tapping screws go through its tabs into ribs inside the wall (What you'll need lists them). A covered opening's label stays on the wall under it. The box must hang upright, floor down (hanging tabs or a strap, not screw ears on its sides), for the cover to open downwards.
+  - **Cover over it, for plugs** (new in 0.62.8, each wall opening under **Openings**, for a box outdoors): a printed hood that screws on over a port with a cable plugged in, like an outdoor socket's. It has a roof, two sides down to the bottom of the box and a front that stops just above the lowest port, so you can still plug in; it is open underneath, so the cables leave downwards and rain runs off. Openings with a cover on the same wall share one. **Cover depth** (15–60 mm, 30 by default) is its room for a plug and the cable's bend. It prints roof-down beside the box without support, and two M3 self-tapping screws go through its tabs into ribs inside the wall (What you'll need lists them). A covered opening's label stays on the wall under it. The box must hang upright, floor down (hanging tabs or a strap, not screw ears on its sides), for the cover to open downwards.
 
     ![A box for a power bank with its plug cover printed beside it: a roof on the bed, two sides, a short front and a screw tab each side](docs/images/plug-cover.jpg)
 
-  - **Templates and drawings** (new in 0.56, its own page): **Drilling templates (SVG)** draws each face with its openings at true size, as they are cut, with a red cross and the distances from the left and bottom (or front) edges at each opening's middle, and a 50 mm bar. Print it at 100% (not fit to page), check the bar, tape it on a bought box and drill. **The faces (DXF)** is the same for CAD or a laser cutter. The download has both, in cad/.
+  - **Templates and drawings** (new in 0.56, its own section): **Drilling templates (SVG)** draws each face with its openings at true size, as they are cut, with a red cross and the distances from the left and bottom (or front) edges at each opening's middle, and a 50 mm bar. Print it at 100% (not fit to page), check the bar, tape it on a bought box and drill. **The faces (DXF)** is the same for CAD or a laser cutter. The download has both, in cad/.
 
     ![Drilling templates: the front, back, left side and lid at true size, each opening with a red cross and its distances, and a 50 mm bar](docs/images/box-templates.jpg)
 
-  - **A firmware starter** (new in 0.56, Wiring page): with an ESP32 or ESP8266 board wired up, an ESPHome file with a component for each part wired to it (relays, motion sensors and buttons, LEDs, a DHT or a BME280, the ESP32-CAM's camera); for other boards the pins as Arduino #defines. **Copy** it, or find esphome.yaml / pins.h in the download. Check every pin before you flash it.
+  - **A firmware starter** (new in 0.56, **Wiring**): with an ESP32 or ESP8266 board wired up, an ESPHome file with a component for each part wired to it (relays, motion sensors and buttons, LEDs, a DHT or a BME280, the ESP32-CAM's camera); for other boards the pins as Arduino #defines. **Copy** it, or find esphome.yaml / pins.h in the download. Check every pin before you flash it.
   - **What you'll need**: a list of the screws (with their lengths), heat inserts, magnets, rubber feet, straps, fans and boards the box takes, worked out from the box as it is, and (new in 0.54) the parts that go in the openings: sockets, switches, screens, sensors, cable glands, an LED for each pilot light (a board's own ports aren't counted: they come with it). **Copy the list** puts it on the clipboard for your shopping list; **Copy for a spreadsheet (CSV)** as two columns.
   - **How to put it together** (new in 0.54): numbered steps worked out from the box: what to print, the heat inserts, magnets, gasket and feet, each board as it is held (screws, snap pins, clips, ribs, strap, door), the cable channels, the dividers (and their fans), each level with its boards, the lenses, the openings' parts, and the lid. **Copy the steps**; the download has them as `how-to-assemble.txt`, with What you'll need.
   - A board that gets warm (a power supply, a converter, a Raspberry Pi, a motor driver) in a box with no vent or fan gets a hint to add one.
 
     ![A project box with a grid of mounting holes in the floor, ARDUINO UNO and BUCK engraved beside the boards, a finger pull in the front wall, a cable channel with its cover, spacers and zip-tie mounts](docs/images/box-extras.jpg)
-  - **Printing without support** (new in 0.41): a port opening in a wall gets a pointed top by itself when its top edge would be a bridge longer than your printer's bridge limit (set on the Printer page): **Top: auto**, **Flat** or **Pointed** on each opening. Fan grilles in walls default to **Slots**, upright slots with pointed tops; **Honeycomb** in a wall uses flat-topped cells; vent slots have pointed tops. All of them print without support.
+  - **Printing without support** (new in 0.41): a port opening in a wall gets a pointed top by itself when its top edge would be a bridge longer than your printer's bridge limit (set under **Printer**): **Top: auto**, **Flat** or **Pointed** on each opening. Fan grilles in walls default to **Slots**, upright slots with pointed tops; **Honeycomb** in a wall uses flat-topped cells; vent slots have pointed tops. All of them print without support.
   - **Mounting** hangs the box up:
     - **Screw ears:** two or four tabs at floor level, each with a screw hole and a 45° fin each side.
     - **DIN rail:** a clip for 35 mm rail, as in a fuse box. It prints flat beside the box; screw it under the floor from inside with two M3 × 8 mm screws, and slide it onto the rail from one end.
@@ -342,7 +355,7 @@ Some objects in brief:
   - **Split into parts**: a box bigger than your printer's bed is made in parts that screw together, each small enough for the bed. It is cut across its longer side. Inside each join both parts have a flange: the first part's has holes for heat inserts (or pilot holes, with **Self-tapping** screws), the next part's has clearance holes, and screws go through from inside. The lid is cut at the same places, and with a screwed or magnet lid the flanges also take two more lid screws (or magnets) each side of every join, so each part of the lid holds down on its own.
   - **When it's bigger than the bed** (the usual choice) splits only when it has to, into as few parts as fit. **Always** splits it into the number of parts you set (2 to 8), even if it fits. **Never** keeps it in one piece. **Screws for the joins** sets the screw size (M3 unless you change it).
   - The joins move to keep clear of openings, labels, posts, standoffs, feet, the board and the mounts; ears or loops that stick out count in each part's size. When one can't (a vent as long as the box, say), the app says which opening is in the way. A box with a sliding lid isn't split.
-  - The page says how the parts go together, how many inserts and screws to buy and their length, and what prints on each plate. **⊞** above the model lays the parts out on their plates; the download has a file for each plate (see Export).
+  - The page says how the parts go together, how many inserts and screws to buy and their length, and what prints on each plate. **Show → Laid out to print**, above the model, puts the parts on their plates; the download has a file for each plate (see Export).
   - The flanges are set inside the walls, so the parts are exactly as long as the box between the joins. Press the inserts in before you put the parts together.
 - **Phone case.** Pick your phone; the sizes come from the makers' spec sheets. Print the **fit test rim** first. Print the case in TPU.
   - **A picture in the back** (Make tab, **Picture on the back**) is set flush into the back's first layers, in your loaded filaments. It works best with a logo, a drawing or text in a few flat colours. A photo is reduced to flat areas of your filaments and can look rough; the app says so. **Colours → Match to artwork** (or the button under the message on the Art tab) sets your other filaments to the picture's colours, keeping the case's own, and **Art → Cut out the subject with AI** takes a photo's background away.
@@ -358,7 +371,7 @@ A card the size of a bank card (85.6 × 54 mm), or a European, US, Japanese, Aus
 
 - **Name and details.** Your name, title, a tagline under the title (a little smaller, on the front), company and up to 8 lines of details. Each line gets a small icon from what it looks like: a phone number, an email address, a web address, an @handle or an address. Pick a font for the name and one for the rest, their sizes (the height of a capital), capitals, letter spacing, the space between lines and how they line up. A short or full line can go under the name.
 - **Layouts.** Words on the left and the code on the right, the other way round, centred, a band down the side holding the logo and the code, or just the name and title (the rest goes on the back). On an upright card the code goes at the foot. Everything can be nudged.
-- **QR code.** On the front, the back or both sides, each with its own job: a web address, a contact card (made from your details, so a phone saves you in its contacts with one tap), a phone call, a text message, an email, a Wi-Fi network or any text. Square, rounded or dotted squares, square, rounded or round corner eyes, and your initials in the middle if you like. A light patch goes behind a code on a dark card. The page says how big each square comes out: keep them at 1.5 nozzle widths or more (0.6 mm for a 0.4 mm nozzle). A contact card holds a lot, so it needs a bigger code than a link. Test the code with your phone's camera on the model before printing.
+- **QR code.** On the front, the back or both sides, each with its own job: a web address, a contact card (made from your details, so a phone saves you in its contacts with one tap), a phone call, a text message, an email, a Wi-Fi network or any text. Square, rounded or dotted squares, square, rounded or round corner eyes, and your initials in the middle if you like. A light patch goes behind a code on a dark card. The panel says how big each square comes out: keep them at 1.5 nozzle widths or more (0.6 mm for a 0.4 mm nozzle). A contact card holds a lot, so it needs a bigger code than a link. Test the code with your phone's camera on the model before printing.
 - **Logo.** The picture from the Art tab, in its own colours or in one, or your initials in a circle, hexagon, diamond, square or shield.
 - **Flashy extras.** A border (a line, a double line, a thick frame, corners, dashes or dots), a band of colour along a side with a straight, slanted, wavy or curved edge, and 15 patterns: stripes, pinstripes, chevrons, a grid, dots, halftone dots, honeycomb, triangles, waves, banknote guilloche, contour lines, a sunburst, carbon weave, circuit traces and confetti. A pattern can cover a face or part of it, fade across it, and keeps clear of the words and the code.
 - **How it prints** (**Printing the card**). Face down, the front prints flush in the card's first layers, as smooth as your bed (a textured plate gives it its texture). The face on top can be flush, raised or engraved: flush keeps the card flat both sides, so it slides into a wallet. Light colours over a dark card need 0.6 mm or more to look solid. With a one-filament printer, **Everything raised in one colour** needs a single swap.
@@ -390,7 +403,7 @@ Under **From a picture**: a plaque, medallion, arch or heart whose surface rises
 
 ### The model doctor
 
-An imported model's Make tab has a **Model doctor** page. It says how many triangles the model has, how many separate shells, and whether it has holes, triangles the wrong way round, edges shared by more than two triangles, or flat and doubled triangles: the usual faults of a model from a download, a scanner or an AI maker.
+An imported model's Make tab has a **Model doctor** section. It says how many triangles the model has, how many separate shells, and whether it has holes, triangles the wrong way round, edges shared by more than two triangles, or flat and doubled triangles: the usual faults of a model from a download, a scanner or an AI maker.
 
 - **Repair it** joins points that should meet, removes flat and doubled triangles, turns every triangle to face outwards and fills the holes. A model that comes back a closed solid prints, cuts and paints properly.
 - **Simplify** (half, a quarter or a tenth of the triangles) keeps the shape with fewer triangles. A model straight from a scanner or an AI maker is often far finer than a print can show, and a smaller one makes everything faster.
@@ -398,9 +411,9 @@ An imported model's Make tab has a **Model doctor** page. It says how many trian
 
 ### Mechanisms and fix-it parts
 
-Parts that move or fit something you already have. Both are under **Functional** in the Start from sidebar. Measure with calipers and type the sizes; everything prints in the way that needs no supports.
+Parts that move or fit something you already have. Both are under **Repair and mechanics** in Start from. Measure with calipers and type the sizes; everything prints in the way that needs no supports.
 
-**The fit gap** (the **Fit** page of both) is the play left between parts that move, slide or screw together: a nut on a bolt, a pin in its knuckle, a knob on its shaft. Printers differ, so print the **fit test** once: a plate of holes from tight to loose, each with its gap printed beside it, and a peg. The first hole the peg slides through without forcing is your fit gap. Set it, and every mechanism and fix-it part uses it. A raised dot on the plate marks the hole for the gap now set.
+**The fit gap** (the **Fit** section of both) is the play left between parts that move, slide or screw together: a nut on a bolt, a pin in its knuckle, a knob on its shaft. Printers differ, so print the **fit test** once: a plate of holes from tight to loose, each with its gap printed beside it, and a peg. The first hole the peg slides through without forcing is your fit gap. Set it, and every mechanism and fix-it part uses it. A raised dot on the plate marks the hole for the gap now set.
 
 **Mechanisms**
 
@@ -430,7 +443,7 @@ Parts that move or fit something you already have. Both are under **Functional**
 
 ### Mechanical parts
 
-New in 0.63: a library of parts to build things from, each made from its settings (**Mechanical parts** in the object list, under Functional). Pick a **Part**, set it, and print it: every part prints as it lies, with no support. Under its settings, **About this part** says what it is, what you'll need with it (the servo, the screws, the bearing), its **connectors** (the places other parts attach, which future generators use to put parts together) and, for a linkage, its **travel**.
+New in 0.63: a library of parts to build things from, each made from its settings (**Mechanical parts** in Start from, under **Repair and mechanics**). Pick a **Part**, set it, and print it: every part prints as it lies, with no support. Under its settings, **About this part** says what it is, what you'll need with it (the servo, the screws, the bearing), its **connectors** (the places other parts attach, which future generators use to put parts together) and, for a linkage, its **travel**.
 
 ![Six parts from the library: an SG90 servo mount, a printed servo horn, an ESP32 board tray open at one end, a NeoPixel ring holder, a pin hinge and a spur gear](docs/images/parts-library.jpg)
 
@@ -449,7 +462,7 @@ Typical sizes vary between makers (servos by up to a millimetre): check yours, a
 ### The blooming flower lamp
 
 New in 0.64: a lamp whose petals open and light up when you touch it, and close again when you touch it a second time
-(**Blooming flower lamp** in the object list, under Functional). One small servo in the base does the moving, and the flower
+(**Blooming flower lamp** in Start from, under **Gifts and decorations**). One small servo in the base does the moving, and the flower
 **stays open or closed with the servo switched off**.
 
 ![The flower lamp: a tulip closed, the tulip open, a rose and a lotus open](docs/images/flower-lamp.jpg)
@@ -493,7 +506,7 @@ Typical sizes for the servo, the ring and the board: check yours, and tune the p
 ### The bird house
 
 New in 0.66: a nest box sized for its bird, with a loft under the roof for a camera that looks down at the nest (**Bird
-house** in the object list, under Functional). It hangs flat on a wall or a tree from a keyhole in the back.
+house** in the object list, under **Toys, puzzles and sport** in Start from). It hangs flat on a wall or a tree from a keyhole in the back.
 
 ![The bird house: put together, with the solar panel on the roof and the switch and charging port on its right-hand side; the loft from above with the roof off (the battery, the camera, the motion sensor at the front, the charge board and the switch on the right); and cut down the middle, the camera looking down at the nest](docs/images/birdhouse.jpg)
 
@@ -558,10 +571,37 @@ speed back on a 1602 display) are in their repository.
 
 It reduces the fumes you breathe; it doesn't replace airing the room. Keep it close to the joint and change the pad when the smell comes through.
 
+### Home and garden
+
+New in 0.74. Things for the house, each made from what it has to do. Choose **What to make**; the panel then asks only what matters for it.
+
+![A wall hook, a pair of shelf brackets, a flowerpot in its saucer, plant labels, a cable holder and a wall plate](docs/images/home-garden.jpg)
+
+- **Wall hook.** Say what it will hold, in kilos, and how far it reaches out. The app works out how thick the arm must be and says how much the finished hook holds. It is held by screws, by foam tape, or over a door (give the door's thickness).
+- **Shelf bracket.** Say what the shelf and everything on it weighs, how many brackets share it and how deep they are. A pair prints as one nest, the second turned round inside the first, to fit the bed.
+- **Flowerpot and saucer.** Round, square, six sides, twelve sides or ribbed, narrower at the foot and twisted if you like, with drain holes, and a **saucer** in a filament of its own with ribs that keep the pot out of the water. The panel says how many litres of soil it takes and how much water the saucer holds.
+- **Plant labels.** Type the names with commas between them. The letters (A to Z, Å Ä Ö É Ü, digits and a few signs) stand out in a second filament, across the stake or along it.
+- **Cable holder.** For up to ten cables side by side, given their thickness: they push in from the front and stay. It holds with screws or foam tape.
+- **Wall plate.** A plate for a European, UK or US wall box, or your own size, blank or with up to three holes for cables. **For low voltage only** (network, speaker, aerial): never for mains sockets or switches, because printed plastic isn't tested against heat, fire or shock.
+
+**How the loads are worked out.** The app uses a long-term strength for each plastic (PLA 10, PETG 9, ASA 7.5 MPa), about a fifth of what a fresh test piece takes, because plastic under a steady load slowly gives. The **Checks** say what each number is for. Two things it can't know: your screws and wall, and how well your layers hold together. **Print hooks and brackets solid** (100% infill, or 6 walls), lying on their side as they are laid out, and hang the weight over something soft for a day before you trust them. Never put them above a bed, a child or a walkway, and never let them carry a person. PLA goes soft in a hot car or a sunny window.
+
+### Bins and drawer trays
+
+New in 0.74. Order for drawers and shelves, on the 42 mm grid of [Gridfinity](https://gridfinity.xyz/) (Zack Freedman's open system), so they fit the ones you already have.
+
+![A storage bin with two compartments, a baseplate, and drawer trays](docs/images/bins-trays.jpg)
+
+- **Storage bin.** Count the 42 mm squares it takes, wide and deep, and its height in steps of 7 mm. Under **Compartments**: how many, both ways, a **curved front** that lets you slide small screws out with a finger, and a **ledge at the back**. Type **names on the ledge**, with commas between them, and they stand out of it in a second filament: one name for each compartment from the back left, or one for each bin when you make several. Under **Walls and base**: a lip so another bin stacks on top, and holes for 6 × 2 mm magnets. **How many** lays copies out on plates.
+- **Baseplate for bins.** Divide your drawer's inside by 42 and round down. A plate bigger than your bed comes in pieces that lie side by side.
+- **Drawer tray.** For a drawer without a grid: give its inside size and how many compartments, and the trays fill it, cut up to fit your bed. Drawers are seldom square, so measure at the front and at the back and use the smaller.
+
+Everything prints standing, without supports. The small notches at the edge between a bin's feet are bridged by the slicer.
+
 ### Arrow nocks
 
 New in 0.67, remade in 0.68 on the owner's own design (their parametric OpenSCAD nock): nocks for the end of an arrow, made to your
-shafts and your bowstring (**Arrow nocks** in the object list, under Functional). The settings are in the design's own groups, one page each.
+shafts and your bowstring (**Arrow nocks** in Start from, under **Toys, puzzles and sport**). The settings are in the design's own groups.
 
 ![Arrow nocks: a slip-over on a shaft, a tapered nock on a wooden shaft, a push-in nock in a carbon shaft, and a fit test of five with engraved numbers](docs/images/arrow-nocks.jpg)
 
@@ -623,7 +663,7 @@ On the side of a round object (a cylinder, a sphere, a round pen pot, a vase), a
 
 On an object, a flat or stepped picture can also be cut into it. Choose under **How it prints**:
 
-![The How it prints page with Inlaid chosen: a bee and honeycomb set flush into a coaster](docs/manual/art-cut.jpg)
+![The **How it prints** section with Inlaid chosen: a bee and honeycomb set flush into a coaster](docs/manual/art-cut.jpg)
 
 - **Raised**: the picture stands out from the surface. On an upright side (since 0.64.1), a picture standing out more than 0.8 mm steps back in underneath, and a photo relief rises no more steeply than about 40° going up and starts low at its bottom edge, so neither needs support. The picture looks the same from the front.
 - **Engraved**: the picture is cut into the surface, in the object's own colour. **Depth** sets how deep.
@@ -648,7 +688,7 @@ On some objects the picture *becomes* the object: a cookie cutter, a lightbox, a
 
 **Loaded filaments.** One row per spool: its colour, name, material and price per kilo. Set these to the spools you really have loaded; slot 1 is the first spool in your AMS or first extruder. **Add filament** goes up to eight. **Palettes** fill in a set of colours at once, and **Match to artwork** picks colours from the selected picture.
 
-**Printer.** Choose your printer from the list (39 models, grouped by maker). It sets the bed size, the nozzle and how many colours the printer loads at once, and the app remembers it for every new project. **Fits (from the calibration card)** (new in 0.55; since 0.56 for each material, and with every test print: **Project boxes: the calibration card** and **Moving parts: the fit test** open them ready to print) are your printer's clearances, as numbers: the room round a board in a cradle, how far crush ribs press in and snap clips reach over, how much thinner snap pins are than their hole, what is added to self-tapping and heat-insert holes, the room under a strap loop, a new box's lid gap and openings' clearance, and the gap for moving parts (new in 0.56: **Keep … for every new part** on a mechanism's Fit page sets it). The calibration card sets them (see Project box); you can type them here too. They are kept for the material of what you are making (the Colours tab's material for its filament): calibrate each material you use. For a printer that loads one colour at a time, the Export tab lists the layers at which to pause and swap the spool by hand (see **Colour swap heights** in section 7).
+**Printer.** Choose your printer from the list (39 models, grouped by maker). It sets the bed size, the nozzle and how many colours the printer loads at once, and the app remembers it for every new project. **Fits (from the calibration card)** (new in 0.55; since 0.56 for each material, and with every test print: **Project boxes: the calibration card** and **Moving parts: the fit test** open them ready to print) are your printer's clearances, as numbers: the room round a board in a cradle, how far crush ribs press in and snap clips reach over, how much thinner snap pins are than their hole, what is added to self-tapping and heat-insert holes, the room under a strap loop, a new box's lid gap and openings' clearance, and the gap for moving parts (new in 0.56: **Keep … for every new part** in a mechanism's **Fit** section sets it). The calibration card sets them (see Project box); you can type them here too. They are kept for the material of what you are making (the Colours tab's material for its filament): calibrate each material you use. For a printer that loads one colour at a time, the Export tab lists the layers at which to pause and swap the spool by hand (see **Colour swap heights** in section 7).
 
 ## 6. Paint: colouring a whole model
 
@@ -666,10 +706,12 @@ GLB files are measured in metres; the app turns them into millimetres. A model t
 
 **Auto colour** paints the model for you, and follows it when its size or shape changes:
 
+- **Parts of the model** (new in 0.73): finds the arms, the ears, the boots from the shape (and, since 0.73.3, from the model's own colours when it came with any) and gives each a colour, matching parts the same one. **About how many parts** finds more or fewer, **Move the colours round** hands them out differently, and a click with **✨ Part** changes any single one.
 - **Height bands**: colours stacked in layers.
 - **Colour fade**: one filament fading into another, layer by layer.
 - **Stripes**, **tops and sides**, **separate pieces**, **smooth areas** split at sharp edges.
 - **Edges and hollows**: ridges in one colour and hollows in another, for worn paint, stone and wood.
+- **Clean up specks**: spots smaller than you choose take the colour around them. Good after a photo or a model's own colours.
 - **A picture**, projected through the model, wrapped round it like a label, or over it like a map on a globe.
 - **Random blobs**, for camouflage or planets.
 - **From a photo of the model**: drop a photo of a real figure and the app lines it up and colours the model from it. If the background is busy, **Find the figure with AI** (a one-time download of about 19 MB) finds it for you. If the AI finds no clear figure in a photo, the outline found by its colours stays, and the card says so.
@@ -678,7 +720,7 @@ GLB files are measured in metres; the app turns them into millimetres. A model t
 
 **Photos taken close up.** A phone held near a small figure makes the parts nearest it look bigger: the head of a figure photographed from above, or the front of its base. When a photo is lined up, the app also works out how close the camera was and allows for it; the photo card says what it found ("taken from about 1.7 times the model's height away"). If it guessed wrong, choose **How close was the camera?**: **Far away or zoomed in**, **Arm's length** or **Close up**, or **Work it out** again.
 
-**Following the model's shape.** With **Follow the model's shape** (under **Finishing**, on for new photos) the colours are worked out for the whole model at once rather than one little triangle at a time. Edges between colours settle into the model's own folds and seams (a hem, the top of a sock, the line round a boot), ragged edges and stray specks go, and the parts no photo sees take the colour on the other side of the same part: the back of a leg from its front, the back of a sleeve from its front. On a big model this takes a few seconds, while you carry on.
+**Following the model's shape.** With **Follow the model's shape** (under **Finishing**, on for new photos) the colours are worked out for the whole model at once rather than one little triangle at a time. Edges between colours settle into the model's own folds and seams (a hem, the top of a sock, the line round a boot), ragged edges and stray specks go, and the parts no photo sees take the colour on the other side of the same part: the back of a leg from its front, the back of a sleeve from its front. **Guess the hidden sides part by part** (on for new photos, new in 0.73) goes further: it finds the model's parts first, so the back of the hair is hair and not a bit of the collar. On a big model this takes a few seconds, while you carry on.
 
 ![A test figure coloured from one front photo, seen from behind: before, a patchwork; now, a red shirt, white shorts and skin legs, close to its real colours](docs/images/photo-shape.jpg)
 
@@ -692,12 +734,25 @@ GLB files are measured in metres; the app turns them into millimetres. A model t
 
 **Fixing the figure by hand.** On the photo card, **Figure it found** darkens everything the app takes for background. If it took in some background, or missed a part of the figure, choose what dragging on the photo does: **Take away** paints background out, **Add to the figure** paints a missed part in. Start with a big brush away from the figure, then use a small one near its edges. The colours use your fixes straight away; press **Line it up again** to line the photo up with them too. **Undo the last fix** and **Clear my fixes** take them off, and **Move the photo** goes back to dragging the photo into place. The fixes are saved with the project.
 
+**Paint part by part with ✨ Part** (new in 0.73). Choose **✨ Part** below the model (or press P) and point: the part you probably mean lights up in your colour. Click to paint it.
+
+- **Not quite the right size?** **−** and **+** take a smaller or bigger part: the hand, the arm, the whole upper body. They work before the click, and just after it on the part you painted.
+- **Its twin is suggested.** Paint one arm and the other lights up: **Paint it too**, or Enter. ✕ or Escape says no. **Paint the matching parts too** in the panel does it every time.
+- **What it costs.** Rest on a part for a moment and the view says how many colour changes it would add to the print, and how much filament they flush.
+- **Rub out instead** in the panel takes a part's paint off again.
+- Dragging turns the view, so you never have to change tools.
+
+Parts are found from the shape: where the surface folds inwards, or a limb gets narrow. A smooth face without folds stays one part; use the brush there, or **✨ Click to colour** on a photo.
+
+![A figure being painted part by part: the body, hair, legs and one arm are done, and the other arm is suggested](docs/images/paint-parts.jpg)
+
 **Brush and fill** paint by hand:
 
 | Tool | Key | What it does |
 | --- | --- | --- |
+| Part | P | Paints the part you point at. |
 | Brush | B | Paints where you drag. It lights up what it will paint before you press. |
-| Fill | F | Fills one smooth area. |
+| Fill | F | Fills one smooth area. It lights up first. |
 | Eraser | E | Takes paint off. |
 | Pick colour | I | Takes a colour from the model. |
 | Recolour | R | Changes every part of one colour into another. |
@@ -706,12 +761,29 @@ GLB files are measured in metres; the app turns them into millimetres. A model t
 
 **Moving while you paint** (new in 0.43): you don't need to switch tools. Drag **beside the model** to turn it, **right-drag** to turn it too, **hold Space** and drag anywhere, drag with the **middle button** to slide it, and **scroll** to zoom. On a touch screen, one finger beside the model turns it and two fingers zoom and slide; a stroke you started just before putting the second finger down is taken back. The view stops gliding the moment you start painting, so a stroke made straight after turning lands where you put it.
 
-Keys **1** to **8** pick a filament, **[** and **]** make the brush smaller or bigger. **Mirror** paints both sides at once, **Repeat round the middle** copies each stroke 2 to 12 times round the model, and the **smart brush** stops at sharp edges.
+**Stay inside the part** (🔒 below the model, or S, new in 0.73) keeps the brush and the eraser on the part they start on: colour a hand with a big brush and the sleeve stays clean. **A steady hand** (〰 below the model, or W, new in 0.73.2) makes the brush follow on a short string, so small shakes don't show; choose **A little** or **A lot** in the panel. The line still ends where you let go. **A straight line:** hold **Shift** and click, and the brush draws one from where your last stroke stopped.
 
-**Paint list** shows every step in order; a later step paints over an earlier one. **◉** hides a step for now: it is left out of the model and the print until you press **◌** to show it again, and the Export tab reminds you. **✎** gives a step a name, such as "Eyes" or "Hair"; press Enter to keep it or Escape to leave it as it was. **Layers and colour changes** counts how many times the printer swaps colour, how much filament that flushes away and how long it takes, and can cut the model open at any layer. **Paint detail** decides how finely the model is split: finer follows small shapes better but makes bigger files. **Sharp edges** (on unless you turn it off) cuts each brush stroke, eraser stroke and painted picture into the model, so a colour ends exactly where you painted it rather than at the nearest triangle: a round dab prints round and a picture's colour edges run where the picture's do, even with coarse detail. A big model is cut a moment after you stop painting, and always before a download; until then it shows the triangles painted as before.
+The tools, your colours and the sizes are **below the model** while the Paint tab is open. The **flower lamp**, the **bird house** and the **fume extractor** are painted as they stand, put together (new in 0.73.1):
+
+- Each stroke, fill, part and box **belongs to the part it is on**. It stays there when you change the settings, and the files have it on the parts laid out to print.
+- **⧉ All alike** (below the model, or **Paint copies alike** in the panel): what you paint on one petal goes on all of them. Turn it off to paint one petal only.
+- For the lamp, **Bloom** in the panel opens the petals, so you can reach their insides.
+- **Parts to print** lays the parts out instead. Colouring from a photo always does, because the photo is matched to the parts as they lie. **Height bands**, **Stripes** and **From a picture** in Auto colour also go by the parts as they print, not as they stand.
+- The fans, the knob and other bought parts are shown but can't be painted.
+
+Keys **1** to **8** pick a filament, **−** and **+** (or **[** and **]**) make the brush smaller or bigger. **Mirror** paints both sides at once, **Repeat round the middle** copies each stroke 2 to 12 times round the model, and the **smart brush** stops at sharp edges.
+
+**Paint list** shows every step in order; a later step paints over an earlier one. A stroke is one step, also when it runs over several parts. **◉** hides a step for now: it is left out of the model and the print until you press **◌** to show it again, and the Export tab reminds you. **✎** gives a step a name, such as "Eyes" or "Hair"; press Enter to keep it or Escape to leave it as it was. Under the list you see how many colour changes the print has now, and what the last step added. **Layers and colour changes** counts how many times the printer swaps colour, how much filament that flushes away and how long it takes, and can cut the model open at any layer. **Paint detail** decides how finely the model is split: finer follows small shapes better but makes bigger files. **Sharp edges** (on unless you turn it off) cuts each brush stroke, eraser stroke and painted picture into the model, so a colour ends exactly where you painted it rather than at the nearest triangle: a round dab prints round and a picture's colour edges run where the picture's do, even with coarse detail. A big model is cut a moment after you stop painting, and always before a download; until then it shows the triangles painted as before.
 
 ![The same strokes on coarse triangles: jagged on the left, smooth with Sharp edges on the right](docs/images/paint-sharp.jpg)
 
+
+**Fewer colour changes.** Every change of filament flushes some of it and takes about a minute, layer after layer. **Layers and colour changes**, under **Layers**, counts them and offers what would save the most, each with a button and what it saves:
+
+- a colour that hardly shows but costs a lot goes into a colour beside it;
+- **Look for more ways to save** tries the model without its smallest specks and laid down the other ways. A sign with its picture on the front takes a few changes lying on its back and hundreds standing. If more would hang over and need support, it says so.
+
+When no layer has more than one colour it says that too: such a print needs no AMS, only a new spool at the heights it lists. Undo (Ctrl+Z) takes any of these back.
 
 The paint goes into the 3mf files as slicer paint, so there is nothing to paint again in Bambu Studio, OrcaSlicer or PrusaSlicer.
 
@@ -719,9 +791,9 @@ The paint goes into the 3mf files as slicer paint, so there is nothing to paint 
 
 ![The Export tab: checks, material and time, and the files](docs/manual/export-tab.jpg)
 
-**Before you print** lists what the app checked: that every part is closed, fits on your bed, has no walls thinner than your nozzle, uses no more colours than your printer loads, and so on. Fix anything red first; yellow items are advice. The **Printability** page shows where the model needs support, and **Optimize** turns it to need the least.
+**Before you print** lists what the app checked: that every part is closed, fits on your bed, has no walls thinner than your nozzle, uses no more colours than your printer loads, and so on. Fix anything red first; yellow items are advice. The **Printability** section shows where the model needs support, and **Optimize** turns it to need the least.
 
-**Fix what it can** (new in 0.56, on the Printability page) does in one go what the object can fix by itself: a project box's **Make it all fit**, an imported model's repair (when the model doctor finds holes or flipped faces), and **Optimize for printing** when it needs support. It says what it did; Undo takes it back.
+**Fix what it can** (new in 0.56, under **Printability**) does in one go what the object can fix by itself: a project box's **Make it all fit**, an imported model's repair (when the model doctor finds holes or flipped faces), and **Optimize for printing** when it needs support. It says what it did; Undo takes it back.
 
 **Material and time** gives the grams, metres and cost of each filament and a rough print time.
 
@@ -749,30 +821,26 @@ Also on this tab: **A keychain for every name**, **Share a link**, the **Project
 - **Drag** to turn the model, **right-drag** (or two fingers) to move it, and **scroll** (or pinch) to zoom.
 - On the Art tab, **click the model** to move the selected picture there.
 
-The buttons above the model:
+The tools above the model:
 
-| Button | What it does |
+| Tool | What it does |
 | --- | --- |
-| ◱ ▣ ▤ ▥ ◧ ◨ ⊟ | Look from an angle, from above, the front, behind, the left, the right or below |
-| ⟳ Turn over | Shows the model upside down, to see the side that prints on the bed (the files do not change) |
-| ◇ Wireframe | Shows the triangles |
-| ⊞ Layout | Lays the parts out as they print, side by side |
-| 📏 Rulers | Shows the size on the model |
-| ↔ Measure | Click two points to measure between them; it snaps to corners |
-| ✂ Section | Cuts the model open at a height, to look inside |
-| ◎ Save a picture | Downloads a PNG of the view |
-
-On a narrow screen the seven view buttons fold into one, **◱▾**, which opens them.
-
-The **Explode** slider pulls a model with several parts apart.
+| View | Look from an angle, the front, behind, the left, the right, above or below |
+| Turn over | Shows the model upside down, to see the side that prints on the bed (the files do not change) |
+| Measure | Click two points to measure between them; it snaps to corners |
+| Cut open | Cuts the model open at a height, to look inside |
+| Show | The rulers and sizes, the parts laid out as they print, the mesh (triangles), and a slider that pulls a model's parts apart |
+| Picture | Downloads a PNG of the view |
 
 The view is only drawn again when something changes, so an open Maker Forge left alone does not keep your computer's or phone's graphics busy. Clicking or brushing on a big model is quick however many triangles it has, and the printability check works in the background while you carry on.
 
 ## 9. Saving, opening and sharing
 
-- Your work is **saved in this browser** as you go, and comes back when you open the app again. Settings can turn this off.
-- An **imported model** is kept in this browser too (the last four, up to 300 MB), so it comes back with your work, from the recent list and from a share link opened in the same browser. It never leaves your computer. **Clear saved work in this browser** in Settings forgets them.
-- **Ctrl+S** (or **Save project** on the Export tab) downloads a project file (`.json`) with everything in it, pictures and imported models included. **Open project** opens one again. The last three projects you saved or downloaded files for are listed there too, to open with one click.
+- Your work is **saved in this browser** as you go, pictures included, and comes back when you open the app again. **Save my work in this browser automatically** in Settings turns this off; the switch belongs to your browser, not to the project.
+- **⚠ Not saved** at the top (new in 0.72) means the browser would not keep your latest changes: it is full, or it refuses (some private windows do). Press it to **save to a file**, **try again**, or **make room** by forgetting the recent projects and models kept here. It goes away by itself when a save works.
+- With the app open in **two tabs**, the last one you change is what comes back next time.
+- An **imported model** is kept in this browser too (the last four, up to 300 MB), so it comes back with your work, from the recent list and from a share link opened in the same browser. It never leaves your computer. **Clear saved work in this browser** in Settings forgets them, your saved work and the recent list.
+- **Ctrl+S** (or **Save project** on the Export tab) downloads a project file (`.json`) with everything in it, pictures and imported models included. **Open project** opens one again. The last six projects you saved, downloaded files for, or replaced by opening another are listed there too, to open with one click.
 - **Share a link** puts your design in a link to send to someone. Pictures are left out of links; send the project file for those.
 - **Start over** clears everything for a new project.
 
@@ -801,7 +869,7 @@ The **Aa** button in the top bar:
 - keeps messages on screen longer, or until you click them, and can read them aloud;
 - can put a **pattern** on each filament (stripes, dots, hatching) on the model and the swatches, so colours can be told apart without seeing colour.
 
-The **🔊** button reads the open page aloud. Everything can be reached from the keyboard: Tab moves between controls and the arrow keys move between tabs and page icons. Your Easy reading choices are kept in this browser.
+The **🔊** button reads the open page aloud. Everything can be reached from the keyboard: Tab moves between controls and the arrow keys move between tabs and groups. Your Easy reading choices are kept in this browser.
 
 ## 11. Keyboard shortcuts
 
@@ -810,11 +878,15 @@ The **🔊** button reads the open page aloud. Everything can be reached from th
 | Ctrl+Z | Undo |
 | Ctrl+Shift+Z or Ctrl+Y | Redo |
 | Ctrl+S | Save the project file |
+| / | Find a setting |
 | Delete | Remove the selected picture (Art tab) |
 | Arrow keys | Nudge the selected picture 0.5 mm (Art tab); with Shift, 2 mm |
 | 1 to 8 | Pick a filament (Paint tab) |
-| [ and ] | Smaller or bigger brush (Paint tab) |
-| B F E I R A V | Brush, fill, eraser, pick colour, recolour, box or lasso, move the view (Paint tab) |
+| − and +, or [ and ] | Smaller or bigger brush, or part (Paint tab) |
+| Enter, Escape | Paint the suggested part too, or not (Paint tab) |
+| S | Stay inside the part (Paint tab) |
+| Shift and click | A straight line from the last stroke (Paint tab) |
+| P B F E I R A V | Part, brush, fill, eraser, pick colour, recolour, box or lasso, move the view (Paint tab) |
 | Escape | Close a window |
 
 On a Mac, use Cmd instead of Ctrl.
@@ -830,7 +902,7 @@ On a Mac, use Cmd instead of Ctrl.
 - **Bobble heads**: print the spring in TPU. The head prints standing on the flat under its chin: since 0.64.2 it's **shaped to print** underneath (a cone under the chin, a skirt under a cap's brim), so it needs no support; choose **Round** under **Head extras** for a perfectly round head, with support. The weight pocket in the base has a pointed roof, so the body needs none either.
 - **Mains boxes**: use a certified, enclosed power supply module, earth the inlet and print in PETG or ASA.
 - **Cookie cutters**: PETG, two walls, no infill. Wash by hand.
-- **Colour changes cost filament.** A picture with many small colour areas across many layers flushes a lot of filament on an AMS. The Paint tab's Layers page shows how much before you print.
+- **Colour changes cost filament.** A picture with many small colour areas across many layers flushes a lot of filament on an AMS. The Paint tab's **Layers** section shows how much before you print, and what would save the most.
 
 ## 13. When something goes wrong
 

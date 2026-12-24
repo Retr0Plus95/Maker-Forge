@@ -171,20 +171,19 @@ async function appTests({ win, document, MF, C, settle, sleep }){
   const closed = () => MF.parts.length >= 1 && MF.parts.every(p => { const r = C.checkMesh(p.solid); return r.open === 0 && !r.nan && C.signedVolume(p.solid) > 0; });
   const N = () => MF.state.base.nock, text = () => document.querySelector("#panel").textContent;
   const set = async o => { Object.assign(N().set, o); MF.rebuild(false); await settle(); MF.renderTab && MF.renderTab(); await sleep(20); };
-  const pages = () => all("#secrail button").map(b => b.textContent.trim() || b.getAttribute("aria-label"));
-
+  
   console.log("\nthe Arrow nocks object");
   {
     check(closed() && MF.parts.length === 1 && MF.nock && MF.nock.info.ok, "it builds the design's default nock: one, closed, every check passing", MF.parts.length);
     check(/grains/.test(text()) && /own design/.test(text()), "the panel gives the size, the weight in grains and the credit");
-    const rail = all("#secrail button .tip").map(t => t.textContent).join("|");
+    const rail = MF.ui.pages.join("|");
     check(["Mount", "Retention", "String throat", "Shape", "Cock vane index", "Label", "Print"].every(g => rail.includes(g)), "the design's own groups, each a page", rail);
   }
 
   console.log("\nsettings shown for their choices");
   {
     const has = label => all("#panel input[type=range]").some(x => x.getAttribute("aria-label") === label) || all("#panel .field").some(f => f.textContent.includes(label));
-    const open = async name => { const b = all("#secrail button").find(x => (x.querySelector(".tip") || {}).textContent === name); if (b){ b.click(); await sleep(20); } };
+    const open = async name => { MF.ui.open(name); await sleep(20); };
     await open("Mount");
     check(has("Socket depth (mm)") && !has("Pin length (mm)") && !has("Taper's included angle (°)"), "slip-over: the socket's settings, no pin, no taper");
     await set({ mount:"tapered" }); await open("Mount");

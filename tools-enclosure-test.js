@@ -362,7 +362,7 @@ async function settle() {
   $$("#presetGallery button").find(b => b.dataset.k === "PSU box").click(); await settle();
   MF.state.base.enclosure.teardrop = false;
   $$("#tabs button").find(b => b.dataset.k === "make").click(); await sleep(40);
-  $$("#secrail button").find(b => b.dataset.title === "Openings").click(); await sleep(40);
+  MF.ui.open("Openings"); await sleep(40);
   let fanSel = $$("#panel select").find(x => [...x.options].some(o => /120 mm fan/.test(o.textContent)));
   fanSel.value = "120"; fanSel.dispatchEvent(new win.Event("change")); await settle();
   let E4 = MF.state.base.enclosure, fanIdx = E4.cut.findIndex(c => c.kind === "fan");
@@ -380,7 +380,7 @@ async function settle() {
   b = bnd(P[0]);
   check(near(b.size[0], 50, 1e-3) && near(b.size[2], 40, 1e-3) && MF.enclosure.warn.some(w => /does not fit/.test(w.t) && /left out/.test(w.s)), "a Raspberry Pi in a 50 × 40 mm box: warned, and no standoffs outside the box", b.size.map(v => v.toFixed(1)).join(" x "));
   await buildNow({ w: 50, d: 40, h: 30, board: "none", cut: [] }); MF.render(); await sleep(40);
-  $$("#secrail button").find(x => /board/i.test(x.dataset.title || "")).click(); await sleep(40);
+  MF.ui.open("Board mounts"); await sleep(40);
   const boardSel = $$("#panel select").find(x => [...x.options].some(o => o.value === "pi"));
   boardSel.value = "pi"; boardSel.dispatchEvent(new win.Event("change")); await settle();
   const E5 = MF.state.base.enclosure;
@@ -555,8 +555,7 @@ async function splitTests(MF, C) {
     `${partsSup.toFixed(1)} vs ${oneSup.toFixed(1)} mm², all of it the openings'`);
   // the Make tab shows it; the screw size changes the holes
   $$("#tabs button").find(b => b.dataset.k === "make").click(); await sleep(40);
-  const page = $$("#secrail button").find(b => b.dataset.title === "Split into parts");
-  if (page) { page.click(); await sleep(40); }
+  const page = MF.ui.open("Split into parts"); await sleep(40);
   check(!!page && document.querySelector("#panel").textContent.includes("Made in 2 parts across its width") && /Plate 1: Box part 1/.test(document.querySelector("#panel").textContent),
     "the Make tab's Split into parts page says how it is made and what each plate holds");
   E6.splitScrew = "M4"; const m4 = MF.buildEnclosure(), m4i = MF.enclosure.split;

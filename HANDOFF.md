@@ -13,7 +13,7 @@ Paste this into a new chat along with the repository files to continue.
 | `src/core.js` | Geometry library, no DOM. Exposed as `window.PRCore`. Runs in Node for tests. |
 | `src/app.html` | UI, state, generators, export. Contains the placeholders `/*CORE*/` where core is inlined, `/*EXAMPLES*/` (src/examples.js), `/*THUMBS*/{}` (the Start pictures), `/*MANUAL*/""` (MANUAL.md as HTML) and `/*FONTS*/{}` where the fonts go. |
 | `src/examples.js` | The built-in examples (Session 19): `EXAMPLE_ART`, 25 pictures drawn with the canvas (MIT), and `EXAMPLES` / `EXAMPLE_FOR_TYPE`, which quick start or object opens with which picture, width, filaments, settings, paint steps and view. |
-| `examples/start-thumbs.json`, `tools-thumbs.js` | A render of each example for the Start sidebar's buttons (41, about 210 KB as WebP data URLs), made by `node tools-thumbs.js index.html` (`ONLY=` for some). Run it after changing an example, then build. |
+| `examples/start-thumbs.json`, `tools-thumbs.js` | A render of each example for the Start sidebar's buttons (72, about 350 KB as WebP data URLs), made by `node tools-thumbs.js index.html` (`ONLY=` for some). Run it after changing an example, then build. |
 | `MANUAL.md`, `docs/manual/` | The user manual (Session 19) and its screenshots. `build.py` turns it into HTML for the app's Help window (**?** in the top bar); images stay out of the page. |
 | `CHANGELOG.md` | What's new in each release, for users (moved out of the README in Session 19). |
 | `tools-screenshots.js` | Takes the README and manual screenshots (`docs/manual/`, `docs/images/`, including `examples-gallery.jpg`): `node tools-screenshots.js index.html`, `ONLY=overview,gallery`. |
@@ -37,6 +37,8 @@ Paste this into a new chat along with the repository files to continue.
 | `tools-art-test.js` | Pictures on objects (Session 15): a picture on a photo frame goes on the border, a picture that misses the model is reported, the phone case's Art tab, and the keys that move or delete artwork act only on the Art tab. |
 | `tools-photo-test.js`, `tools-photo-figure.js` | Colour from a photo (Session 16). `tools-photo-figure.js` makes the test figure (a footballer of 8 parts with six known colours, eyes and a number on the back) and draws it into lit, noisy photos; it is shared with the browser check. The test: the engine alone (the figure found in the photo, the fit, a mirrored photo, the six colours, front only and front + back, the number on the back, no colour through the head, a three-quarter photo whose angle is found, eyes kept or cleaned, 600k triangles), then the Paint tab (an OBJ import, two photos dropped, the filaments, the accuracy, the preview, keys, a brush stroke on top, my own filaments, the colour count and fill controls, a project round trip, the model resized afterwards, a hostile project). Session 17: the AI figure finder with the real model in Node (`onnxruntime-web` dev dependency): a plain background, a worst case (a red disc hugging the head), a bookshelf, a tiny photo; in the app, a bookshelf photo by colour and then with the AI (through `MakerForge.paint.photo.ai.hooks.run`), and reopened without the AI. `CORE=1` for the engine only (~25 s; the whole test about 5 minutes, mostly jsdom). |
 | `tools-phonecase-test.js` | Phone cases (Session 13): all 75 phones build a closed case of exactly the phone plus gap and wall, openings take plastic away where they should, the lip prints as a ledge over a slope, fit test rim, bumper, every setting changes the case, a picture inlaid in the back (mirrored for reading from the back), a hostile project file. |
+| `tools-pages-test.js` | The panel (Session 99): every section of every tab and object is in a group and has a hint, find a setting, what you changed, sums, Start over, and each quick start the same whatever was open before. Run by `npm run test:look`. |
+| `tools-home-test.js`, `tools-store-test.js` | Home and garden, and bins and trays (Session 99): the libraries alone (`CORE=1`), then the panels, quick starts, saved and hostile projects. |
 | `tools-size-check.js` | The on-screen size readout against the export parts, the 3MF vertices (both flavours) and the STL, for four objects (Session 11). |
 | `tools-browser-check.js` | **Real browser** (Session 12): opens `index.html` in Chromium via Playwright, answers the CDN requests from `node_modules` (same files, SRI still matches), walks every quick start, object, tab and panel page, saves screenshots and `report.html` to `browser-check/`, and flags page errors, an empty 3D view and layout problems (sideways scroll, content wider than the panel, HUD pills under the view buttons, cut-off text). Then checks what only a browser does: an SVG traced at its own size, the measuring tape, the section view, a share link opened in a second page, a list of name plates. `PRINT=1` reports printability with real fonts, `MOBILE=1` adds a phone-sized pass, `ONLY=`, `PAGES=0`, `THEME=dark`. Needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`; a global install is found too). |
 | `package.json` | Test dependencies and script shortcuts (`npm run build`, `test:tracer`, `test:smoke`, `test:audit`, `test:print`, `test:jigsaw`, `test:litho`, `test:enclosure`, `test:paint`, `test:phonecase`, `test:art`, `test:project`, `test:photo`, `test:size`, `survey:print`, `check:browser`). |
@@ -79,7 +81,7 @@ Dependencies load from CDNs at runtime: three.js r128, OrbitControls, earcut 2.2
 
 ## Session 3: layout, bug hunt, security audit (v0.11.0)
 
-- **Icon rail + pop-up pages.** `renderTab()` renders a tab in place, then `splitSections()` cuts it into pages at every `h2`, every `details.group` and every tracer `.card.step`. Each page gets an icon in `#secrail` (`SECTION_ICONS`, regex → glyph) and a line of instructions in `#sechelp` (`SECTION_HELP`). Only the active page is visible. `sectionState[tab:object]` remembers the active page and each page's scroll position, so a setting that re-renders the panel keeps your place. Clicking the active icon closes the pop-up.
+- **Icon rail + pop-up pages** (the grouping, the icons and the names changed in Session 99: read that first). `renderTab()` renders a tab in place, then `splitSections()` cuts it into pages at every `h2`, every `details.group` and every tracer `.card.step`. Each page gets an icon in `#secrail` (`SECTION_ICONS`, regex → glyph) and a line of instructions in `#sechelp` (`SECTION_HELP`). Only the active page is visible. `sectionState[tab:object]` remembers the active page and each page's scroll position, so a setting that re-renders the panel keeps your place. Clicking the active icon closes the pop-up.
 - **Scroll-jump root cause fixed.** The font list used `scrollIntoView`, which scrolls every ancestor, so each re-render on the name plate threw the panel back to the fonts. It now scrolls only the font list.
 - **Cookie cutter was broken.** Its rim never appeared (growing a shape was clipped at the picture's edge) and a logo on white produced a rectangle. New `padMask()` adds room before any growth; new `silhouetteMask()` keys away a plain background when the visible border is one uniform colour; the flange now joins the blade. The artwork outline halo had the same clipping bug and is fixed the same way.
 - **Security.** SRI hashes on all four scripts (jsDelivr npm URLs). `sanitizeProject` now strips `__proto__`/`constructor`/`prototype`, clamps every number (hard `LIMITS` for resource-driving settings), validates vectors, slot indices, theme, units, printer and object type. Verified with `tools-security-test.js`: zero injected handlers or markup, no prototype pollution, all numbers clamped, app still builds.
@@ -4148,6 +4150,261 @@ accident.
 
 **Still to check:** the site after the next forge-update (the owner's desktop runs the real import, with the depth model).
 
+## Session 97: saved work is not lost any more (v0.72.0)
+
+The first step of the suite's design (Retr0Plus95/Maker-Forge-Home, section 6), picked by the owner from four directions: "Stop losing work".
+
+**Found, each shown in Chromium on 0.71.1 before anything was changed:**
+- Ten photos (10 M characters) were never autosaved: `saveLocal` skipped a project over 3.5 M and swallowed the browser's error, so a reload
+  opened the last small thing that did fit. One photo was lost the same way with 5 M of another app's data at the address.
+- A share link replaced the autosave at once; its notice said Undo takes you back, but `loadProject` empties `assets`, so Undo's artwork came
+  back with no picture (and was then saved that way).
+- "Save my work in this browser" was `state.view.autosave`: part of the project. Turning it off was never itself saved (saving was off), so
+  the next visit had it on; and a project file made with it off switched it off for whoever opened it.
+- In the code only (it did not happen in the try-out): `uid` started after a load from the artworks' numbers alone, so a new picture's `a<n>`
+  could be the name of one a paint step or an AI cut-out used.
+
+**How saving works now** (`src/app.html`, the comment at `const work`):
+- A database of its own, `makerforge-work`, version 1: `heads` ({ name, when, pics }), `bodies` (the project's text, pictures by key) and
+  `pictures` (each data URL once). Not another store in `makerforge` (the kept models): raising its version would lock out an older copy of
+  the app, and every copy opened from disk shares one address in Chrome. The design called it `shaper`; the name was settled as Shape after.
+- `workPut` writes all three in one transaction or not at all: it asks which pictures are there, adds the missing ones, drops the recent
+  projects past six and the pictures no project has. So a change writes only the text, and two tabs cannot take each other's pictures away.
+  A picture's key hangs on its `assets` entry (`picKeys`, a WeakMap); `loadProject(data, kept)` gives them back.
+- Keys: `now` (the autosave), `past:…` (the recent list), `last`: a page that closes gets no answers any more and Chrome undoes an unfinished
+  transaction, so on `pagehide` `saveAtLast` puts the text alone under `last` in one step with `commit()`. The next start opens it when it is
+  newer than `now` and all its pictures are there. `visibilitychange` also saves without waiting for the 0.4 s.
+- `moveOldWork`: `makerforge.project` and `makerforge.recent` are copied, read back, compared, and only then removed. With both places holding
+  a project the newest is opened and the other goes on the recent list ("Earlier work"). If moving fails, the old one stays and is opened.
+- No database (blocked, or none after 5 s): the old way (`keepOldWay`), its limits now failures like any other.
+- `saveTrouble`: one notice, then `#saveWarn` in the header and a `beforeunload` question until a save works. `openSaveHelp`: to a file, try
+  again, make room (`forgetWork(true)`: recent projects and kept models, their pictures at once through `workTidy`).
+- A database that opens but cannot be read, or does not answer in 5 s, is left alone for that visit (`work.off`: the old way is used) and the
+  page says so; starting empty and saving over it would have lost the work. The next visit opens the newest and keeps the other.
+- When there is no room to put aside the project another one replaces, the notice says so and that Undo brings it back (`work.note`).
+- `openProject` is the one way to open a project over another (a file, a recent one, a share link): what was there goes on the recent list
+  unless it is there already (`work.aside`), then the history and the autosave take the new one. Undo works across it: a history step is now
+  `{ json, pics }`, with the pictures it had (references, not copies).
+- `prefs.autosave` is the switch, for the recent list and kept models too; `sanitizeProject` drops `view.autosave`. Easy reading's Back to
+  normal leaves it alone.
+- `sanitizeProject` lets a picture be 24 M characters (it was 12 M): a noisy 2048 px PNG the app itself made could be dropped at the next visit.
+
+**Tested:** `tools-save-check.js` (new, `npm run check:save`, in `check:browser`), ten visitors in real Chromium: ten photos back exactly as they
+were, each stored once; another app filling the small storage; a change just before a reload and before the tab closed; what 0.71.1 itself
+saved (`OLD=`), opened by this one; a full browser through Chrome's own quota (said, shown, the file complete, the question at closing, the
+earlier save whole, saving again when there is room, the phone layout); making room; no database, and one that refuses; saved work that cannot be read; two tabs; opening files, recent
+projects and share links; the switch and Clear. `tools-project-test.js` and `tools-look-test.js` have the parts that need no database.
+All ten visits (64 checks) pass, and so do: smoke, project, look, paint, art, photo, aimodel, relief, workshop, join, rough, sharp, frame, doctor,
+iconai, boxpro, boxplus, boxcal, the board's art audit, the fingerprints (no object changed), and the browser check from disk and with
+`CSP=site` (267 pictures each, no findings), with its paint-move and style checks. Click to colour in Chromium was skipped: its two model
+files are not in the repository. Two traps for whoever tests this next: Chrome remembers for a while how much room there was, so a
+test sets its quota before the first save; and Playwright's `waitForFunction` takes a returned promise for true.
+
+**Still to check:** Firefox and Safari (only Chromium here), above all the last change before closing. The move of the owner's own saved
+work on forge.retr0plus.se after the next forge-update.
+
+**Left for later:** two tabs still share one autosave (the last one changed wins; the other's project is not on the recent list). The rest of
+the design's section 6: `suite.prefs`, `suite.ai`, `suite.printer`, the projects list, the inbox and one backup file. `work` is written to move
+into the suite's kit (`storage.js`): it needs only `assets`, `usedAssets`, `serialize` and `notify` from the app.
+
+## Session 98: the painter sees what you mean (v0.73.0)
+
+The owner asked for the auto painter and the hand painting to be "far more accurate and easy to use", with "prediction tools".
+
+**Parts** (`src/core.js`, from `meshParts`): the surface is cut into small areas, joined again cheapest border first (a fold inwards costs, a narrow
+place costs), and the joins kept as a tree. `partStops(R, t)` are the sizes of part round a triangle, `partGuess` the one probably meant,
+`partTwins` the parts of the same size and shape, `partColours` hands out colours, `partLabels` is what the photo step uses.
+- On eight test figures whose parts are known: the first guess overlaps the part meant by 0.77 on average (old Fill: 0.09), the best size offered by
+  0.86, and that one is 0.4 presses of − or + away on average. The whole model is only guessed when nothing else is there.
+- A part is remembered as a spot on the surface, its facing and its share of the surface, not as triangles. Parts are always found on the same mesh
+  (`partCanon`), so a step paints the same at any paint detail and over other steps. The border is smoothed and cut in (`labelValues`, `cutValues`).
+- Models of 120,000 triangles and more find their parts on the helper thread (job `parts`).
+
+**New steps:** `{ k:"part", at:[[x, y, z, nx, ny, nz, share, part]…], slot }`, `{ k:"parts", count, slots, turn }`, a brush's or eraser's `in` (the parts it stays
+on), a fill's `n` (the facing of the face clicked), a photo's `parts`. All in `sanitizeProject`; a project without them paints as it did.
+
+**The app:** `#paintDock` (tools, colours, size on the view; `fitDock` keeps it on one row), hover and suggestion (`partPick`), `paintCostText` (the last step's colour
+changes, looked up by model, size, printer and steps: by step number alone it compared with another project's), Shift for a line, `settleHistory`.
+
+**`meshEditor.refine`, written again.** It split every long edge in one go, so a cylinder's long sides became needles and never got done: 900,000 triangles,
+for a 70 mm cylinder at normal detail. Now the longest edges go first, halving, and diagonals inside one original triangle are flipped when that is
+better. The cylinder: 143,274. A box 72,530 → 56,120, a thin strip 105,268 → 8,860, a figure about the same. One fingerprint moved (the sphere: fewer triangles, same volume).
+Cutting (`cutField`) finds the crossing more closely and adds corners where an outline bends: a stroke's edge is 0.0019 mm off on average (0.0112 with
+0.72's core in the same test), 0.21 mm at the worst (0.42). Where three colours meet it is still up to 0.3 mm off, as before.
+`strokeTris` looked 1.05 R round points up to R apart along a stroke, which misses triangles between them: bare nicks. 1.15 now.
+
+**Three photo checks changed on purpose** (`tools-photo-test.js`), because the figure's mesh is better: they asked how much following the model's shape
+gains over each triangle taking its own pixels, and the plain way got better too (85.0 → 92.0% from the front photo; following the shape 91.2 → 94.4%).
+They now ask for a level as well (93, 98.5, 95%) and a smaller gain. In one close-up the plain way is now slightly ahead (91.9 against 91.2%; both were
+under 88.5% before). A fourth counts triangles seen: 58%, the check asked for 60 and asks for 50 now.
+
+**Undo right after a change** (`undo`, `redo` call `settleHistory`): a change is recorded 0.4 s later, and Ctrl+Z before that took back the step before it
+too, with the new one lost to Redo. It was in 0.72 and earlier; found because `tools-parts-paint-check.js` failed only on a busy computer.
+
+**A failed AI download** (`aiProgress`, the figure finder, click to colour and depth): files that were still coming wrote "Downloading… 14 of 19 MB" over what went
+wrong, for good (0.72 too). Found because the check with `CSP=site` stood still for 4 minutes waiting for that line; it now holds one file back to make it happen.
+
+**Known, not fixed: "Make room" does not always make room** (0.72's, seen again here). When the browser is almost full, Chrome goes on counting deleted
+pictures for a while (4.0 MB in use where 1.9 is kept), so the next save can fail too. The app says so, the last good save stays whole and Save to a file works.
+The "making room" visit of `tools-save-check.js` fails for it now and then (1 of 4 runs on 0.72, 6 of 15 on this one); with 7 MB of room it is a hard case.
+Tried and taken out, neither helped: trying again for 7 s, and emptying the picture store and filling it again in one step.
+
+**Tested:** new `tools-parts-paint-test.js` (parts on known figures, the steps, hostile files, the photo's hidden sides, the cost line) and `tools-parts-paint-check.js`
+(Chromium: mouse, keys, a phone, the three objects shown put together; also passed with the browser slowed down three times). All pass: smoke, paint, sharp, photo,
+project, speed, memo, look, art, aimodel, join, rough, relief, workshop, frame, doctor, iconai, print, cut, the audits (board art, name plate), the fingerprints, the paint-move and
+style checks, and the browser check from disk with the phone window (277 pictures) and
+with `CSP=site` (267), no findings. On the final build: the browser checks, photo, relief, click to colour (without the browser), the parts check,
+art, rough, frame, join, workshop, iconai, doctor, look and the smoke test with `QUICK=1`. The rest ran on the builds before the last small fixes.
+The save check passes but for "making room" (above); its "a full browser" visit left room for two photos where it meant one, which failed now and then: fixed there.
+**Not run:** click to colour in Chromium (its model files are not in the repository), Firefox, Safari, a real phone, a slicer, a print. The part finder was measured on
+figures made in code, not on real scans or AI models.
+
+**Left as it is:** the first look at a very big flat object is slow: a sign takes about 6 s and the bird house 7 s (17 before). The put-together view of the bird house, lamp and
+extractor doesn't show the paint, so the Paint tab lays their parts out. A smooth face without folds is one part.
+
+
+## Session 99: a cleaner interface, home and garden, bins and trays (v0.74.0)
+
+The owner asked for "a new better cleaner UI with better categories and sections for correct parts", bugs fixed, roadmap items ticked off and 100 suggestions (all in
+ROADMAP.md, "100 more improvements"). Done while another chat worked on painting (Session 100, 0.73.1); its commits are merged in.
+
+**The panel.** `renderTab()` still renders a tab in place and `splitSections()` still cuts it at every `h2`, `details.group` and tracer step. New is what happens then:
+`PAGE_GROUPS` (one list for each object, `make:<object>`, and one for each other tab) puts the sections in named groups `[name, title, icon, [sections]]`; `groupPages` makes
+the rail from them and `foldRow` makes each section one that opens and closes, with `PAGE_HINTS` under its name. A section in no group lands in the first one, and
+`tools-pages-test.js` stops on it. Icons are drawn (`UI_ICONS`, SVG paths): no text signs or letters any more. `openPage(name)` opens a section by name; the tools use
+`MakerForge.ui.open`. The top bar holds Start from, the five tabs, Undo, Redo, Aa, ?, the ⋯ menu and Download files; the view's tools have names and two menus (View, Show);
+the size and "N to check · grams · time" are pills over the model.
+
+**Start from** is a window, `openStarts()`, sorted by `START_GROUPS` (what a thing is for, objects and quick starts mixed; `SAME_AS` hides an object that a quick start opens
+just as it is). The pin keeps it as the sidebar it was.
+
+**Quick starts start from their own values.** `startOf(key)` builds the state a quick start opens from the defaults, so nothing of the one before is left (only `START_KEEPS`: a
+name plate's words, a phone case's phone, all of the tracer). `state.base.from` remembers it, for Start over and for "what you changed" (`findDefault`, `fieldChange`).
+`leaveStart` takes a quick start's filaments and picture settings away again when the next object is opened. The old behaviour made the same button give different models, and had
+got into two of the browser check's pictures.
+
+**`PRCore.home`** (hooks, brackets, pots, labels, cable holders, wall plates) and **`PRCore.store`** (bins, baseplates, trays) are libraries like `PRCore.fume`: settings as a
+table with limits, `clean`, `make`, and `info` with checks, notes and a shopping list. Both panels come from one piece of code (`specPages`, `specInfo`, `specClean`), which
+the next such library can use too. The loads use a stress each plastic can carry for years (`HOME_PLASTIC`), about a fifth of what
+breaks it: a hook's arm as a beam bent at the wall; a bracket's top leg bent over the strut and beyond it, and the strut pressed and kept from
+buckling (three times over). The test works them out again another way. Tape is counted by 3M's rule of 4 square inches a pound. The bins' sizes are Gridfinity's (Zack Freedman, MIT).
+
+**Also:** sums in number boxes (`sumOf`: only digits, `+ - * / ( ) . ,` and mm, cm, in; its own small reader, no `eval`).
+
+**Fixed on the way:** see CHANGELOG.md. Besides those: `tools-audit.js` had stopped working with the new panel, and is repaired.
+
+**Tested.** Every headless suite on the merged code (82 runs: every area's tests, the audit, smoke test and random clicking on every object, the print survey), all
+without failures, and again after the last changes: store, home, look, pages, printability, quick smoke, the store's audit. The fingerprints: nine new, four changed for a
+known reason (House number is 180 mm as a fresh 0.73 makes it; the old record had been taken with the sign before it left over, and so had the keychains' picture colours). In
+Chromium: every quick start and object from disk and with `CSP=site`, the phone layout, paint-move, parts-paint, the style copy, saving (all visits), and the complete check in
+one run. Click to colour in Chromium was skipped: its two model files are not in the repository. Two checks were corrected, not the app: the saving check opens Settings through
+the ⋯ menu, and the painted 3MF check allows for slivers thinner than the file's 0.0001 mm (four of 169 080 triangles), which are nothing once written.
+0.73.2 (Session 100's second part) was merged in after that, and run again on the two together: smoke (all), paint, sharp, photo, project, look, art, flower, bird, fume, store,
+home, the fingerprints (unchanged), and in Chromium painting, paint-move, saving, the phone, and the check from disk and with the website's rules.
+0.73.3 and 0.73.4 came in last, and everything (headless and Chromium) was run again on the result. One thing was put right in the merge: **Paint it …**, **Clean them away** and
+**Turn it** clicked within 0.4 s of another change were undone together with it (`settleHistory`, as the paint tools do); `tools-fewer-test.js` caught it on a quicker computer.
+
+**Still to check:** Firefox and Safari; a phone in the hand; and prints: no hook, bracket, pot, bin or tray has been printed yet. Print the hook and hang more than its load on it
+over something soft, and one bin in a baseplate beside a real Gridfinity one.
+
+**Left for later:** a bracket's or hook's strength is for a solid part, not for infill; a tool holder traced from a photo (0.79). A quick start's colours stay when you undo
+or reload before leaving it: what they were before is remembered only while the page is open.
+
+## Session 100: painted as it stands (v0.73.1)
+
+(Session 99 is the owner's other chat, on the sidebar and Start from: version 0.74.0. This one keeps to painting and saving. ROADMAP.md is that chat's to edit; from it, 0.75's
+"What 0.73 left", the put-together objects, is done here.)
+
+**Own parts.** `buildFlower`, `buildBirdhouse` and `buildFume` give each part `own: { key, n, count, at }`: which printed part, which copy, and where it lies on the plates. In the
+core, `putTogether` gives each part of an assembly its `place` (a turn and a shift from "as it prints" to "as it stands"), so both views use one mesh. A paint step made on such a part
+is kept in the part's own coordinates with `on: key` and, when copies are not painted alike, `copy: n`. `opFor(p, o)` turns a step into what it means for one part, or null. A box or
+lasso drawn on the object put together carries `put` (the bloom it was drawn at). Steps from older projects have none of these and work as before, on the plates.
+Mirrored and repeated strokes go round the middle of the object put together (`ownCopies`).
+
+**One view.** `togetherMeshes` draws the painted parts themselves where they go, on every tab; the three separate views are gone. On the Paint tab the parts are laid out only when
+"Parts to print" is chosen or the photo way is, *chosen on this object*: a plain model opened before also sets the way to "photo", and used to lay the extractor out (`paintUI.photoFor`).
+
+**Only what is painted is cut small.** `preparePaint(h)` does the part under the pointer; `paintAhead` makes the others ready on the helper thread (`paintMesh`), the biggest first, and the bar
+says "Getting the model ready to paint…" while the pointer waits for one. `applyPaint` leaves parts without paint as built, and skips those whose steps did not change (`paintSig`).
+`EdgeMap`, a table of numbers in typed arrays that keeps a Map's order, replaces the Map in `meshEditor` and `meshTopology`: the same meshes, bit for bit, about 40% sooner.
+
+**Found on the way.** `areaTris` compared depth on the screen with a fixed margin, which far from the camera is several millimetres: a floor behind a wall was painted. It is now a few
+pixels' worth of depth. And the view buttons did not count as choosing a view, so the next `refreshScene` turned the model back: `userMoved` now also holds the button pressed.
+
+**Tested.** `tools-together-test.js` (new, in `test:paint`) and the last part of `tools-parts-paint-check.js` (Chromium with a real mouse: `ONLY=together`).
+All pass on 0.73.1: smoke, paint, sharp, photo, project, speed, art, print, workshop, look, click to colour (Node), join, aimodel, cut, rough, frame, flower, bird, fume, memo, the fingerprints (unchanged), the
+three audits, the save check, the browser check from disk, the paint-move, parts and style checks.
+
+**"Make room", left open by 0.72, was the test and not the app.** Chrome keeps counting the last few MB it wrote, deleted or not, until its log file is full. `tools-save-check.js`
+gave the browser 7 MB in all, so one deleted photo was sometimes too many, for good. Tried without use: waiting, removing the whole database, asking for the free space first. The visit now
+has 14 MB and forgets well over that remainder: 12 of 12 (before: about one in four failed).
+
+**Left as it is.** At a seam the brush paints the part under the pointer, not its neighbour. A stroke over steps and gaps is kept as several steps (one Undo takes all of it). Height, stripes,
+picture and photo steps work on the parts as they print, not as they stand.
+
+
+## Session 100, second part: long paintings (v0.73.2)
+
+**Lost strokes.** `cleanPaint` kept the first 400 steps and 100,000 points of a project, and the autosave comes back through it: painting more by hand and reloading lost the rest without a word
+(found while reading for the steadying brush). Now 10,000 steps and a million points (`PAINT_KEEP`), and the log says so when a file has more. What was written was always whole, so old project files come back
+in full; an autosave that was reloaded with an older version was saved again without the rest.
+
+**A stroke costs a stroke.** After each one `sharpenPart` cut all strokes into the model again and `runPaintOps` painted all of them. Now the half-cut mesh stays (`pc.live`: the editor, the names of what it
+cut) and the next stroke is cut into it; its paint starts from the paint before (`painted`), each new triangle taking the colour of the one it was cut from. Every eight steps or so the editor's state is put aside
+(`ed.keep()`, three at most), so Undo starts from there. The order of the cuts is the same either way, so the mesh is too: `tools-strokes-test.js` compares all bytes. Not kept for pictures and for parts the helper still
+looks for, and let go when the object changes. It costs memory (about 60 MB for a sphere of 150,000 triangles with 400 strokes, by the page's own count), so all of it is counted (`cutRoom`) against a limit by
+`navigator.deviceMemory` (`CUT_ROOM`; Firefox and Safari don't tell, and count as 4 GB): the parts painted on longest ago go first, then are cut from the start once when painted on again. In Chromium here: 300 strokes 1,100 → 330 ms after each, 1,000 strokes 4,100 → 670.
+`underRaycast`: right after a stroke the new mesh has no search boxes yet; the ray is asked of the uncut mesh (the same surface), then of the pieces of the triangle it hit.
+
+**The rest.** A stroke in pieces has `go: true` on all but the first, and the Paint list shows it as one (`paintSteps`). The steadying brush (`STEADY`, `steadyTo`): the brush trails the pointer by 24 or 60 pixels of the
+screen; a line shaking by 6 px came out 0.98 mm off without it, 0.16 with a little, 0.07 with a lot.
+
+**From 0.75's "What 0.73 left"** in ROADMAP.md these are done now: the steadying brush and the put-together paint. Left: parts told apart by colour as well as shape (done in 0.73.3, below), names for the parts found.
+
+**Tested.** All pass on 0.73.2: smoke, paint, strokes, together, sharp, photo, project, speed, memo, art, print, look, relief, click to colour (Node), join, aimodel, the fingerprints (unchanged), the box audit, the
+save check, the browser check from disk and under the website's rules, the paint-move, parts and style checks. `test:rough` failed once while other work kept the computer busy (its "an exact build stops" check is a race) and passed alone.
+
+## Session 100, third part: a model's own colours (v0.73.3)
+
+**Parts by colour.** `meshParts(solid, topo, rgb)` takes each triangle's own colour; `colourEdges` raises an edge's strength to how far apart the colours on its two sides are, so the same tree, borders and guesses work on
+both. The colours are smoothed but not across a step, light and shade count half (`photoKey`), and the thresholds rise with the grain measured on the model (`colourGrain`): with fixed ones a rough texture cut the shape's own parts
+to pieces (0.78 → 0.65). `calmFrom` takes away the rim where two colours blend (corners' colours blend over a triangle, several once the app has made the mesh finer): calm places keep their colour, a triangle in the rim takes
+the nearest calm colour. Measured on four dressed figures (`coloured` in `tools-parts-paint-test.js`), overlap of the first guess / the best size: painted-on details 0.07 / 0.14 by shape, **0.79 / 0.96** with colours; the
+shape's own parts 0.79 / 0.86, **0.85 / 0.89**. With colours only at the corners of a coarse mesh the details come out at about 0.5 / 0.7: found, less exactly.
+In the app: `pc.colourOf`, `canonColours`; `ownColours` throws away what a kept mesh had from another texture (that was a bug in 0.71.1 too: the mesh is kept by shape, so a re-textured model was painted in the old colours).
+**Fewer filaments.** New "model" steps say `rims:false`: palette and labels come from `calmColours`, and `palApart` makes one of two colours under 5 apart. A step without it (older projects) paints as before.
+**Sizes.** `partStops` leaves out a node whose border runs along no fold and no colour change for more than 60% of its length (a smooth ball offered 16 sizes, now 6).
+
+**Opened during a build.** `rebuildAll` returns at once while another build runs (it only asks for one more), so what came after `await rebuildAll()` worked on the old model: a coloured model came in unpainted (in 0.71.1 too; found
+because `test:aimodel` failed on a busy computer). `buildNow` waits its turn; opening a model, a project and a quick start use it.
+
+**Tested.** All pass on 0.73.3: smoke, project, paint, parts, strokes, together, sharp, photo, aimodel, click to colour (Node), speed, memo, cut, join, art, print, look, workshop, rough, the fingerprints (unchanged), the box audit, the save check, the browser
+check from disk and under the website's rules, the parts, paint-move and style checks. Run two `tools-browser-check.js` one after the other, not at once: they share the `browser-check/` folder. The project test's photo frame needs 11 of its 15
+seconds, so it can fail on a busy computer. Not checked: Firefox, Safari, a real phone, a slicer, a print; click to colour in Chromium (its two files are not here).
+
+## Session 100, fourth part: fewer colour changes (v0.73.4, roadmap 0.75 "Fewer swaps")
+
+**The Layers page offers what saves most** (`fewerChanges`). `mergeSavers` reads the layers' colours alone (`changesWith`), so it can run after every stroke: a filament goes into another used one with more surface, if it covers 3% or less, or
+the two are near in colour. `trySavers` works on the mesh and only when asked: `paintTidy` (specks, smallest first, so specks beside each other grow together before they are judged) and `layWays` (the six ways to lay the model down: changes, size,
+overhang, footing). A way is offered with a fifth fewer changes at least, when it fits the bed and stands as well as now; of ways about as good the one that hangs over least, and on its back before on its face. Not for objects laid out in parts.
+**The count was wrong for flat tops.** `layerSlots` took the triangles that cross a layer's middle, so paint on a flat top or underside counted for nothing (a plate painted in 4 colours: 0 changes). It now goes through 5 layers under a top and
+3 over an underside, the slicers' usual solid layers, but not out of the part it is on, and only for faces that really lie flat (a stripe cut into a wall leaves slivers lower than a layer: seven stripes went from 14 changes to 22). The pauses by hand (`pauseColours`) read the same layers.
+**0.73.3 lost small details of coloured models.** `photoPalette` gives nothing under 0.4% of the surface a colour of its own (made for a photo's background rims). A mouth got over that line only with its blended rim, which 0.73.3 took away. Two
+changes: `calmFrom` also keeps the middle of a detail too small to be even anywhere (all of the change round it goes one way; looked at three triangles far, because round a corner of an outline the nearest ones can be alike), and
+`paletteDetails` adds patches of 0.8 mm² (or 0.02% of the surface) clearly unlike every palette colour, the most striking first, while there is room or two near colours can share one. Light and shade of one paint (`sameShade`) is no detail, and
+grain alone takes no filament (tested).
+**The Layers page follows the paint** (`refreshLayersPage`, called with the paint summary).
+
+**Tested.** On the final 0.73.4 build: smoke, project, paint, parts, strokes, together, the new `tools-fewer-test.js`, aimodel, memo, card, icon maker, print, workshop, rough, the fingerprints (unchanged), the audit of every object, the save check,
+the browser check from disk and under the website's rules, and the parts check (three pages at a time now: six at once made one too slow to follow the mouse). On the build before the last change to `layerSlots` (nothing else differs): photo, sharp,
+click to colour (Node), speed, cut, join, art, look, relief, sign, frame, paint-move, style. The project test's photo frame took 11.0 s here and 11.2 s in 0.73.2, but 15.1 s once, over its limit of 15: the computer varies, the app did not get
+slower. The number of solid layers under a flat top (5 and 3) is the slicers' usual setting, not read from the user's profile. Not checked: Firefox, Safari, a real phone, a slicer's own count of the changes, a print.
+After that: the three buttons that change the model call `settleHistory` first (a click within 0.4 s of a stroke undid the stroke too); paint, fewer, parts check, strokes, the quick smoke test and the browser check from disk passed again.
+Tried merged into `claude/what-to-work-on-nmllfo` (0.74.0) in a scratch copy: only the version, changelog, manual, README and built files conflict; the new test and the steady, colours and fewer browser checks pass in the new interface.
+
+**Left from 0.75:** names for the parts found; a painted 3MF's own filaments as colours for the parts (`importPaint` is not used for this yet).
+
+
 ## Next
 
 ### The new direction (Session 81, the owner): a mechanical parts library, then the blooming flower lamp
@@ -4378,7 +4635,6 @@ with the real mouse in Chromium.
 - The name plate default mesh grew to about 20k triangles after smoothing (charms and plate). Fine for slicers, but could be decimated further.
 - Emoji charms depend on the system emoji font; results differ between Windows, macOS and Linux.
 - The audit lists expected "unchanged" controls separately with the reason (see Session 6); anything under FINDINGS is new.
-- The icon glyphs in the rail are text symbols chosen by regex on the page title; some pages fall back to their first letter. A proper SVG icon set would look better.
 - Background separation assumes the part does not share its colour with the background; the hand brush is the workaround.
 - Paper mode is accurate (area within 0.06%, edge-to-edge size within 0.06 mm on the angled A4 test, see Session 6).
 - Since Session 12 `traceField(…, closeEdges)` closes a region that reaches the grid's edge along that edge; the tracer and the name plate ask for it. Everything else keeps the old behaviour: open chains closed by straight chords, and a region covering the whole border (a picture's background) traced to no outline, which the picture decals rely on. Since Session 34 the picture decals ask for it too: their background is left out in the cell map instead (`dropCellBackground`), so other colours reach the edge. The tracer still refuses a mask that covers over half the picture's border, as "the background was picked".

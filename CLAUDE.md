@@ -49,6 +49,19 @@ Plus, depending on what changed:
 - enclosure work → `npm run test:enclosure` (it runs `tools-grip-test.js` too: crush ribs, snap clips and snap pins; and `tools-boxdrag-test.js`: dragging boards, art and posts in the 3D view; and `tools-sealdoor-test.js`: the gasket groove and the battery door; and `tools-hinge-test.js`: the hinged lid; and `tools-rooms-test.js`: Arrange inside rooms, dividers on a level; and `tools-boxextras-test.js`: snap catches, the finger pull, board names on the floor, the floor grid, channel covers, spacers and tie mounts, your own battery, the airflow hint, What you'll need; and `tools-boxart-test.js`: words, icons and the Art tab picture on every face, engraved, inlaid or raised, Label every opening; and `tools-mounts-test.js`: the rim round a board or battery, short lid posts, levels on wall brackets or posts where you put them, a level's posts on the level under it, boards under posts, Arrange; and `tools-floors-test.js`: batteries and strap trays, the main board on a level, level mounting holes, cable passes and anchors, cable channels, crossing dividers and rooms; and `tools-boards-test.js`: every board and module, cradles, several boards, a board's ports, the search; and `tools-inside-test.js`: levels, dividers and fans, the see-through parts and their checks, zip-tie anchors, plates; and `tools-boxprint-test.js`: support-free openings, grilles and vents, the quick starts' support; and `tools-boxroom-test.js`: a part added where there is room, the box growing on one side, ports that follow their board, Shrink to fit, Make it all fit, levels in order; and `tools-boxview-test.js`: the plan of the inside, the parts catalogue, names in 3D, How to put it together, strap loops, front and back brackets; and `tools-boxpro-test.js`: boards on a wall or the lid, the plan's tools, wiring, KiCad import, parts' shapes, heat, recipes, style, the holders' fit test, a saved project keeping it all; and `tools-boxcal-test.js`: the calibration card and your printer's fits in every box, the bird house recipes, the camera holder in the lid, what panel parts take up behind a wall; and `tools-boxplus-test.js`: battery life, nut pockets, the TPU gasket, outdoors, the tripod nut and magnets, knob scales, the firmware starter, plungers, light pipes, windows, the flexing button, templates, Eagle and EasyEDA, your parts; after changing how parts or openings are placed, also `node tools-boxfuzz.js index.html`, random clicking with checks, `SEED=` for another run; and `tools-arrange-test.js`: Arrange it for me, the smallest box, in the box as it is, levels, 60 random sets)
 - painter work, or `meshEditor` / the paint steps / 3mf or OBJ reading and writing → `npm run test:paint`; sharp paint edges
   (`cutField`, `strokeField`, `pictureFields`, `areaField`, `sharpenPart` and the `pc.sharp` mesh) → `npm run test:sharp` (`CORE=1` for the core only)
+- the parts of a model and the tools that use them (`meshParts`, `partStops`, `partGuess`, `partTwins`, `partColours`, `partLabels`, `labelValues`, `cutValues`, and for a model's own colours `colourEdges`, `calmFrom`, `calmColours`, `palApart`, `paletteDetails` in `src/core.js`; the `part`
+  and `parts` steps, a brush's `in`, `partsOf`, `partCanon`, `canonColours`, `ownColours`, `#paintDock` / `paintDock` / `fitDock`, `strokeTo`, `paintCostText` in `src/app.html`) → `npm run test:paint` (it runs `tools-parts-paint-test.js` too:
+  how often the first guess is the part meant, on figures whose parts are known, from `tools-paint-figure.js`; `CORE=1` for the shapes only) and `node tools-parts-paint-check.js index.html`
+  (Chromium, mouse and phone, part of `check:browser`; `OUT=` a folder for its pictures). `meshEditor.refine` or `cutField` → also `npm run test:sharp`, `npm run test:photo` and `npm run fingerprint`
+- painting an object as it stands put together (`TOGETHER`, `shownTogether`, `togetherAt`, `layOnPlates`, `partPlace`, `opFor`, `ownCopies`, a step's `on`, `copy`
+  and `put` in `src/app.html`; `putTogether`, `layDown`, a printed part's `place` in `src/core.js`), what is cut small and when (`preparePaint`, `paintAhead`, `applyPaint`'s skipped
+  parts, the helper's `paintMesh` job), `EdgeMap` or `areaTris` → `npm run test:paint` (it runs `tools-together-test.js` too; `CORE=1` for the shapes only) and
+  `ONLY=together node tools-parts-paint-check.js index.html` (Chromium), plus `npm run test:flower`, `test:bird`, `test:fume` and `npm run fingerprint`
+- fewer colour changes (`changesWith`, `paintTidy`, `layWays`, and what counts them: `layerSlots`, `colourChanges`, in `src/core.js`; the `tidy` step, `mergeSavers`, `trySavers`, `turnDo`, `fewerChanges`, `refreshLayersPage` in
+  `src/app.html`) → `npm run test:paint` (it runs `tools-fewer-test.js` too: every saving offered must be exactly what the click gives; `CORE=1` for the counting only)
+- many strokes: what is kept of the half-cut mesh and the paint (`sharpenPart`, `pc.live`, its `stops`, `cutNames`, `painted`, `meshEditor`'s `keep` and `from`), how many steps a
+  project keeps (`PAINT_KEEP`), a stroke in pieces (`go`, `paintSteps`), hits on the mesh before the cuts (`underRaycast`) → `npm run test:paint` (it runs `tools-strokes-test.js` too: the
+  mesh must be the same to the last bit as when every stroke is cut again) and `npm run test:sharp`; the steadying brush (`steadyTo`, `strokeMove`) → `ONLY=steady node tools-parts-paint-check.js index.html`
 - phone case work, or `PHONES` / `heightSheet` → `npm run test:phonecase`
 - pictures on objects (placement, the Art tab, `makeWrapProjector`, `buildCellMap`, `dropCellBackground`, `maskToPolys`' `keep`), taking a
   picture's background away (`cutoutByColour`, `pictureBackground`, `plateColour`, the cut-out buttons), or the keys that move artwork →
@@ -66,6 +79,9 @@ Plus, depending on what changed:
   with a real Web Worker)
 - `edt`, `checkMesh`, `triangulate` (its strips for many holes) or `rectUnion` → `CORE=1 npm run test:speed`: each is
   checked number by number against the old way (Session 28)
+- saving (`work`, `workPut`, `workGet`, `keepWork`, `saveLocal`, `saveAtLast`, `moveOldWork`, `savedWork`, `openProject`, `saveTrouble`), the undo
+  history's steps (`historyStep`, `applySnapshot`) or `loadProject` → `npm run check:save` (real Chromium, the only place with a browser database;
+  `OLD=` an older `index.html` to save with that release and open it with this one, `ONLY=` one visit) and `npm run test:project`
 - how the app starts (the `makerForge()` starter at the end of `src/app.html`, which loads the `prcore` script itself
   when a page's security policy blocks it, as the owner's website does) → `npm run check:browser`, and serve a copy
   the way the website does (Session 28 in `HANDOFF.md`); the styles' release stamp (`:root{--mf-styles:…}`, written by `build.py`)
@@ -90,25 +106,36 @@ Plus, depending on what changed:
 - the mechanical parts library (`PARTS`, `part`, `partClean`, `snap`, `partTravel` in `src/core.js`; `buildMechParts`, `partsFields` in `src/app.html`) → `npm run test:parts` (`CORE=1` for the library only:
   every part at each setting's ends, connectors, clearance, travel calculators, cleaning) and `node tools-audit.js index.html parts`
 - the flower lamp (`flowerMake`, `flowerPlan`, `petalSolid`, `flowerHead`, `flowerBase`, `flowerInfo`, `flowerSketch`, `overCentre`, `petalAngle`, its power and servos: `FLOWER_POWER`, `FLOWER_WALL`, `flowerServo`, `flowerPower*` in `src/core.js`;
-  `buildFlower`, `flowerFields`, `flowerSceneMeshes` in `src/app.html`) → `npm run test:flower` (`CORE=1` for the library only: every setting at its ends, the
+  `buildFlower`, `flowerFields` in `src/app.html`) → `npm run test:flower` (`CORE=1` for the library only: every setting at its ends, the
   checks over the travel, support-free parts, the sketch) and `ONLY=flower npm run check:browser` (the export's sketch and steps, and the lamp's pictures)
 - mechanisms or fix-it parts (`buildMech`, `buildFixit`, the `fit*` helpers, `state.base.fit`), `gearOutline` / `threadSolid` in
   `src/core.js`, the keychain's second line or credit, or the print check's `surfaceBelow` → `npm run test:fit` (`CORE=1` for the
   gears and threads only) and `npm run test:print`
 - the bird house (`BIRDS`, `BIRD_SETTINGS`, `birdClean`, `birdPlan`, `birdBody`, `birdFront`, `birdLoft`, `birdRoof`, `birdMake`, `birdInfo`, `birdSketch` in `src/core.js`;
-  `buildBirdhouse`, `birdFields`, `birdSceneMeshes` in `src/app.html`) → `npm run test:bird` (`CORE=1` for the library only: every setting at its ends for each bird,
+  `buildBirdhouse`, `birdFields` in `src/app.html`) → `npm run test:bird` (`CORE=1` for the library only: every setting at its ends for each bird,
   support-free parts, the hole, keyholes, side ports, lens window and roof screws checked with rays, nothing behind the back, the sketch) and `ONLY=birdhouse npm run check:browser`
 - arrow nocks, the owner's own design (`NOCK_SETTINGS`, `NOCK_PRESETS`, `nockShown`, `nockClean`, `nockPlan`, `nockR`, `nockF`, `nockH`, `nockWrap`, `nockSolid`, `nockMake`, `nockInfo` in `src/core.js`;
   `buildNock`, `cutNockLabels`, `nockFields` in `src/app.html`) → `npm run test:nock` (`CORE=1` for the library only: every setting at its ends for each mount and
   orientation, support upright and tilted, the seat, throat, flats, socket, pin, ribs, grooves and ridge checked with rays, engraving with Manifold, the fit test, a 0.67 project)
 - the fume extractor (`FUME_SETTINGS`, `FUME_FANS`, `FUME_DISPLAYS`, `FUME_SWITCHES`, `fumeClean`, `fumePlan`, `fumeGrille`, `fumeBody`, `fumeFront`, `fumeRear`, `fumeTray`, `fumeMake`, `fumeInfo` in `src/core.js`;
-  `buildFume`, `fumeFields`, `fumeSceneMeshes` in `src/app.html`) → `npm run test:fume` (`CORE=1` for the library only: every setting at its ends, support-free parts,
+  `buildFume`, `fumeFields` in `src/app.html`) → `npm run test:fume` (`CORE=1` for the library only: every setting at its ends, support-free parts,
   the corner screws, the fans' bolts, the air's way, the display and the knob checked with rays) and `ONLY=fume npm run check:browser`
 - the owner's boxes as quick starts (the From the workshop entries in `PRESETS`, `PRESET_WORDS`), or a box's parts put on plates when they
   don't fit the bed side by side → `npm run test:workshop` and `npm run test:enclosure`
-- colour schemes and Start from (`SCHEMES`, `BACKDROPS`, `lookFields`, the `prefs` loader and `applyPrefs`; `OBJECT_GROUPS`, `START_CATS`, `PRESET_CAT`,
-  `OBJECT_WORDS`, `WORKSHOP`, `NEW_OBJECTS`, `renderStarts`, `filterStarts`, `rememberStart` in `src/app.html`) → `npm run test:look` and `npm run check:browser`
-  (and `npm run screenshots` when Start from changes, for the manual's picture). Keep `#presetGallery button[data-k]`: the tools find the quick starts that way
+- colour schemes and Start from (`SCHEMES`, `BACKDROPS`, `lookFields`, the `prefs` loader and `applyPrefs`; `START_GROUPS`, `SAME_AS`, `OBJECT_ICONS`, `PRESET_ICONS`,
+  `OBJECT_WORDS`, `PRESET_WORDS`, `WORKSHOP`, `NEW_OBJECTS`, `openStarts`, `renderStarts`, `filterStarts`, `rememberStart` in `src/app.html`) → `npm run test:look` and `npm run check:browser`
+  (and `npm run screenshots` when Start from changes, for the manual's picture). Keep `#presetGallery button.preset[data-k]` (quick starts) and
+  `button.objcard[data-k]` (objects): the tools find them that way. A new object or quick start goes into `START_GROUPS`, with an icon and words to find it by
+- the panel (`PAGE_GROUPS`: which group each section is in; `PAGE_HINTS`: the line under its name; `SECTION_HELP`, `UI_ICONS`, `splitSections`, `groupPages`, `showGroup`,
+  `openPage`, `foldRow`), find a setting, what you changed (`findDefault`, `fieldChange`), sums in number boxes (`sumOf`), and how a quick start puts its settings in
+  (`startOf`, `START_KEEPS`, `leaveStart`, `state.base.from`) → `npm run test:look` (it runs `tools-pages-test.js`, which stops when a section is in no group or has no hint)
+  and `npm run check:browser`. Tests open a page with `MakerForge.ui.open("Its name")`; `MakerForge.ui` also has `groups`, `pages`, `find`, `go`, `changed`
+- home and garden (`HOME_SETTINGS`, `HOME_PLASTIC`, `homeClean`, `homeMake`, `homeInfo`, `makeHook`, `makeBracket`, `makePlanter`, `makeLabels`, `makeCable`, `makePlate`, `stackLoops` in
+  `src/core.js`; `buildHome`, `homeFields` in `src/app.html`) → `npm run test:home` (`CORE=1` for the library only: every setting at its ends, support-free parts, the loads worked out
+  again another way, the holes checked with rays, nested brackets that never touch) and `node tools-audit.js index.html home` (`SET='{"set":{"kind":"planter"}}'` for another kind)
+- bins and drawer trays (`STORE_SETTINGS`, `GRID`, `storeClean`, `storeMake`, `makeBin`, `makeBase`, `makeDrawer` in `src/core.js`; `buildStore`, `storeFields` in `src/app.html`; `specPages`,
+  `specInfo`, `specClean`, which both objects' panels use) → `npm run test:store` (`CORE=1` for the library only: every setting at its ends, a bin set in the plate and on another bin
+  with Manifold, Gridfinity's sizes, pieces that fit the bed)
 - photo frames and stands (`frameDims`, `buildPhotoFrame`, `slotStand`, `standFor`) → `npm run test:frame`; signs (`buildSign`, `signMounts`, `withHoles`) → `npm run test:sign`; a relief from a photo (`buildRelief`, `depthOf`, `depthField`,
   `AI_FIGURE.depth`, `ortRuntime`) → `npm run test:relief` (it runs the real depth model when `models/depth-anything-v2-small-int8.onnx`
   is there: not in the repository, 27 MB, the URL and SHA-256 are in `AI_FIGURE`) and `npm run test:photo` (the shared runtime);

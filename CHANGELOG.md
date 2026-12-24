@@ -3,6 +3,180 @@
 Every release of Maker Forge, newest first. The [README](README.md) describes the app as it is now, and the
 [user manual](MANUAL.md) explains how to use it. Developer notes for each release are in [HANDOFF.md](HANDOFF.md).
 
+## 0.74.0
+
+A cleaner Maker Forge, sorted by what things are for. And things for the house: hooks, brackets, pots, bins and drawer trays.
+
+**New**
+- **A new interface.** Every tab's settings are in a few named groups with a picture each, and in sections that open and close and say what
+  is in them. A project box had 23 pages in one long row of signs; now it has eight groups: Basics, Boards, Openings, Inside and so on.
+- **Start from is a window** with bigger pictures, sorted by what you want to make, with a search. Pin it if you want it beside the model.
+- **Find a setting.** Press **/** or the magnifying glass and type *lid* or *font*: it takes you there. Type nothing and it lists **what you
+  changed**, each with its own way back.
+- **Sums in number boxes:** `120/2+5`, `2in`, `12cm`.
+- **Home and garden:** wall hooks and shelf brackets with their thickness worked out from the load, flowerpots with drainage and a saucer, plant
+  labels, cable holders and wall plates.
+- **Bins and drawer trays:** storage bins and baseplates that fit Gridfinity, with the names of what is in them in a second colour, and trays cut
+  up to fill your drawer.
+
+**Better**
+- The view's tools have names: View, Turn over, Measure, Cut open, Show, Picture. The size and what needs checking are always in sight.
+- **Ready to print** means it: a filament you have loaded but don't use no longer counts as something to check. It costs nothing.
+- **Reset this section** puts ticks back too, not only sliders. **Start this object over** goes back to how the quick start began.
+- On a phone the settings, the groups and the model have more room.
+
+**Fixed**
+- **A quick start depended on what you opened before it:** Light-up letters after House number came out too big and half as deep, and a picture stayed raised
+  after Tea light. Each one now opens the same way every time, and takes its colours with it when you leave.
+- **Clicking a quick start while the first model was still building** could leave its picture floating above the plate.
+- **Å, Ä, Ö, Ü and É were left out** of names engraved on project boxes.
+- The size labels could lie on top of each other.
+- **Recently** forgot quick starts with brackets in their name, such as Bench supply (left).
+- The buttons that remove a picture or an opening were white squares in dark colours.
+- Some pages had only a letter for a sign, and some had the same one.
+
+## 0.73.4
+
+Fewer colour changes, one click each.
+
+**New**
+- **What would save the most** is on the Paint tab's **Layers and colour changes** page now, with what each one saves in grams and time: a colour that hardly shows but costs a lot goes into a
+  colour beside it, specks too small to print take the colour around them, and the model is laid down another way when that takes clearly fewer changes (it says when that needs support).
+  The colour that costs most for the least is said under the paint summary too.
+- **Clean up specks**, a new way under Auto colour: spots smaller than you choose take the colour around them. Good after a photo or a model's own colours.
+- The Layers page says so when a print needs no AMS: every layer one colour, and at which heights to change the spool by hand.
+
+**Fixed**
+- **Paint on a flat top or underside was not counted.** A flat plate painted in four colours on top was said to need no colour changes; slicers carry the paint through the solid layers under it, so it takes about 15.
+  The changes, the grams, the time and the list of spool changes by hand all count it now.
+- **Small details of a coloured model lost their colour** when it was opened: a figure's mouth could be gone in 0.73.3, and small eyes before that too. Anything big enough to print and clearly unlike the rest gets
+  a filament now, while there is room for it among the number of colours you chose.
+- **The Layers page kept the old count** after a stroke, until you left it and came back.
+
+## 0.73.3
+
+Models that come with their own colours: click what you see.
+
+**Better**
+- **The Part tool sees colours too.** On a model that came with colours (GLB, glTF, OBJ), a stripe on a shirt, a badge or a painted-on eye is a part of its own now, though
+  nothing in the shape shows it: one click lights it up, one paints it, and the brush can stay inside it. Light, shade and the grain of a picture don't count as colours.
+- **Fewer filaments and fewer colour changes when such a model is opened.** The thin line where two colours blend took a filament of its own, and two colours nobody could
+  tell apart took one each. A cream ball with a red patch now opens in 2 filaments instead of 4, with 136 colour changes instead of 312. Projects you saved before paint as they did;
+  choose **The model's own colours** again to get this.
+- **Fewer pointless sizes** behind the − and + of the Part tool, mostly on smooth models.
+
+**Fixed**
+- **A model opened again with another texture kept the old one's colours** when its shape had not changed.
+- **A coloured model could come in without its colours** when it was opened while another object was still being built. Opening a project or a quick start at such a moment waits its turn now too.
+- "Painted on in 1 filaments".
+
+## 0.73.2
+
+Long paintings are kept whole, and stay quick.
+
+**New**
+- **〰 Steady** (key W), for a brush that ignores a trembling hand: it follows on a short string, so small shakes don't show. **A little** or
+  **A lot** in the panel. The line still ends where you let go.
+
+**Better**
+- **Painting stays quick however much you have painted.** Each new stroke is worked out alone instead of together with all the ones before it. With 300
+  strokes on a model the wait after each went from over a second to a third of a second, with 1,000 from four seconds to under one.
+- **One stroke is one step in the Paint list**, also when it ran over several parts or left the model on the way: hide, move, name or remove it whole.
+
+**Fixed**
+- **Paintings of more than 400 steps lost the rest** when the project was opened again or the page was reloaded. All of them come back now, also from
+  project files you saved with an older version.
+- **Undo the last stroke** in the panel took back only the last piece of a stroke that had been interrupted.
+
+## 0.73.1
+
+Paint the lamp, the bird house and the fume extractor as they stand.
+
+**New**
+- **Painted put together.** The flower lamp, the bird house and the fume extractor stay whole on the Paint tab: paint them the way they will
+  look. Every stroke belongs to the part it is on, so it stays there when you change the settings or the bed, and it goes into the
+  files with the parts laid out to print. **Parts to print** shows them laid out, if you would rather paint them so.
+- **The paint shows on every tab**, also with the lamp's petals open.
+- **⧉ All alike:** paint one petal and all of them are painted the same. Turn it off to paint only that one.
+- **Mirror** and **Repeat round the middle** go round the whole lamp or house: a stroke on one petal lands on the ones across.
+
+**Better**
+- **Painting starts much sooner on big models.** Only the parts you paint are cut small, in the background while you look at the
+  model, and the cutting itself is about 40% faster.
+- A new stroke only touches the parts it is on, so painting an object of many parts stays quick.
+
+**Fixed**
+- **The view jumped back** after a stroke (and after changing a setting) when you had pressed a view button such as **From the front**. It
+  now stays on that side until you turn the model.
+- **Box and lasso painted hidden places** close behind a wall, such as a floor just behind the front.
+- The other tabs showed the lamp, the bird house and the extractor without their paint.
+
+## 0.73.0
+
+The painter sees what you mean.
+
+**New**
+- **✨ Part, a new paint tool.** Point at the model and the part you probably mean lights up: an arm, an ear, the hair, the front of a
+  name plate. Click, and it is painted, with a smooth edge where the part ends. **−** and **+** take a smaller or bigger part, before the
+  click or just after it.
+- **It suggests the next one.** Paint one arm and the other lights up: **Paint it too** (or Enter).
+- **It tells you what a click will cost.** Rest on a part and the view says how many colour changes it would add, and how much filament
+  they flush. Below the paint list you see the same for the step you just made.
+- **Parts of the model**, a new way of Auto colour: finds the parts from the shape alone and gives each a colour, matching parts the
+  same one. Change any of them with a click.
+- **🔒 Stay inside the part** (key S): the brush and the eraser stay on the part they started on, so a big brush can't touch the next one.
+- **The paint tools are on the view**: tools, colours and sizes below the model, also on a phone, where the model now gets more of the
+  screen while you paint.
+- **Fill shows what it will fill** before you click.
+- **Straight lines**: hold Shift and click to paint a line from where your last stroke stopped.
+- **From one photo, the hidden sides are worked out part by part**: on our test figures the back came out 96% right, up from 84%.
+  (On for new photos. Projects you already have keep their look; tick it on the photo card.)
+- **Keys**: P for Part, S for Stay inside, − and + for the size.
+
+**Better**
+- **Sharper paint edges.** A stroke's edge now runs within 0.002 mm of where you painted, on average (0.011 before), and the worst
+  spot, at a sharp corner, is half as far off.
+- **Much lighter painted models.** Long thin triangles (a cylinder's sides, a rounded edge) are split properly. A plain 70 mm cylinder
+  took 900,000 triangles to paint and now takes 143,000: it opens in about a second instead of five, and makes smaller files. Colours from
+  a photo are read better on such models too.
+
+**Fixed**
+- **The bird house, the flower lamp and the fume extractor could not be painted by hand**: the brush, fill and eraser did nothing. The
+  Paint tab now lays their parts out as they print.
+- Small bare nicks along the edge of long straight strokes.
+- A fast stroke left gaps, and one that left the model and came back painted a straight line across it.
+- Fill near an edge could fill the face round the corner.
+- On a touch screen, starting to pinch could fill or paint.
+- The **[** and **]** keys did nothing on a Swedish or German keyboard, where they need AltGr.
+- Two quick clicks with a paint tool were undone as one.
+- Undo pressed right after a change (within half a second) took back the change before it too, and Redo could not bring yours back.
+- When an AI download failed, the line at the bottom could go on saying "Downloading…" for good.
+- After clicking a tool button, Space pressed the button again instead of moving the view.
+
+## 0.72.0
+
+Your work is not lost any more.
+
+**New**
+- **Room for big projects.** Your work is saved in the browser's big storage (hundreds of MB) instead of its small one (about 5 MB, shared
+  by every app on the same website). What you had saved moves over by itself the first time.
+- **If a save doesn't work, Maker Forge says so.** **⚠ Not saved** stays at the top until saving works again; press it to save to a file,
+  try again, or make room. The browser also asks before you close the page.
+- **The recent list keeps your last six projects**, with their pictures, however big they are.
+- **Opening another project keeps the one you had.** Opening a file, a recent project or a share link first puts your own work on the
+  recent list (Export, Project file).
+
+**Fixed**
+- A project with more than a few photos was never saved in the browser, without a word: after a reload it was gone. The same happened to
+  any project when another app on the same website had filled the storage.
+- Opening a share link replaced your own saved work at once, and Undo brought the artwork back without its pictures.
+- Opening somebody's project file could switch off saving in your browser, if they had it off.
+- With **Save my work in this browser** off, saving was on again the next time you opened the app. It stays off now, and the recent list
+  respects it too.
+- A change made in the last half second before you closed the page was lost, and so was an Undo.
+- After reopening a project, a new picture could in rare cases take the place of one already in it.
+- Opening a file that isn't a project said "Project opened."
+
 ## 0.71.1
 
 Safer on its website, next to Maker Forge Bench.

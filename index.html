@@ -10341,7 +10341,7 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
     const all = s.names.split(",").map(q => q.replace(/\s+/g, " ").trim()); while (all.length && !all[all.length - 1]) all.pop();
     if (!all.length) return [];
     const each = all.length <= s.count ? 1 : s.cx * s.cy;
-    return Array.from({ length:s.count }, (_, n) => all.slice(n * each, (n + 1) * each));
+    return Object.assign(Array.from({ length:s.count }, (_, n) => all.slice(n * each, (n + 1) * each)), { each });
   }
   function makeBin(s, warn){
     const { cell, gap, unit } = GRID, W = s.nx * cell - gap, D = s.ny * cell - gap, H = s.units * unit, t = s.wall, floor = 6.2, list = [];
@@ -10373,7 +10373,7 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
     if (ledge && names.length) for (let n = 0; n < s.count; n++){
       const out = [], words = [], y = top - sunk;
       names[n].forEach((nm, q) => { if (!nm) return;
-        const one = names[n].length === 1, i = q % s.cx, j = Math.floor(q / s.cx), w = (one ? x1 - x0 : C0.w) - 2, back = z0 + j * (C0.d + t) + (j ? 0 : lipIn), deep = ledge - (j ? 0 : lipIn) - 1.6;
+        const one = names.each === 1, i = q % s.cx, j = Math.floor(q / s.cx), w = (one ? x1 - x0 : C0.w) - 2, back = z0 + j * (C0.d + t) + (j ? 0 : lipIn), deep = ledge - (j ? 0 : lipIn) - 1.6;
         const wide = strokeText(nm, 0, 0, 1, false).width; let h = Math.min(8, deep / 1.15), pen = Math.max(0.42, h * 0.075); if (h * wide + 2 * pen > w){ h = (w - 2 * pen) / wide; pen = Math.max(0.42, h * 0.075); }
         if (h < 3.5){ small.push(nm); return; }
         const txt = strokeText(nm, one ? 0 : x0 + i * (C0.w + t) + C0.w / 2, -(back + 0.8 + deep / 2), h, false); if (!txt.segs.length) return;

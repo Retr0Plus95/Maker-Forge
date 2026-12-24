@@ -76,6 +76,7 @@ async function coreTests(C){
     check(hit < 1e-3, "a bin still stacks on top without touching the names", `${hit.toFixed(4)} mm³`);
     const words = x => K.make(x).plan.written.map(q => q && q.words).join(" | "), wide = x => C.solidBounds(K.make(x).plan.written[0].solid).size[0];
     check(words({ count:3, names:"A, B, C" }) === "A | B | C" && words({ count:2, cx:2, names:"A, B, C" }) === "A, B | C" && words({ count:2, names:"A" }) === "A | ", "one name each when there are no more names than bins, else one for each compartment");
+    const last = C.solidBounds(K.make({ count:2, cx:2, names:"A, B, C" }).plan.written[1].solid); check(last.mx[0] < 0, "the last bin's only name is over its own compartment", `x ${last.mn[0].toFixed(1)} to ${last.mx[0].toFixed(1)}`);
     const c1 = C.solidBounds(K.make({ cx:2, names:"RESISTORS 10K" }).plan.written[0].solid); check(near((c1.mn[0] + c1.mx[0])/2, 0, 0.6) && wide({ cx:2, names:"RESISTORS 10K" }) > 60, "a single name goes across the whole bin, over the wall between", `${c1.size[0].toFixed(0)} mm wide`);
     check(/too long/.test(K.make({ nx:1, cx:2, names:"PHILLIPS SCREWS, B" }).info.warn.join()) && /1 name left over/.test(K.make({ names:"A, B, C" }).info.warn.join()), "a name too long to read, and one too many, are pointed out");
     check(!K.make({ names:"" }).plan.written.length && !K.make({ ledge:false }).plan.written.length && !K.make({ names:" , ," }).plan.written.length, "no names, no letters");

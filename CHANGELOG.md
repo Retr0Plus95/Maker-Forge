@@ -3,6 +3,29 @@
 Every release of Maker Forge, newest first. The [README](README.md) describes the app as it is now, and the
 [user manual](MANUAL.md) explains how to use it. Developer notes for each release are in [HANDOFF.md](HANDOFF.md).
 
+## 0.73.1
+
+Paint the lamp, the bird house and the fume extractor as they stand.
+
+**New**
+- **Painted put together.** The flower lamp, the bird house and the fume extractor stay whole on the Paint tab: paint them the way they will
+  look. Every stroke belongs to the part it is on, so it stays there when you change the settings or the bed, and it goes into the
+  files with the parts laid out to print. **Parts to print** shows them laid out, if you would rather paint them so.
+- **The paint shows on every tab**, also with the lamp's petals open.
+- **⧉ All alike:** paint one petal and all of them are painted the same. Turn it off to paint only that one.
+- **Mirror** and **Repeat round the middle** go round the whole lamp or house: a stroke on one petal lands on the ones across.
+
+**Better**
+- **Painting starts much sooner on big models.** Only the parts you paint are cut small, in the background while you look at the
+  model, and the cutting itself is about 40% faster.
+- A new stroke only touches the parts it is on, so painting an object of many parts stays quick.
+
+**Fixed**
+- **The view jumped back** after a stroke (and after changing a setting) when you had pressed a view button such as **From the front**. It
+  now stays on that side until you turn the model.
+- **Box and lasso painted hidden places** close behind a wall, such as a floor just behind the front.
+- The other tabs showed the lamp, the bird house and the extractor without their paint.
+
 ## 0.73.0
 
 The painter sees what you mean.

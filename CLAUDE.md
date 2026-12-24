@@ -53,6 +53,10 @@ Plus, depending on what changed:
   and `parts` steps, a brush's `in`, `partsOf`, `partCanon`, `#paintDock` / `paintDock` / `fitDock`, `strokeTo`, `paintCostText` in `src/app.html`) → `npm run test:paint` (it runs `tools-parts-paint-test.js` too:
   how often the first guess is the part meant, on figures whose parts are known, from `tools-paint-figure.js`; `CORE=1` for the shapes only) and `node tools-parts-paint-check.js index.html`
   (Chromium, mouse and phone, part of `check:browser`; `OUT=` a folder for its pictures). `meshEditor.refine` or `cutField` → also `npm run test:sharp`, `npm run test:photo` and `npm run fingerprint`
+- painting an object as it stands put together (`TOGETHER`, `shownTogether`, `togetherAt`, `layOnPlates`, `partPlace`, `opFor`, `ownCopies`, a step's `on`, `copy`
+  and `put` in `src/app.html`; `putTogether`, `layDown`, a printed part's `place` in `src/core.js`), what is cut small and when (`preparePaint`, `paintAhead`, `applyPaint`'s skipped
+  parts, the helper's `paintMesh` job), `EdgeMap` or `areaTris` → `npm run test:paint` (it runs `tools-together-test.js` too; `CORE=1` for the shapes only) and
+  `ONLY=together node tools-parts-paint-check.js index.html` (Chromium), plus `npm run test:flower`, `test:bird`, `test:fume` and `npm run fingerprint`
 - phone case work, or `PHONES` / `heightSheet` → `npm run test:phonecase`
 - pictures on objects (placement, the Art tab, `makeWrapProjector`, `buildCellMap`, `dropCellBackground`, `maskToPolys`' `keep`), taking a
   picture's background away (`cutoutByColour`, `pictureBackground`, `plateColour`, the cut-out buttons), or the keys that move artwork →

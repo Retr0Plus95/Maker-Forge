@@ -144,16 +144,17 @@ const VISITS = [
   }],
   ["making room", async (V, check) => {
     const room = async (p, n) => { const c = await V.ctx.newCDPSession(p); await c.send("Storage.overrideQuotaForOrigin", { origin:AT.slice(0, -1), quotaSize:n }); };
-    // room for three photos (1.9 MB each), not for five
-    const p = await V.page(); await room(p, 7e6); await V.board(p); await V.photo(p, "one", 1); await V.photo(p, "two", 2); await V.saved(p);
+    // room for seven photos (1.9 MB each), not for eight. Chrome goes on counting the last few MB written, deleted or not, until its log file is full
+    // (Session 100: with room for three photos, one deleted one was sometimes too many, for good), so what is forgotten here is well over that
+    const p = await V.page(); await room(p, 14e6); await V.board(p); for (let i = 1; i <= 4; i++) await V.photo(p, "old" + i, i); await V.saved(p);
     await p.evaluate(() => { HTMLAnchorElement.prototype.click = () => {}; }); await p.keyboard.press("Control+s"); await p.waitForFunction(() => MakerForge.work.info.recent.length === 1);
-    for (let i = 0; i < 2; i++){ await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.keyboard.press("Delete"); } await V.photo(p, "three", 3); await V.saved(p);
-    check((await V.db(p)).pics.length === 3, "a saved project on the recent list, another on the screen", (await V.db(p)).pics.length + " pictures");
-    for (let i = 4; i <= 5; i++) await V.photo(p, "photo" + i, i); await p.waitForFunction(() => MakerForge.work.info.trouble);
+    for (let i = 0; i < 4; i++){ await p.evaluate(() => document.activeElement && document.activeElement.blur()); await p.keyboard.press("Delete"); } await V.photo(p, "new1", 5); await V.saved(p);
+    check((await V.db(p)).pics.length === 5, "a saved project on the recent list, another on the screen", (await V.db(p)).pics.length + " pictures");
+    for (let i = 2; i <= 4; i++) await V.photo(p, "new" + i, i + 4); await p.waitForFunction(() => MakerForge.work.info.trouble);
     await p.locator("#saveWarn").click(); await p.locator("#modalBody button", { hasText:"Make room" }).click();
     await p.waitForFunction(() => !MakerForge.work.info.trouble && MakerForge.work.idle, null, { timeout:15000 }).catch(() => {});
-    const d = await V.db(p), t = await p.evaluate(() => MakerForge.work.info); check(!t.trouble && !t.recent.length && d.pics.length === 3, "Make room forgets the recent list and the project on the screen is saved", `${d.heads.length} project, ${d.pics.length} pictures`);
-    await V.reload(p); check((await V.now(p)).names.join() === "three,photo4,photo5", "and comes back", (await V.now(p)).names.join());
+    const d = await V.db(p), t = await p.evaluate(() => MakerForge.work.info); check(!t.trouble && !t.recent.length && d.pics.length === 4, "Make room forgets the recent list and the project on the screen is saved", `${d.heads.length} project, ${d.pics.length} pictures`);
+    await V.reload(p); check((await V.now(p)).names.join() === "new1,new2,new3,new4", "and comes back", (await V.now(p)).names.join());
   }],
   ["saved work that cannot be read", async (V, check) => {
     let p = await V.page(); await V.board(p); await V.photo(p, "precious", 1); await V.saved(p); const a = await V.now(p); await p.close();

@@ -10863,7 +10863,7 @@ const keyLight = new THREE.DirectionalLight(0xffffff,0.72); keyLight.position.se
 const fillLight = new THREE.DirectionalLight(0xffffff,0.28); fillLight.position.set(-140,80,-110); scene.add(fillLight);
 const modelGroup = new THREE.Group(); scene.add(modelGroup);
 let bedHelper = null, baseGeom = null, baseSoup = null, baseMesh = null;
-let partsVer = 0, modelParts = [], plateInfo = { pieces:1, holes:0 }, lastSize = new THREE.Vector3(60,4,30), userMoved = false;
+let partsVer = 0, modelParts = [], plateInfo = { pieces:1, holes:0 }, lastSize = new THREE.Vector3(60,4,30), userMoved = false;   // userMoved: false, true (turned by hand) or the view button pressed
 const slotMats = [], wireMats = [];
 // the section view: a plane that keeps everything below the cut; inside faces show through it
 const cutPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
@@ -11037,13 +11037,15 @@ function frameCamera(size, mode){
   else { const k = dd/Math.hypot(0.12,0.6,0.78); camera.position.set(c.x+0.12*k, c.y+0.6*k, c.z+0.78*k); }
   controls.update();
 }
-$("#vTop").onclick = ()=>frameCamera(lastSize,"top");
-$("#vFront").onclick = ()=>frameCamera(lastSize,"front");
-$("#vBack").onclick = ()=>frameCamera(lastSize,"back");
-$("#vLeft").onclick = ()=>frameCamera(lastSize,"left");
-$("#vRight").onclick = ()=>frameCamera(lastSize,"right");
-$("#vBottom").onclick = ()=>frameCamera(lastSize,"bottom");
-$("#vAngle").onclick = ()=>frameCamera(lastSize,"angle");
+// a view button: the model stays seen from that side, and fitted, until you turn it yourself (Session 100: a stroke used to turn it back)
+function viewFrom(mode){ userMoved = mode; frameCamera(lastSize, mode); }
+$("#vTop").onclick = ()=>viewFrom("top");
+$("#vFront").onclick = ()=>viewFrom("front");
+$("#vBack").onclick = ()=>viewFrom("back");
+$("#vLeft").onclick = ()=>viewFrom("left");
+$("#vRight").onclick = ()=>viewFrom("right");
+$("#vBottom").onclick = ()=>viewFrom("bottom");
+$("#vAngle").onclick = ()=>viewFrom("angle");
 $("#vWire").onclick = e => { viewOpts.wire = !viewOpts.wire; e.currentTarget.setAttribute("aria-pressed", viewOpts.wire); refreshScene(); };
 $("#vLayout").onclick = e => { viewOpts.layout = !viewOpts.layout; e.currentTarget.setAttribute("aria-pressed", viewOpts.layout); refreshScene(); };
 $("#vFlip").onclick = () => { flipChosen = true; setViewFlags({ flip:!viewOpts.flip }); userMoved = false; refreshScene(); };
@@ -12196,7 +12198,7 @@ async function addPaintPhotos(files){
   if (!state.paint) state.paint = DEFAULTS().paint;
   let o = photoOpOf(); const fresh = !o;
   if (fresh){ o = newPhotoOp(); state.paint.ops.push(o); }
-  paintUI.method = "photo";
+  paintUI.method = "photo"; paintUI.photoFor = state.base.type;
   const order = ["front","back","right","left","front","back"];
   for (const file of imgs){
     if (o.views.length >= PHOTO_MAX){ notify(`A step takes up to ${PHOTO_MAX} photos.`); break; }
@@ -13432,6 +13434,8 @@ const shownTogether = () => !!TOGETHER[state.base.type] && (state.base[state.bas
 const bloomNow = () => state.base.type === "flower" ? Math.round(clamp(+state.base.flower.bloom || 0, 0, 1) * 200) / 200 : 0;
 const together = { info:null, at:new Map(), geo:new Map(), mats:{} };
 function layOnPlates(list){
+  // "from a photo", suggested for a plain model opened before, is not a wish to lay this object out
+  if (paintUI.method === "photo" && paintUI.photoFor !== state.base.type && !state.paint.ops.some(o => o.k === "photo")) paintUI.method = "height";
   encPackPlates(list, state.printer.bed || [256, 256, 256]);
   list.forEach(q => { const o = q.layout; q.solid = C.transformSolid(q.solid, 1, o[0], o[1], o[2]); q.own.at = o; delete q.layout; });
   return list;
@@ -13533,7 +13537,7 @@ function refreshScene(){
   $("#stSize").textContent = empty ? "–" : `${mm(size.x)} × ${mm(size.z)} × ${mm(size.y)}`;
   if (measurePts.length) clearMeasure();
   if (viewOpts.section) updateSection();
-  if (!userMoved) frameCamera(size,"angle");
+  if (userMoved !== true) frameCamera(size, userMoved || "angle");
   makeBed();
 }
 
@@ -19463,7 +19467,7 @@ function tabPaint(p){
   PAINT_METHODS.forEach(([k, name, text]) => {
     const b = document.createElement("button"); b.className = "method"; b.setAttribute("aria-pressed", String(paintUI.method === k));
     b.innerHTML = `<b>${esc(name)}</b><span>${esc(text)}</span>`;
-    b.onclick = () => { const was = shownTogether(); paintUI.method = k; if (shownTogether() !== was){ userMoved = false; refreshScene(); } renderTab(); };
+    b.onclick = () => { const was = shownTogether(); paintUI.method = k; paintUI.photoFor = state.base.type; if (shownTogether() !== was){ userMoved = false; refreshScene(); } renderTab(); };
     list.appendChild(b);
   });
   const ops = state.paint.ops, last = ops.length && ops[ops.length-1].k === paintUI.method ? ops[ops.length-1] : null;

@@ -4261,6 +4261,38 @@ figures made in code, not on real scans or AI models.
 extractor doesn't show the paint, so the Paint tab lays their parts out. A smooth face without folds is one part.
 
 
+## Session 100: painted as it stands (v0.73.1)
+
+(Session 99 is the owner's other chat, on the sidebar and Start from: version 0.74.0. This one keeps to painting and saving. ROADMAP.md is that chat's to edit; from it, 0.75's
+"What 0.73 left", the put-together objects, is done here.)
+
+**Own parts.** `buildFlower`, `buildBirdhouse` and `buildFume` give each part `own: { key, n, count, at }`: which printed part, which copy, and where it lies on the plates. In the
+core, `putTogether` gives each part of an assembly its `place` (a turn and a shift from "as it prints" to "as it stands"), so both views use one mesh. A paint step made on such a part
+is kept in the part's own coordinates with `on: key` and, when copies are not painted alike, `copy: n`. `opFor(p, o)` turns a step into what it means for one part, or null. A box or
+lasso drawn on the object put together carries `put` (the bloom it was drawn at). Steps from older projects have none of these and work as before, on the plates.
+Mirrored and repeated strokes go round the middle of the object put together (`ownCopies`).
+
+**One view.** `togetherMeshes` draws the painted parts themselves where they go, on every tab; the three separate views are gone. On the Paint tab the parts are laid out only when
+"Parts to print" is chosen or the photo way is, *chosen on this object*: a plain model opened before also sets the way to "photo", and used to lay the extractor out (`paintUI.photoFor`).
+
+**Only what is painted is cut small.** `preparePaint(h)` does the part under the pointer; `paintAhead` makes the others ready on the helper thread (`paintMesh`), the biggest first, and the bar
+says "Getting the model ready to paint…" while the pointer waits for one. `applyPaint` leaves parts without paint as built, and skips those whose steps did not change (`paintSig`).
+`EdgeMap`, a table of numbers in typed arrays that keeps a Map's order, replaces the Map in `meshEditor` and `meshTopology`: the same meshes, bit for bit, about 40% sooner.
+
+**Found on the way.** `areaTris` compared depth on the screen with a fixed margin, which far from the camera is several millimetres: a floor behind a wall was painted. It is now a few
+pixels' worth of depth. And the view buttons did not count as choosing a view, so the next `refreshScene` turned the model back: `userMoved` now also holds the button pressed.
+
+**Tested.** `tools-together-test.js` (new, in `test:paint`) and the last part of `tools-parts-paint-check.js` (Chromium with a real mouse: `ONLY=together`).
+SUITES
+
+**"Make room", left open by 0.72, was the test and not the app.** Chrome keeps counting the last few MB it wrote, deleted or not, until its log file is full. `tools-save-check.js`
+gave the browser 7 MB in all, so one deleted photo was sometimes too many, for good. Tried without use: waiting, removing the whole database, asking for the free space first. The visit now
+has 14 MB and forgets well over that remainder: 12 of 12 (before: about one in four failed).
+
+**Left as it is.** At a seam the brush paints the part under the pointer, not its neighbour. A stroke over steps and gaps is kept as several steps (one Undo takes all of it). Height, stripes,
+picture and photo steps work on the parts as they print, not as they stand.
+
+
 ## Next
 
 ### The new direction (Session 81, the owner): a mechanical parts library, then the blooming flower lamp

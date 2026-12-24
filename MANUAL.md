@@ -722,7 +722,13 @@ Parts are found from the shape: where the surface folds inwards, or a limb gets 
 
 **Stay inside the part** (🔒 below the model, or S, new in 0.73) keeps the brush and the eraser on the part they start on: colour a hand with a big brush and the sleeve stays clean. **A straight line:** hold **Shift** and click, and the brush draws one from where your last stroke stopped.
 
-The tools, your colours and the sizes are **below the model** while the Paint tab is open. The bird house, the flower lamp and the fume extractor are shown with their parts laid out here, so that each can be painted; the other tabs show them put together, without the paint.
+The tools, your colours and the sizes are **below the model** while the Paint tab is open. The **flower lamp**, the **bird house** and the **fume extractor** are painted as they stand, put together (new in 0.73.1):
+
+- Each stroke, fill, part and box **belongs to the part it is on**. It stays there when you change the settings, and the files have it on the parts laid out to print.
+- **⧉ All alike** (below the model, or **Paint copies alike** in the panel): what you paint on one petal goes on all of them. Turn it off to paint one petal only.
+- For the lamp, **Bloom** in the panel opens the petals, so you can reach their insides.
+- **Parts to print** lays the parts out instead. Colouring from a photo always does, because the photo is matched to the parts as they lie. **Height bands**, **Stripes** and **From a picture** in Auto colour also go by the parts as they print, not as they stand.
+- The fans, the knob and other bought parts are shown but can't be painted.
 
 Keys **1** to **8** pick a filament, **−** and **+** (or **[** and **]**) make the brush smaller or bigger. **Mirror** paints both sides at once, **Repeat round the middle** copies each stroke 2 to 12 times round the model, and the **smart brush** stops at sharp edges.
 

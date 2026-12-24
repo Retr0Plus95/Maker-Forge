@@ -104,7 +104,7 @@ async function addPicture(MF) {
 }
 // every control on every page of the current tab, as { page, label, kind, el-finder }
 function controls() {
-  const out = [], pages = $$("#secrail button");
+  const out = [], pages = MF.ui.pages;
   const scan = pg => {
     $$("#panel .field").forEach(f => {
       const rng = f.querySelector("input[type=range]"); if (!rng) return;
@@ -113,11 +113,11 @@ function controls() {
     $$("#panel label.check").forEach(l => out.push({ page: pg, kind: "check", label: l.textContent.trim() }));
   };
   if (!pages.length) scan(0);
-  pages.forEach((b, i) => { b.click(); scan(i); });
+  pages.forEach((t, i) => { MF.ui.open(t); scan(i); });
   const seen = new Set();
   return out.filter(c => { const k = c.kind + c.label; if (seen.has(k)) return false; seen.add(k); return true; });
 }
-async function openPage(pg) { const b = $$("#secrail button")[pg]; if (b && b.getAttribute("aria-pressed") !== "true") { b.click(); await sleep(15); } }
+async function openPage(pg) { const t = MF.ui.pages[pg]; if (t) { MF.ui.open(t); await sleep(15); } }
 function find(c) {
   if (c.kind === "range") return $$("#panel input[type=range]").find(r => r.getAttribute("aria-label") === c.label);
   const l = $$("#panel label.check").find(l => l.textContent.trim() === c.label); return l && l.querySelector("input");

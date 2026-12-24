@@ -40,7 +40,7 @@ const EASYEDA = JSON.stringify({ head:{ docType:"3", c_para:{ name:"Weather node
   const vol = name => { const p = MF.parts.find(q => q.name === name); return p ? C.signedVolume(p.solid) : 0; };
   const support = async () => { MF.print = null; await MF.printNow(); for (let i = 0; i < 300 && !MF.print; i++) await sleep(30); return MF.print ? Math.round(MF.print.overhang.area*10)/10 : -1; };
   const warnT = () => I().warn.map(w => w.t);
-  const page = title => { const b = [...document.querySelectorAll("#secrail button")].find(b => b.dataset.title === title); if (b) b.click(); return !!b; };
+  const page = title => MF.ui.open(title);
   const press = async re => { const b = [...document.querySelectorAll("#panel button")].find(b => re.test(b.textContent)); if (!b) { check(false, `a button ${re}`); return; } b.click(); await settle(); await sleep(30); };
   const reload = async () => { const s0 = JSON.parse(MF.projectPayload()).state, f = new win.File([JSON.stringify({ app:"Maker Forge", v:6, state:s0 })], "p.json", { type:"application/json" }), inp = document.querySelector("#projInput"), r0 = MF.rev;
     Object.defineProperty(inp, "files", { value:[f], configurable:true }); inp.dispatchEvent(new win.Event("change")); for (let i = 0; i < 100 && MF.rev === r0; i++) await sleep(30); await settle(); };

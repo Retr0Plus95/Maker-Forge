@@ -296,8 +296,8 @@ async function appTests(){
 
   console.log("\nthe Make tab and the Art tab");
   $$("#tabs button").find(x => x.dataset.k === "make").click(); await sleep(150);
-  const titles = [...$$("#secrail button[data-title]").map(b => b.dataset.title), ...$$("#panel details.group > summary").map(s => s.textContent)];
-  check(["Name and details","Fonts and sizes","Colours","QR code","Logo","Border and band","Pattern","Back of the card","Printing the card","NFC tag","Keyring or lanyard hole","Copies"].every(t => titles.includes(t)), "the card's twelve pages", titles.join(", "));
+  const titles = MF.ui.pages;
+  check(["Name and details","Fonts and sizes","Colours","QR code","Look of the code","Logo","Border and band","Pattern","Back of the card","Printing the card","NFC tag","Keyring or lanyard hole","Copies"].every(t => titles.includes(t)), "the card's thirteen pages", titles.join(", "));
   $$("#tabs button").find(x => x.dataset.k === "art").click(); await sleep(200);
   check(/the card's logo/.test(document.querySelector("#panel").textContent), "the Art tab says the picture is the card's logo");
   $$("#tabs button").find(x => x.dataset.k === "make").click(); await sleep(150);

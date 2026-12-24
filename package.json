@@ -80,7 +80,7 @@
     "test:flower": "node tools-flower-test.js index.html",
     "test:bird": "node tools-bird-test.js index.html",
     "test:nock": "node tools-nock-test.js index.html",
-    "test:look": "node tools-look-test.js index.html",
+    "test:look": "node tools-look-test.js index.html && node tools-pages-test.js index.html",
     "test:workshop": "node tools-workshop-test.js index.html",
     "test:fume": "node tools-fume-test.js index.html",
     "test:fit": "node tools-fit-test.js index.html",

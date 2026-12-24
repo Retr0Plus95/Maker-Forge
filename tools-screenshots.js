@@ -40,20 +40,18 @@ const figureKit = () => { globalThis.earcut = globalThis.earcut || require("earc
     await page.route("**/*", r => { const u = r.request().url(); for (const [re, f] of LIBS) if (re.test(u)) return r.fulfill({ path: path.join(NM, f), contentType: "application/javascript" }); r.continue(); });
     page.on("pageerror", e => console.log("  page error:", e.message));
     await page.goto("file://" + FILE);
-    await page.waitForFunction(() => window.MakerForge && !MakerForge.busy, null, { timeout: 120000 });
+    await page.waitForFunction(() => window.MakerForge && !MakerForge.busy, null, { timeout: 120000 }); await page.evaluate(() => { const u = window.MakerForge.ui; if (u) u.starts(false); });     // Start from opens by itself the first time
     return { ctx, page };
   };
   const idle = async page => { await page.waitForTimeout(300); await page.waitForFunction(() => !MakerForge.busy, null, { timeout: 300000 }); await page.waitForTimeout(800); };
-  const preset = async (page, k) => { await page.click(`#presetGallery button[data-k="${k.replace(/"/g, '\\"')}"]`); await idle(page); };
-  const object = async (page, k) => { await page.selectOption("#objectSel", k); await idle(page); };
+  const preset = async (page, k) => { await page.evaluate(k => [...document.querySelectorAll("#presetGallery button.preset")].find(b => b.dataset.k === k).click(), k); await idle(page); };
+  const object = async (page, k) => { await page.evaluate(k => { const s = document.querySelector("#objectSel"); s.value = k; s.dispatchEvent(new Event("change")); }, k); await idle(page); };
   const tab = async (page, k) => { await page.click(`#tabs button[data-k="${k}"]`); await page.waitForTimeout(400); };
   const railPage = async (page, re) => {
-    const i = await page.evaluate(src => [...document.querySelectorAll("#secrail button")].findIndex(b => new RegExp(src, "i").test(b.textContent)), re);
-    if (i >= 0) { await page.click(`#secrail button >> nth=${i}`); await page.waitForTimeout(400); }
+    await page.evaluate(src => { const t = MakerForge.ui.pages.find(t => new RegExp(src, "i").test(t)); if (t) MakerForge.ui.open(t); }, re); await page.waitForTimeout(400);
   };
-  // the Art tab's How it prints page (Raised, Engraved, Inlaid): its own page on a wide screen, a heading on a narrow one
-  const howItPrints = async page => { await page.evaluate(() => { const b = document.querySelector('#secrail button[data-title="How it prints"]');
-    if (b) b.click(); else { const h = [...document.querySelectorAll("#panel h2")].find(x => /How it prints/.test(x.textContent)); if (h) h.scrollIntoView({ block: "start" }); } }); await page.waitForTimeout(500); };
+  // the Art tab's How it prints section (Raised, Engraved, Inlaid)
+  const howItPrints = async page => { await page.evaluate(() => MakerForge.ui.open("How it prints")); await page.waitForTimeout(500); };
   const quiet = page => page.evaluate(() => document.querySelector("#notice").classList.remove("show"));
   const shot = async (page, file, clip) => { await quiet(page); await page.waitForTimeout(200); await page.screenshot({ path: file, type: "jpeg", quality: 84, clip }); console.log("  " + path.relative(__dirname, file)); };
 
@@ -125,7 +123,7 @@ const figureKit = () => { globalThis.earcut = globalThis.earcut || require("earc
       const page = await ctx.newPage();
       await page.route("**/*", r => { const u = r.request().url(); for (const [re, f] of LIBS) if (re.test(u)) return r.fulfill({ path: path.join(NM, f), contentType: "application/javascript" }); r.continue(); });
       await page.goto("file://" + FILE);
-      await page.waitForFunction(() => window.MakerForge && !MakerForge.busy, null, { timeout: 120000 });
+      await page.waitForFunction(() => window.MakerForge && !MakerForge.busy, null, { timeout: 120000 }); await page.evaluate(() => { const u = window.MakerForge.ui; if (u) u.starts(false); });     // Start from opens by itself the first time
       await page.evaluate(() => document.querySelector('#presetGallery button[data-k="Iron-on patch"]').click()); await idle(page);
       const pics = [];
       const grab = async () => { await quiet(page); await page.waitForTimeout(300); pics.push((await page.screenshot({ type: "jpeg", quality: 88 })).toString("base64")); };
@@ -150,7 +148,7 @@ const figureKit = () => { globalThis.earcut = globalThis.earcut || require("earc
       await page.evaluate(() => { const MF = window.MakerForge; MF.state.items.length = 0; MF.state.active = -1; MF.state.printer.colors = 6; document.querySelector("#objectSel").value = "stl"; });
       await page.setInputFiles("#stlInput", f);
       await page.waitForFunction(() => window.MakerForge.model.colour && window.MakerForge.state.paint.ops.some(o => o.k === "model"), null, { timeout: 180000 });
-      await idle(page); await tab(page, "paint"); await page.evaluate(() => { const b = document.querySelector('#secrail button[data-title="Auto colour"]'); if (b) b.click(); }); await idle(page);
+      await idle(page); await tab(page, "paint"); await page.evaluate(() => { MakerForge.ui.open("Auto colour"); }); await idle(page);
       await shot(page, path.join(IMAGES, "model-colours.jpg")); fs.unlinkSync(f); await ctx.close();
     },
     // Session 20: a photo on a bookshelf, the figure fixed by hand with brush strokes, then lined up again
@@ -176,7 +174,7 @@ const figureKit = () => { globalThis.earcut = globalThis.earcut || require("earc
       await page.waitForFunction(() => { const o = window.MakerForge.paint.photo.op; return o && o.views.length === 1 && window.MakerForge.paint.photo.info(o); }, null, { timeout: 240000 });
       await idle(page);
       // the photo card is on the Auto colour page (the Paint tab opens on the brush)
-      await page.evaluate(() => { const b = document.querySelector('#secrail button[data-title="Auto colour"]'); if (b) b.click(); }); await page.waitForTimeout(300);
+      await page.evaluate(() => { MakerForge.ui.open("Auto colour"); }); await page.waitForTimeout(300);
       const pass = async (re, r, gap, step, far) => {
         await page.evaluate(([src, r]) => { window.MakerForge.paint.ui.photoFixR = r * 100; const b = [...document.querySelectorAll("#panel .seg.tool button")].find(b => new RegExp(src).test(b.textContent)); b.click(); }, [re, r]);
         await page.waitForTimeout(300);

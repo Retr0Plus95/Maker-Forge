@@ -77,20 +77,11 @@
 :root[data-scheme="retro"] .stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px), radial-gradient(ellipse at center, transparent 60%, rgba(8,3,16,.5) 100%);z-index:1}
 :root[data-scheme="retro"] .tabs button[aria-selected="true"], :root[data-scheme="retro"] .tabs button.on{box-shadow:inset 0 -2px 0 var(--gold)}
 
-/* Start from (Session 92): the search, the category chips, the New badge, small tiles; the Look settings' swatches */
-.startsearch{position:sticky;top:-4px;z-index:2;background:var(--panel);margin:0 -12px;padding:8px 12px 6px;border-bottom:1px solid transparent}
-.startsearch input{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:13px}
+/* Start from: the search and the New badge (Session 92); the Look settings' swatches */
+.startsearch input{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:13px}
 .startsearch input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px var(--accent-soft)}
-.startchips{display:flex;flex-wrap:nowrap;gap:5px;margin:7px 0 0;overflow-x:auto;padding-bottom:5px;scrollbar-width:thin}
-.startchips button{flex:0 0 auto;white-space:nowrap;border:1px solid var(--line);background:var(--field);border-radius:999px;padding:3px 9px;font-size:11.5px;font-weight:700;color:var(--muted);cursor:pointer;line-height:1.5}
-#startsBody [hidden]{display:none !important}   /* the tiles' own display would show them anyway */
-.startchips button:hover{border-color:var(--accent);color:var(--ink)}
-.startchips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.objcard,.gallery button{position:relative}
-.newbadge{position:absolute;top:5px;right:5px;background:var(--accent);color:var(--accent-ink);font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:999px;letter-spacing:.03em;line-height:1.5}
-#startsBody.small #presetGallery,#startsBody.small .objgrid,#startsBody.small #recentRow{grid-template-columns:1fr 1fr 1fr}
-#startsBody.small .objcard,#startsBody.small .gallery button{font-size:10.5px;padding:4px 3px 6px}
-.startsnone{color:var(--muted);font-size:12.5px;padding:10px 2px}
+.newbadge{position:absolute;top:9px;right:9px;background:var(--accent);color:var(--accent-ink);font-size:10px;font-weight:800;padding:1px 7px;border-radius:999px;letter-spacing:.03em;line-height:1.5}
+.startsnone{color:var(--muted);font-size:13px;padding:16px 2px}
 .schemes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}
 .schemes button{border:2px solid var(--line);border-radius:12px;padding:8px 4px 7px;background:var(--field);cursor:pointer;display:grid;gap:5px;justify-items:center;font-size:11.5px;font-weight:700;color:var(--ink);line-height:1.2}
 .schemes button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
@@ -101,27 +92,64 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
 body{overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
-.app{display:grid;grid-template-columns:388px 1fr;height:100vh}
-
-/* shell: top bar with the section tabs, options on the left, model in the middle, "start from" on the right */
-.app{display:grid;grid-template-columns:60px 340px 1fr 262px;grid-template-rows:56px 1fr;height:100vh;background:var(--bg)}
-.app.no-left{grid-template-columns:60px 0 1fr 262px}
-.app.no-right{grid-template-columns:60px 340px 1fr 0}
-.app.no-left.no-right{grid-template-columns:60px 0 1fr 0}
-/* icon rail: one small icon per group of settings; the pop-up panel shows that group */
-.secrail{grid-row:2;grid-column:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;
-  background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;z-index:3}
-.secrail button{position:relative;width:42px;height:42px;border:none;background:none;border-radius:12px;cursor:pointer;
-  color:var(--muted);font-size:16px;font-weight:800;display:grid;place-items:center;transition:background .12s,color .12s}
-.secrail button:hover{background:var(--panel2);color:var(--ink)}
-.secrail button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-.secrail button .tip{position:absolute;left:50px;top:50%;transform:translateY(-50%);white-space:nowrap;pointer-events:none;
-  background:var(--ink);color:var(--panel);font-size:12px;font-weight:600;padding:5px 9px;border-radius:7px;opacity:0;
-  transition:opacity .12s;z-index:20}
-.secrail button:hover .tip,.secrail button:focus-visible .tip{opacity:1}
-.secrail .sep{width:26px;height:1px;background:var(--line);margin:4px 0}
-.sechelp{margin:0 16px 6px;padding:10px 12px;border-radius:10px;background:var(--accent-soft);color:var(--ink);font-size:12.5px;line-height:1.45}
-.sechelp b{display:block;margin-bottom:2px}
+/* shell: the top bar with the tabs, the groups of settings, the settings, and the model with all the room that is left.
+   Start from opens as a window over it, or stands on the right when it is pinned (Session 99) */
+.app{display:grid;grid-template-columns:76px 340px 1fr;grid-template-rows:56px 1fr;height:100vh;background:var(--bg)}
+/* the app's own line icons */
+svg.ui{width:18px;height:18px;flex:none;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+svg.ui .f{fill:currentColor;stroke:none}
+svg.ui .s{fill:currentColor;fill-opacity:.34;stroke:none}
+/* the rail: a picture and a word for each group of settings; the panel shows that group's sections */
+.secrail{grid-row:2;grid-column:1;display:flex;flex-direction:column;gap:2px;padding:10px 6px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;scrollbar-width:none;z-index:3}
+.secrail button{flex:none;min-height:58px;padding:6px 2px;border:none;background:none;border-radius:12px;cursor:pointer;color:var(--muted);display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:700;line-height:1.15;text-align:center;transition:color .12s}
+.secrail button svg{box-sizing:content-box;padding:5px 13px;border-radius:999px;transition:background .12s,color .12s}
+.secrail button:hover{color:var(--ink)}
+.secrail button:hover svg{background:var(--panel2)}
+.secrail button[aria-pressed="true"]{color:var(--ink)}
+.secrail button[aria-pressed="true"] svg{background:var(--accent);color:var(--accent-ink)}
+/* a section: its name and what is in it, folded open and closed */
+.section{border-top:1px solid var(--line)}
+.section.plain,.section:not([hidden]):first-child{border-top:none}
+.sech{margin:0;font-size:inherit}
+.sechead,.foldhead{width:100%;display:flex;align-items:center;gap:10px;padding:12px 0;border:none;background:none;text-align:left;cursor:pointer;color:var(--ink)}
+.tt{flex:1;min-width:0;display:grid;gap:1px}
+.tt b{font-size:13.5px;font-weight:750;line-height:1.3}
+.tt small{color:var(--muted);font-size:12px;font-weight:500;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sechead:hover b,.foldhead:hover b{color:var(--accent)}
+.sechead > svg,.foldhead > svg{width:15px;height:15px;color:var(--muted);transition:transform .15s}
+.section.open > .sech svg.ui:last-child,.foldrow.open > .foldhead > svg{transform:rotate(180deg)}
+.section.open > .sech small{display:none}
+.secbody{padding:0 0 16px}
+.secbody[hidden],.foldbody[hidden]{display:none}
+.section.plain > .secbody{padding-top:2px}
+.card.step{border:none;background:none;padding:0;margin:0}
+.card.step .stephead{display:none}
+.foldrow{border:1px solid var(--line);border-radius:11px;background:var(--panel2);margin:7px 0}
+.foldrow > .foldhead{padding:9px 12px}
+.foldrow > .foldbody{padding:0 12px 10px}
+.foldrow.warn{border-color:var(--warn)}
+.foldrow.warn > .foldhead small{color:var(--warn)}
+.quiet{display:block;border:none;background:none;color:var(--muted);font-size:12.5px;font-weight:650;cursor:pointer;padding:6px 0;margin:8px 0 0;text-align:left}
+.quiet + .quiet{margin-top:0}
+.quiet:hover{color:var(--accent);text-decoration:underline}
+.found{border-radius:8px;box-shadow:0 0 0 6px var(--accent-soft),0 0 0 8px var(--accent);transition:box-shadow .4s}
+.findbox{position:relative;margin:0 16px 8px}
+.findlist{position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:8;max-height:min(420px,60vh);overflow-y:auto;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.findlist[hidden],.findbox[hidden]{display:none}
+.findlist button[data-i]{display:grid;gap:1px;width:100%;padding:8px 10px;border:none;background:none;border-radius:8px;text-align:left;cursor:pointer}
+.findlist button[data-i] b{font-size:13px;font-weight:700}
+.findlist button[data-i] small{font-size:12px;color:var(--muted)}
+.findlist button[data-i]:hover,.findlist button[aria-selected="true"]{background:var(--accent-soft)}
+.findlist .hint{margin:8px 10px}.findlist .quiet{margin:0 10px 6px}
+.crumbs{display:flex;align-items:center;gap:8px}
+.crumb{display:inline-flex;align-items:center;gap:4px;min-width:0;border:none;background:none;padding:2px 0;font-size:12.5px;font-weight:650;color:var(--accent);cursor:pointer}
+.crumb span{overflow:hidden;text-overflow:ellipsis}
+.crumb svg{width:12px;height:12px;stroke-width:2.4}
+.crumb:hover span{text-decoration:underline}
+.rail-icon[hidden]{display:none}
+#crumbArt{flex:none}
+.sechelp{margin:0 0 8px;color:var(--muted);font-size:12.5px;line-height:1.5}
 .section[hidden]{display:none}
 .appbar{grid-column:1/-1;position:relative;display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--panel);
   border-bottom:1px solid var(--line);z-index:5}
@@ -132,7 +160,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .toptabs{display:flex;gap:3px;padding:4px;background:var(--panel2);border-radius:12px}
 .toptabs button{border:none;background:none;border-radius:9px;padding:7px 14px;cursor:pointer;color:var(--muted);
   font-weight:700;font-size:13px;display:flex;align-items:center;gap:7px}
-.toptabs button .ico{font-size:14px}
+.toptabs button .ico svg{width:16px;height:16px}
+.startbtn{display:inline-flex;align-items:center;gap:7px;margin-right:2px}
+.startbtn svg,#dockExport svg{width:16px;height:16px}
+#dockExport{display:inline-flex;align-items:center;gap:7px}
+.app.pinned .startbtn{display:none}
+.bartools{display:flex;gap:8px}
 .toptabs button:hover{color:var(--ink)}
 .toptabs button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:var(--shadow)}
 .rail-icon{width:32px;height:32px;border:1px solid var(--line);background:var(--field);border-radius:9px;cursor:pointer;
@@ -145,15 +178,56 @@ button,input,select,textarea{font:inherit;color:inherit}
 @keyframes slide{0%{left:-30%}100%{left:100%}}
 .sheet{grid-row:2;grid-column:2;display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--panel);
   border-right:1px solid var(--line);overflow:hidden}
-.starts{grid-row:2;grid-column:4;display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--panel);
-  border-left:1px solid var(--line);overflow:hidden}
-#startsBody{flex:1;overflow-y:auto;padding:4px 12px 16px}
+.starts{display:none;flex-direction:column;min-height:0;min-width:0;background:var(--panel);overflow:hidden}
+.starts:focus{outline:none}
+.startsback{display:none}
+.starts > .sheet-head{padding-bottom:12px}
+.app.starts-open .starts{display:flex;position:fixed;inset:0;margin:auto;z-index:60;width:min(1120px,calc((100vw - 48px)/var(--ui)));height:min(820px,calc((100vh - 48px)/var(--ui)));
+  border:1px solid var(--line);border-radius:18px;box-shadow:0 24px 80px rgba(8,16,24,.4)}
+.app.starts-open .startsback{display:block;position:fixed;inset:0;background:rgba(8,16,24,.5);z-index:59}
+#startsBody{flex:1;min-height:0;display:grid;grid-template:"side main" 1fr "own main" auto / 236px 1fr;border-top:1px solid var(--line)}
+.startside{grid-area:side;min-height:0;overflow-y:auto;padding:12px}
+.startmain{grid-area:main;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 20px 26px;border-left:1px solid var(--line)}
+.startown{grid-area:own;padding:8px 14px 14px;border-top:1px solid var(--line)}
+.startown .btn{width:100%}
+.startchips{display:grid;gap:1px;margin-top:9px}
+.startchips button{display:flex;align-items:center;gap:10px;border:none;background:none;border-radius:9px;padding:8px 10px;font-size:13px;font-weight:650;color:var(--muted);cursor:pointer;text-align:left;line-height:1.25}
+.startchips button svg{width:17px;height:17px}
+.startchips button:hover{background:var(--panel2);color:var(--ink)}
+.startchips button[aria-pressed="true"]{background:var(--accent-soft);color:var(--ink)}
+.startchips button[aria-pressed="true"] svg{color:var(--accent)}
+.startcard{position:relative;border:1px solid var(--line);background:var(--field);border-radius:13px;padding:9px 6px;cursor:pointer;display:grid;gap:7px;justify-items:center;align-content:start;text-align:center;
+  font-weight:650;font-size:12.5px;line-height:1.25;color:var(--ink);transition:transform .12s,border-color .12s}
+.startcard:has(img){padding:6px 6px 10px}
+.startcard img{width:100%;height:auto;aspect-ratio:4/3;display:block;border-radius:8px}
+.startcard .em{font-size:22px}
+.startcard:hover{border-color:var(--accent);transform:translateY(-1px)}
+.startcard[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+#startsBody .objgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:10px}
+#startsBody.small .objgrid{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+#startsBody.small .startcard{font-size:11.5px;gap:4px}
+#startsBody [hidden]{display:none !important}
+/* pinned beside the model: the categories run along the top, the cards two to a row */
+.app.pinned .starts{display:flex;grid-row:2;grid-column:4;border-left:1px solid var(--line)}
+.app.pinned #startsToggle,.app.pinned .starts > .sheet-head p{display:none}
+.app.pinned #startsBody{display:block;overflow-y:auto;padding:0 12px 16px}
+.app.pinned .startside{position:sticky;top:0;z-index:2;background:var(--panel);margin:0 -12px;padding:8px 12px 4px;overflow:visible}
+.app.pinned .startmain{border:none;padding:0;overflow:visible}
+.app.pinned .startown{padding:12px 0 0;margin-top:14px}
+.app.pinned .startchips{display:flex;gap:5px;overflow-x:auto;padding-bottom:5px;scrollbar-width:thin}
+.app.pinned .startchips button{flex:none;white-space:nowrap;border:1px solid var(--line);background:var(--field);border-radius:999px;padding:4px 10px;font-size:11.5px}
+.app.pinned .startchips button svg{display:none}
+.app.pinned .startchips button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.app.pinned #startsBody .objgrid{grid-template-columns:1fr 1fr;gap:7px}
+.app.pinned #startsBody.small .objgrid{grid-template-columns:1fr 1fr 1fr}
+.app.pinned #startsBody.small .startcard{font-size:10.5px;padding:4px 3px 6px}
 .sheet-head{display:flex;align-items:flex-start;gap:8px;padding:14px 16px 6px}
 .sheet-head > div{flex:1;min-width:0}
 .sheet-head h2{margin:0;font-size:16px;font-weight:800;text-transform:none;color:var(--ink)}
 .sheet-head p{margin:2px 0 0;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #panel{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:4px 16px 18px}
-.sheet-foot{padding:9px 14px;border-top:1px solid var(--line);background:var(--panel2)}
+.dock-status{display:block;width:100%;border:none;background:none;text-align:left;cursor:pointer}
+.sheet-foot{display:none;padding:9px 14px;border-top:1px solid var(--line);background:var(--panel2)}
 .dock-status{font-size:12.5px;color:var(--muted)}
 .dock-status b{color:var(--ink);font-variant-numeric:tabular-nums}
 .dock-status.warn b,.dock-status.warn{color:var(--warn)}
@@ -161,20 +235,34 @@ button,input,select,textarea{font:inherit;color:inherit}
 .stage{grid-row:2;grid-column:3;position:relative;background:radial-gradient(120% 90% at 55% 0%, var(--stage-top), var(--stage-bot));min-width:0;overflow:hidden}
 #view{position:absolute;inset:0}
 #view canvas{display:block;touch-action:none}
-.edgebtn{position:absolute;top:14px;z-index:3}
 .hudpills{position:absolute;left:14px;top:14px;display:flex;flex-wrap:wrap;gap:6px;z-index:2;max-width:calc(100% - 28px)}
 .hudpills.below{top:60px}
 .pill{background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:999px;padding:5px 12px;
   font-size:12px;font-weight:600;white-space:nowrap;box-shadow:var(--shadow)}
 .pill b{font-variant-numeric:tabular-nums}
+button.pill{cursor:pointer;color:inherit}
+button.pill:hover{border-color:var(--accent)}
 .pill.warn{color:var(--warn);border-color:var(--warn)} .pill.bad{color:var(--danger);border-color:var(--danger)}
-.viewtools{position:absolute;right:14px;top:14px;display:flex;gap:2px;align-items:center;
-  background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:999px;padding:4px;
-  box-shadow:var(--shadow);backdrop-filter:blur(8px);z-index:2}
-.viewtools button{border:none;background:none;border-radius:999px;width:32px;height:30px;cursor:pointer;color:var(--muted);font-size:14px}
+.viewtools{position:absolute;right:14px;top:14px;display:flex;gap:2px;align-items:center;background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);
+  border-radius:14px;padding:4px;box-shadow:var(--shadow);backdrop-filter:blur(8px);z-index:4}
+.viewtools button{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:none;background:none;border-radius:10px;cursor:pointer;color:var(--muted);font-size:12.5px;font-weight:650;white-space:nowrap}
+.viewtools button svg{width:17px;height:17px}
 .viewtools button:hover{color:var(--ink);background:var(--panel2)}
-.viewtools button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-.viewtools .sep{width:1px;height:18px;background:var(--line);margin:0 3px}
+.viewtools > button[aria-pressed="true"],.vmenu.open > .vopen{background:var(--accent);color:var(--accent-ink)}
+.vmenu{position:relative;display:inline-flex}
+.vopen::after{content:"";width:5px;height:5px;margin:-3px 1px 0 1px;border-right:1.8px solid;border-bottom:1.8px solid;transform:rotate(45deg)}
+.vpop{display:none;position:absolute;top:calc(100% + 8px);left:0;min-width:176px;flex-direction:column;gap:1px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.vpop.stay{left:auto;right:0;min-width:236px}
+.vmenu.open .vpop{display:flex}
+.vpop button{height:36px;gap:10px;color:var(--ink);font-size:13px}
+.vpop button svg,.explodebox svg{color:var(--muted)}
+.vpop button[aria-pressed]::after{content:"";margin-left:auto;width:30px;height:18px;border-radius:999px;background:radial-gradient(circle at 9px 50%,var(--panel) 6px,transparent 6.6px) var(--muted);opacity:.55}
+.vpop button[aria-pressed="true"]::after{background:radial-gradient(circle at 21px 50%,var(--accent-ink) 6px,transparent 6.6px) var(--accent);opacity:1}
+.explodebox{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;padding:9px 10px 8px;font-size:13px;font-weight:650;border-top:1px solid var(--line);margin-top:4px}
+.explodebox[hidden]{display:none}
+.explodebox input{grid-column:1/-1;width:100%;accent-color:var(--accent)}
+.viewtools.compact > button > span,.viewtools.compact .vopen > span{display:none}
+.viewtools.compact > button,.viewtools.compact .vopen{padding:0 8px}
 .explode{position:absolute;right:14px;bottom:48px;display:flex;align-items:center;gap:9px;
   background:color-mix(in srgb,var(--panel) 92%,transparent);border:1px solid var(--line);border-radius:999px;padding:7px 14px;
   font-size:12.5px;font-weight:600;box-shadow:var(--shadow);z-index:2}
@@ -220,7 +308,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .stage.painting .notice{bottom:calc(var(--dock,54px) + 58px)}
 .paintdock .paintmove{border-color:var(--line);border-radius:999px;white-space:nowrap}
 .paintdock .paintmove[aria-pressed="true"]{background:var(--accent)!important;color:#fff;border-color:var(--accent)}
-.explode.section{right:auto;left:14px}
+.explode.section{right:auto;left:14px;border-top:1px solid var(--line)}
 .explode.section b{font-variant-numeric:tabular-nums;min-width:58px;text-align:right}
 .notice{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);max-width:min(520px,calc(100% - 80px));
   background:var(--ink);color:var(--panel);padding:11px 16px;border-radius:12px;font-weight:600;font-size:13px;
@@ -237,14 +325,8 @@ button,input,select,textarea{font:inherit;color:inherit}
   font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;color:var(--muted)}
 .log div{padding:2px 0;border-bottom:1px dashed var(--line)}
 .log time{color:var(--accent);margin-right:8px}
-.objcat{margin:14px 0 6px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
-.objgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.objcard{border:1px solid var(--line);background:var(--field);border-radius:11px;padding:9px 6px;cursor:pointer;
-  display:grid;gap:4px;justify-items:center;text-align:center;font-weight:600;font-size:11.5px;line-height:1.2;color:var(--ink);
-  transition:transform .12s, border-color .12s}
-.objcard:hover{border-color:var(--accent);transform:translateY(-1px)}
-.objcard[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
-.objcard .em{font-size:20px}
+.objcat{margin:18px 0 9px;font-size:13.5px;font-weight:800;color:var(--ink)}
+.app.pinned .objcat{margin:14px 0 6px;font-size:12px}
 .modal{position:fixed;inset:0;background:rgba(10,14,18,.45);display:grid;place-items:center;z-index:50;padding:20px}
 .modal[hidden]{display:none}
 .modal-card{width:min(520px,100%);max-height:85vh;overflow:auto;background:var(--panel);border:1px solid var(--line);
@@ -366,9 +448,6 @@ textarea.ta{resize:vertical;min-height:52px;font-size:13px}
   font-weight:600;font-size:12px;display:grid;gap:4px;justify-items:center;text-align:center;line-height:1.25}
 .gallery button:hover{border-color:var(--accent);background:var(--accent-soft)}
 .gallery .em{font-size:19px}
-#presetGallery{grid-template-columns:1fr 1fr}
-.gallery img,.objcard img{width:100%;height:auto;aspect-ratio:4/3;display:block;border-radius:7px}
-#presetGallery button:has(img),.objcard:has(img){padding:5px 5px 8px}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:9px 0;padding:4px;background:var(--panel);
   border:1px solid var(--line);border-radius:10px}
 .seg.two{grid-template-columns:repeat(2,1fr)}
@@ -402,6 +481,9 @@ textarea.ta{resize:vertical;min-height:52px;font-size:13px}
 .chip[aria-pressed="true"]{text-decoration:line-through;opacity:.45}
 .slot{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);
   border-radius:10px;background:var(--field);margin-bottom:7px}
+.slot .icon,.oprow .icon{width:30px;height:30px;border:1px solid transparent;border-radius:8px;background:none;color:var(--muted);cursor:pointer;font-size:14px}
+.slot .icon:hover:not(:disabled){border-color:var(--line);color:var(--danger);background:var(--field)}
+.slot .icon:disabled{opacity:.35;cursor:default}
 .slot input[type=color]{width:34px;height:34px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--field);cursor:pointer}
 .slot .meta{display:grid;gap:4px;min-width:0}
 .slot input[type=text]{width:100%;padding:4px 6px;border:1px solid transparent;border-radius:6px;background:none;font-weight:700;font-size:13px}
@@ -480,10 +562,10 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
 .pagereset{margin-top:16px}
 /* ---- easy reading (Session 13): bigger text and controls, stronger contrast, a clearer font ---- */
 :root{--ui:1}
-.app{grid-template-columns:calc(60px*var(--ui)) calc(340px*var(--ui)) 1fr calc(262px*var(--ui));grid-template-rows:calc(56px*var(--ui)) 1fr}
-.app.no-left{grid-template-columns:calc(60px*var(--ui)) 0 1fr calc(262px*var(--ui))}
-.app.no-right{grid-template-columns:calc(60px*var(--ui)) calc(340px*var(--ui)) 1fr 0}
-.app.no-left.no-right{grid-template-columns:calc(60px*var(--ui)) 0 1fr 0}
+.app{grid-template-columns:calc(76px*var(--ui)) calc(340px*var(--ui)) 1fr;grid-template-rows:calc(56px*var(--ui)) 1fr}
+.app.no-left{grid-template-columns:calc(76px*var(--ui)) 0 1fr}
+.app.pinned{grid-template-columns:calc(76px*var(--ui)) calc(340px*var(--ui)) 1fr calc(262px*var(--ui))}
+.app.no-left.pinned{grid-template-columns:calc(76px*var(--ui)) 0 1fr calc(262px*var(--ui))}
 .appbar,.secrail,.sheet,.starts,.modal-card,.stage .viewtools,.stage .hudpills,.stage .explode,.stage .paintdock,.stage .notice,.stage .statusbar{zoom:var(--ui)}
 :root[data-contrast="high"]{--muted:#2b3642;--line:#6b7887;--accent:#0b4f68;--accent-soft:#d8ecf4}
 @media (prefers-color-scheme: dark){ :root[data-contrast="high"]:not([data-theme="light"]){--ink:#ffffff;--muted:#d4dde6;--line:#8193a5;--accent:#8fd3ea;--accent-soft:#1d3a47} }
@@ -494,64 +576,55 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
 :root[data-contrast="high"] .seg button[aria-pressed="true"],:root[data-contrast="high"] .toptabs button[aria-selected="true"]{outline:2px solid var(--ink)}
 :root[data-font="clear"] body,:root[data-font="clear"] button,:root[data-font="clear"] input,:root[data-font="clear"] select,:root[data-font="clear"] textarea{font-family:"Atkinson Hyperlegible","Verdana",system-ui,sans-serif;letter-spacing:.01em}
 :root[data-motion="reduce"] *{transition:none!important;animation:none!important}
-.readaloud{float:right;margin:-2px 0 0 8px;border:1px solid var(--line);background:var(--field);border-radius:8px;cursor:pointer;font-size:13px;padding:2px 7px}
 /* ---- narrow screens, phones and big text (Session 21) ----
    fitLayout() sets data-layout on <html> from the window's size and the text size (the panels are zoomed by
    --ui, so a width breakpoint alone would not do): "wide" has everything side by side; "narrow" opens Start
    from as a drawer; "phone" puts the model on top and the settings, scrolling, below it. fitBar() folds the
    app bar's less-used buttons into the More menu when they do not fit. */
 .savewarn{color:var(--warn);border-color:var(--warn);font-weight:700;white-space:nowrap}
-.barmore{display:contents}
-.barmore .lbl,#moreBtn,#startBtn,.startsback{display:none}
-.appbar.tight #moreBtn{display:grid;font-size:18px}
-.appbar.tight .barmore{display:none;position:absolute;right:10px;top:calc(100% + 6px);flex-direction:column;gap:2px;min-width:220px;padding:6px;
-  background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);z-index:40}
-.appbar.tight.more-open .barmore{display:flex}
-.appbar.tight .barmore .rail-icon{width:auto;height:auto;min-height:44px;display:flex;align-items:center;gap:12px;justify-content:flex-start;
-  border:none;border-radius:9px;padding:8px 12px;font-size:16px;color:var(--ink);background:none}
-.appbar.tight .barmore .rail-icon:hover:not(:disabled),.appbar.tight .barmore .rail-icon:focus-visible{background:var(--panel2)}
-.appbar.tight .barmore .lbl{display:inline;font-weight:700;font-size:14px}
+.barmore{display:none;position:absolute;right:10px;top:calc(100% + 6px);flex-direction:column;gap:2px;min-width:220px;padding:6px;
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);z-index:40}
+.appbar.more-open .barmore{display:flex}
+.barmore .rail-icon{width:auto;height:auto;min-height:42px;display:flex;align-items:center;gap:12px;justify-content:flex-start;border:none;border-radius:9px;padding:8px 12px;color:var(--ink);background:none}
+.barmore .rail-icon:hover:not(:disabled),.barmore .rail-icon:focus-visible{background:var(--panel2)}
+.barmore .lbl{display:inline;font-weight:650;font-size:14px}
+.barmore .rail-icon > b{width:18px;font-size:14px}
+.bartools .lbl{display:none}
+.rail-icon > b{font-size:14px}
 .appbar.tighter .logo > span:not(.ver),.appbar.tighter .ver{display:none}
 .appbar.tighter .logo{margin-right:2px}
 .appbar.tighter .toptabs .ico{display:none}
 .appbar.tighter .toptabs button{padding:7px 10px}
 .appbar.tighter .toptabs{min-width:0;overflow-x:auto;scrollbar-width:none}
-:root:not([data-layout="wide"]) #startBtn{display:inline-flex}
-:root:not([data-layout="wide"]) .app{grid-template-columns:calc(60px*var(--ui)) min(calc(320px*var(--ui)),46vw) 1fr 0}
-:root:not([data-layout="wide"]) .app.no-left{grid-template-columns:calc(60px*var(--ui)) 0 1fr 0}
-:root:not([data-layout="wide"]) .starts{display:none}
-:root:not([data-layout="wide"]) .app.starts-open .starts{display:flex;position:fixed;top:0;right:0;bottom:0;width:min(300px,calc(100vw / var(--ui)));
-  z-index:60;box-shadow:0 0 40px rgba(0,0,0,.35);border-left:1px solid var(--line)}
-:root:not([data-layout="wide"]) .app.starts-open .startsback{display:block;position:fixed;inset:0;background:rgba(8,16,24,.45);z-index:59}
-:root:not([data-layout="wide"]) .viewtools{right:8px;top:8px;max-width:calc(100% - 16px);flex-wrap:wrap;justify-content:center;border-radius:18px}
-:root:not([data-layout="wide"]) .edgebtn{display:none}
-/* the view buttons: when they do not fit in one row, the seven views fold into one button (fitTools) */
-.vmore{display:none!important}
-.vangleset{display:contents}
-.viewtools.compact .vmore{display:inline-block!important;width:auto!important;padding:0 9px}
-.viewtools.compact .vangleset{display:none}
-.viewtools.compact.angles-open{z-index:6}
-.viewtools.compact.angles-open .vangleset{display:flex;position:absolute;top:calc(100% + 6px);left:0;gap:2px;padding:4px;
-  background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.appbar.tighter .startbtn span{display:none}
+:root:not([data-layout="wide"]) .app{grid-template-columns:calc(76px*var(--ui)) min(calc(320px*var(--ui)),44vw) 1fr}
+:root:not([data-layout="wide"]) .app.no-left{grid-template-columns:calc(76px*var(--ui)) 0 1fr}
+:root:not([data-layout="wide"]) .viewtools{right:8px;top:8px}
 /* a phone held upright: the model on top, the settings below it, scrolling on their own */
-:root[data-layout="phone"] .app,:root[data-layout="phone"] .app.no-left,:root[data-layout="phone"] .app.no-right{
+:root[data-layout="phone"] .app,:root[data-layout="phone"] .app.no-left{
   grid-template-columns:1fr;grid-template-rows:auto minmax(170px,40vh) auto minmax(0,1fr);height:100vh;height:100dvh}
 :root[data-layout="phone"] .app.no-left{grid-template-rows:auto minmax(0,1fr) auto 0}
 :root[data-layout="phone"] .app.no-left .sheet{display:none}
 :root[data-layout="phone"] .appbar{flex-wrap:wrap;padding:6px 10px;gap:6px}
 :root[data-layout="phone"] .toptabs{order:10;flex:1 0 100%;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
 :root[data-layout="phone"] .toptabs button{justify-content:center;padding:9px 2px}
+:root[data-layout="phone"] .startbtn span{display:inline}
+:root[data-layout="phone"] .startbtn svg,:root[data-layout="phone"] #dockExport .files{display:none}
+:root[data-layout="phone"] #sheetToggle svg{transform:rotate(-90deg)}
 :root[data-layout="phone"] #startBtn,:root[data-layout="phone"] #dockExport{padding:8px 11px}
 :root[data-layout="phone"] .stage{grid-row:2;grid-column:1}
-/* every section in reach: the icons wrap onto a second row rather than running off the edge (the Export tab has 11) */
-:root[data-layout="phone"] .secrail{grid-row:3;grid-column:1;flex-direction:row;flex-wrap:wrap;overflow:visible;border-right:none;
-  border-top:1px solid var(--line);padding:5px 8px;gap:6px}
-:root[data-layout="phone"] .secrail button{flex:none;width:44px;height:44px}
-:root[data-layout="phone"] .secrail button .tip,:root[data-layout="phone"] .secrail .sep{display:none}
+/* every group in reach: one row up to six of them, two rows of four from seven on */
+:root[data-layout="phone"] .secrail{grid-row:3;grid-column:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow:visible;border-right:none;border-top:1px solid var(--line);padding:4px 6px;gap:2px}
+:root[data-layout="phone"] .secrail:is([data-n="7"],[data-n="8"],[data-n="9"]){grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}
+:root[data-layout="phone"] .secrail button{min-height:46px;padding:3px 1px;gap:1px;font-size:11px}
+:root[data-layout="phone"] .secrail button svg{padding:3px 11px}
 :root[data-layout="phone"] .sheet{grid-row:4;grid-column:1;border-right:none;border-top:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain}
 :root[data-layout="phone"] #panel{flex:none;overflow:visible}
-:root[data-layout="phone"] .sheet-foot{position:sticky;bottom:0;z-index:2}
-:root[data-layout="phone"] .explode,:root[data-layout="phone"] .hudpills{display:none}
+:root[data-layout="phone"] .sheet-head{position:sticky;top:0;z-index:3;background:var(--panel)}
+:root[data-layout="phone"] .findbox{position:sticky;top:52px;z-index:4;background:var(--panel);padding-bottom:4px}
+:root[data-layout="phone"] .sheet-foot{display:block;position:sticky;bottom:0;z-index:2}
+:root[data-layout="phone"] .hudpills{display:none}
+:root[data-layout="phone"] .explode.section{left:8px;bottom:38px}
 /* the paint tools: pictures only, in two rows at most, so that the model keeps its room */
 /* while painting the model gets more of the screen: the tools, the colours and the sizes are on it */
 :root[data-layout="phone"] .app:not(.no-left):has(.stage.painting){grid-template-rows:auto minmax(170px,54vh) auto minmax(0,1fr)}
@@ -562,8 +635,16 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
 :root[data-layout="phone"] .pd-colours{overflow-x:auto;max-width:100%}
 :root[data-layout="phone"] .pd-step span{min-width:70px}
 :root[data-layout="phone"] .stage.painting .notice{bottom:calc(var(--dock,54px) + 38px)}
-:root[data-layout="phone"] .viewtools button{width:36px;height:34px}
-:root[data-layout="phone"] .app.starts-open .starts{width:calc(100vw / var(--ui))}
+/* Start from fills the screen: search and categories on top, the cards under them */
+:root[data-layout="phone"] .app.starts-open .starts{width:calc(100vw/var(--ui));height:calc(100vh/var(--ui));height:calc(100dvh/var(--ui));border:none;border-radius:0}
+:root[data-layout="phone"] #startsPin,:root[data-layout="narrow"] #startsPin{display:none}
+:root[data-layout="phone"] #startsBody{display:block;overflow-y:auto}
+:root[data-layout="phone"] .startside{position:sticky;top:0;z-index:2;background:var(--panel);padding:10px 14px 6px;overflow:visible}
+:root[data-layout="phone"] .startchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+:root[data-layout="phone"] .startchips button{flex:none;white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:8px 13px 8px 10px}
+:root[data-layout="phone"] .startmain{border:none;padding:0 14px 18px;overflow:visible}
+:root[data-layout="phone"] #startsBody .objgrid{grid-template-columns:1fr 1fr}
+:root[data-layout="phone"] #startsBody.small .objgrid{grid-template-columns:1fr 1fr 1fr}
 /* notices across the bottom of the model, not a tall column over it */
 :root[data-layout="phone"] .notice{left:8px;right:8px;transform:none;max-width:none;bottom:40px;max-height:55%;overflow-y:auto;font-size:13px;padding:10px 13px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -583,60 +664,66 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
       </svg>
       <span>Maker&nbsp;Forge</span><span class="ver" id="verBadge">v0.73.0</span>
     </div>
+    <button class="btn startbtn" id="startBtn" data-ui="grid" aria-controls="starts" aria-expanded="false" title="What to make: quick starts, examples and every object"><span>Start from</span></button>
     <nav class="toptabs" role="tablist" id="tabs"></nav>
     <div class="grow"></div>
-    <button class="btn" id="startBtn" aria-controls="starts" aria-expanded="false" title="Quick starts, examples and every object">Start from</button>
     <button class="btn savewarn" id="saveWarn" hidden title="Your latest changes are not saved: what to do">⚠ Not saved</button>
-    <button class="rail-icon" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button>
-    <button class="rail-icon" id="moreBtn" title="More: redo, easy reading, light or dark, settings, the manual" aria-label="More" aria-expanded="false" aria-controls="barMore">⋯</button>
+    <button class="rail-icon" id="undoBtn" data-ui="undo" title="Undo (Ctrl+Z)" aria-label="Undo"></button>
+    <span class="bartools" id="barTools">
+      <button class="rail-icon" id="redoBtn" data-ui="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><span class="lbl" aria-hidden="true">Redo</span></button>
+      <button class="rail-icon" id="easyBtn" title="Easy reading: bigger text, stronger contrast" aria-label="Easy reading: text size and contrast"><b>Aa</b><span class="lbl" aria-hidden="true">Easy reading</span></button>
+      <button class="rail-icon" id="helpBtn" data-ui="help" title="User manual: how everything works" aria-label="User manual"><span class="lbl" aria-hidden="true">User manual</span></button>
+    </span>
+    <button class="rail-icon" id="moreBtn" data-ui="dots" title="More: light or dark, settings, about" aria-label="More" aria-expanded="false" aria-controls="barMore"></button>
     <div class="barmore" id="barMore">
-      <button class="rail-icon" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷<span class="lbl" aria-hidden="true">Redo</span></button>
-      <button class="rail-icon" id="easyBtn" title="Easy reading: bigger text, stronger contrast" aria-label="Easy reading: text size and contrast"><b style="font-size:15px">Aa</b><span class="lbl" aria-hidden="true">Easy reading</span></button>
-      <button class="rail-icon" id="themeBtn" title="Light or dark" aria-label="Theme">◐<span class="lbl" aria-hidden="true">Light or dark</span></button>
-      <button class="rail-icon" id="settingsBtn" title="Settings" aria-label="Settings">⚙<span class="lbl" aria-hidden="true">Settings</span></button>
-      <button class="rail-icon" id="helpBtn" title="User manual: how everything works" aria-label="User manual"><b style="font-size:16px">?</b><span class="lbl" aria-hidden="true">User manual</span></button>
-      <button class="rail-icon" id="aboutBtn" title="About Maker Forge" aria-label="About">ⓘ<span class="lbl" aria-hidden="true">About</span></button>
+      <button class="rail-icon" id="themeBtn" data-ui="theme" title="Light or dark" aria-label="Light or dark"><span class="lbl" aria-hidden="true">Light or dark</span></button>
+      <button class="rail-icon" id="settingsBtn" data-ui="sliders" title="Settings" aria-label="Settings"><span class="lbl" aria-hidden="true">Settings</span></button>
+      <button class="rail-icon" id="aboutBtn" data-ui="info" title="About Maker Forge" aria-label="About"><span class="lbl" aria-hidden="true">About</span></button>
     </div>
-    <button class="btn primary" id="dockExport">Download files</button>
+    <button class="btn primary" id="dockExport" data-ui="download"><span>Download<span class="files"> files</span></span></button>
     <div class="progress" id="progress" aria-hidden="true"><span></span></div>
   </header>
 
-  <nav class="secrail" id="secrail" aria-label="Settings sections"></nav>
-  <section class="sheet" id="sheet">
+  <nav class="secrail" id="secrail" aria-label="Groups of settings"></nav>
+  <section class="sheet" id="sheet" aria-label="Settings">
     <header class="sheet-head">
-      <div><h2 id="sheetTitle">Make</h2><p id="crumb">Name plate</p></div>
-      <button class="rail-icon" id="readBtn" title="Read this page aloud" aria-label="Read this page aloud">🔊</button>
-      <button class="rail-icon" id="sheetToggle" title="Close this panel" aria-label="Close this panel">‹</button>
+      <div><h2 id="sheetTitle">Make</h2><p class="crumbs"><button type="button" class="crumb" id="crumb" title="Change what you are making">Name plate</button><span id="crumbArt"></span></p></div>
+      <button class="rail-icon" id="readBtn" data-ui="speaker" title="Read this page aloud" aria-label="Read this page aloud" hidden></button>
+      <button class="rail-icon" id="findBtn" data-ui="search" title="Find a setting (/)" aria-label="Find a setting" aria-expanded="false" aria-controls="findBox"></button>
+      <button class="rail-icon" id="sheetToggle" data-ui="left" title="Close this panel" aria-label="Close this panel"></button>
     </header>
-    <div class="sechelp" id="sechelp" hidden></div>
+    <div class="findbox" id="findBox" hidden><input type="search" class="txt" id="findInput" placeholder="Find a setting: lid, font, hole…" aria-label="Find a setting" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="findList" aria-autocomplete="list">
+      <div class="findlist" id="findList" role="listbox" aria-label="Settings found" hidden></div></div>
     <div id="panel"></div>
-    <footer class="sheet-foot"><div class="dock-status" id="dockStatus">Building…</div></footer>
+    <footer class="sheet-foot"><button type="button" class="dock-status" id="dockStatus">Building…</button></footer>
   </section>
 
   <main class="stage">
     <div id="view" aria-label="3D preview. Drag to orbit, scroll to zoom, click the model to place the selected artwork."></div>
-    <div class="hudpills"><div class="pill" id="sizePill">Size <b id="stSize">–</b></div><div class="pill" id="checkPill">–</div></div>
-    <div class="viewtools">
-      <button id="vAngles" class="vmore" title="Views: angled, from above, the front, behind, the sides, below" aria-label="Views" aria-expanded="false" aria-controls="vAngleSet">◱▾</button>
-      <span class="vangleset" id="vAngleSet">
-      <button id="vAngle" title="Angled view">◱</button>
-      <button id="vTop" title="From above">▣</button>
-      <button id="vFront" title="From the front">▤</button>
-      <button id="vBack" title="From behind">▥</button>
-      <button id="vLeft" title="From the left">◧</button>
-      <button id="vRight" title="From the right">◨</button>
-      <button id="vBottom" title="From below">⊟</button>
-      </span>
-      <button id="vFlip" aria-pressed="false" title="Turn over: see the side that prints on the bed">⟳</button>
-      <span class="sep"></span>
-      <button id="vWire" aria-pressed="false" title="Wireframe">◇</button>
-      <button id="vLayout" aria-pressed="false" title="Lay the parts out as they print">⊞</button>
-      <button id="vRuler" aria-pressed="true" title="Rulers and model size">📏</button>
-      <button id="vMeasure" aria-pressed="false" title="Measure: click two points on the model">↔</button>
-      <button id="vSection" aria-pressed="false" title="Section: cut the model open at a height">✂</button>
-      <button id="vShot" title="Save a picture">◎</button>
+    <div class="hudpills"><div class="pill" id="sizePill">Size <b id="stSize">–</b></div><button type="button" class="pill" id="checkPill" title="The checks, on the Export tab">–</button></div>
+    <div class="viewtools" role="toolbar" aria-label="The 3D view">
+      <span class="vmenu"><button id="vAngles" class="vopen" data-ui="make" title="Look from: the front, above, behind, the sides, below" aria-expanded="false" aria-controls="vAngleSet"><span>View</span></button>
+        <span class="vpop" id="vAngleSet">
+          <button id="vAngle" data-ui="make"><span>Angled</span></button>
+          <button id="vFront" data-ui="viewFront"><span>Front</span></button>
+          <button id="vBack" data-ui="viewBack"><span>Behind</span></button>
+          <button id="vLeft" data-ui="viewLeft"><span>Left</span></button>
+          <button id="vRight" data-ui="viewRight"><span>Right</span></button>
+          <button id="vTop" data-ui="viewTop"><span>Above</span></button>
+          <button id="vBottom" data-ui="viewBottom"><span>Below</span></button>
+        </span></span>
+      <button id="vFlip" data-ui="turn" aria-pressed="false" title="Turn over: see the side that prints on the bed"><span>Turn over</span></button>
+      <button id="vMeasure" data-ui="measure" aria-pressed="false" title="Measure: click two points on the model"><span>Measure</span></button>
+      <button id="vSection" data-ui="cut" aria-pressed="false" title="Cut open: look inside at any height"><span>Cut open</span></button>
+      <span class="vmenu"><button id="vShow" class="vopen" data-ui="eye" title="Show: rulers, the plates, the mesh, the parts pulled apart" aria-expanded="false" aria-controls="vShowSet"><span>Show</span></button>
+        <span class="vpop stay" id="vShowSet">
+          <button id="vRuler" data-ui="ruler" aria-pressed="true"><span>Rulers and sizes</span></button>
+          <button id="vLayout" data-ui="plates" aria-pressed="false"><span>Laid out to print</span></button>
+          <button id="vWire" data-ui="wire" aria-pressed="false"><span>The mesh (wireframe)</span></button>
+          <label class="explodebox" id="explodeBox" data-ui="apart" hidden><span>Pull the parts apart</span><input type="range" id="explodeR" min="0" max="60" step="1" value="0" aria-label="Pull the parts apart"></label>
+        </span></span>
+      <button id="vShot" data-ui="camera" title="Save a picture of the model"><span>Picture</span></button>
     </div>
-    <div class="explode" id="explodeBox" hidden><span>Explode</span><input type="range" id="explodeR" min="0" max="60" step="1" value="0" aria-label="Explode parts"></div>
     <div class="paintdock" id="paintDock" role="toolbar" aria-label="Paint tools" hidden>
       <div class="pd-say" role="status" hidden></div>
       <div class="pd-main">
@@ -656,9 +743,10 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
   </main>
 
   <div class="startsback" id="startsBack" aria-hidden="true"></div>
-  <aside class="starts" id="starts">
-    <header class="sheet-head"><div><h2>Start from</h2><p>Pick what you want to make</p></div>
-      <button class="rail-icon" id="startsToggle" title="Hide this sidebar" aria-label="Hide the start sidebar">›</button></header>
+  <aside class="starts" id="starts" aria-labelledby="startsTitle" tabindex="-1">
+    <header class="sheet-head"><div><h2 id="startsTitle">Start from</h2><p>Pick what you want to make. Your pictures and colours come along.</p></div>
+      <button class="rail-icon" id="startsPin" data-ui="pin" aria-pressed="false" title="Pin: keep Start from beside the model" aria-label="Pin: keep Start from beside the model"></button>
+      <button class="rail-icon" id="startsToggle" data-ui="close" title="Close" aria-label="Close Start from"></button></header>
     <div id="startsBody"></div>
   </aside>
 </div>
@@ -15029,7 +15117,7 @@ function encDescribe(p){
       const bits = [`${r.boards} board${r.boards === 1 ? "" : "s"} and module${r.boards === 1 ? "" : "s"}`, `${r.openings} opening${r.openings === 1 ? "" : "s"}`];
       notify(`Filled in: ${bits.join(", ")}, the box ${r.size.join(" × ")} mm. Undo puts it back.`);
       out.innerHTML = [r.matched && r.matched.length ? `<b>Found:</b> ${r.matched.map(esc).join("; ")}.` : "",
-        r.missed && r.missed.length ? `<b>Not recognised:</b> ${r.missed.map(esc).join("; ")}. Add them by hand on the pages below.` : "",
+        r.missed && r.missed.length ? `<b>Not recognised:</b> ${r.missed.map(esc).join("; ")}. Add them by hand in the other groups.` : "",
         r.left && r.left.length ? `<b>Left out (not in the lists):</b> ${r.left.map(esc).join(", ")}.` : "",
         r.notes ? `<b>The AI says:</b> ${esc(r.notes)}` : ""].filter(Boolean).join("<br>");
       AI.lastOut = out.innerHTML;                                      // kept when the panel is drawn again
@@ -19798,6 +19886,9 @@ function flowerAnimate(){
 }
 const FLOWER_LABELS = { style:k => C.flower.styles[k].label, servo:k => k === "custom" ? "My own: type its sizes" : C.parts.servos[k].label, led:k => `${k} LEDs (${C.parts.rings[k].od} mm)`,
   board:k => C.parts.boards[k].label, control:k => k === "touch" ? "A touch pad (copper tape)" : "A push button", power:k => C.flower.power[k].label };
+// a heading before a setting starts a page of its own (see splitSections): the long lists of a maker's settings, by what they are for
+const pageAt = (p, title) => p.insertAdjacentHTML("beforeend", `<h2>${esc(title)}</h2>`);
+const FLOWER_PAGES = { dia:"Sizes", servo:"Servo", led:"Light, switch and power" }, BIRD_PAGES = { room:"Room and walls", guard:"Roof and hanging", camera:"Camera and power" };
 function flowerFields(p){
   const F = state.base.flower, spec = C.flower.settings; flowerCleanSet(F);
   const S = F.set, I = flowerInfo && flowerInfo.info;
@@ -19808,6 +19899,7 @@ function flowerFields(p){
     buttonRow(p, [[flowerAnim ? "Stop" : "Open and close", ()=>{ flowerAnimate(); renderTab(); }]]);
   }
   for (const [k, sp] of Object.entries(spec)){
+    if (FLOWER_PAGES[k]) pageAt(p, FLOWER_PAGES[k]);
     // a setting shown only for a choice (Session 88: your own servo's sizes)
     if (Array.isArray(sp) && sp[5] && !Object.entries(sp[5]).every(([k2, v2]) => S[k2] === v2)) continue;
     if (Array.isArray(sp)) numField(p, { label:sp[4], min:sp[1], max:sp[2], step:sp[3], get:()=>S[k], set:v=>S[k] = v, onChange:baseChanged });
@@ -19817,6 +19909,7 @@ function flowerFields(p){
       note(p, W0.battery ? `About ${W0.litHours} hours lit, or ${W0.darkDays} days waiting in the dark (${W0.litmA} mA lit, ${W0.darkmA} mA waiting: typical, the board never sleeping). Switch it off with the push switch when you leave it.`
         : S.power === "usb" ? "The board's own USB, through the notch in the wall." : `5 V through the ${S.power === "dc" ? "DC jack" : "USB-C socket"} in the base's wall; the board's USB stays reachable for the sketch.`); }
   }
+  pageAt(p, "Basics");
   if (state.slots.length > 1) selField(p, "Petals' filament", state.slots.map((x, i) => [String(i), `${i + 1}: ${x.name}`]), ()=>String(flowerPetalSlot()), v=>{ F.petalSlot = +v; baseChanged(); });
   else note(p, "Add a second filament (translucent) for the petals: they glow when the light is on.");
   group(p, "Fit", g2 => {
@@ -19885,11 +19978,13 @@ function birdFields(p){
   const S = H.set, I = birdInfo && birdInfo.info;
   segField(p, [["house","The house"],["plates","Parts to print"]], ()=>H.show === "plates" ? "plates" : "house", v=>{ H.show = v; renderTab(); refreshScene(); }, "two");
   for (const [k, sp] of Object.entries(spec)){
+    if (BIRD_PAGES[k]) pageAt(p, BIRD_PAGES[k]);
     if (k === "visits" && !(I && I.life)) continue;                               // only with a camera on a battery
     if (Array.isArray(sp)) numField(p, { label:sp[4], min:sp[1], max:sp[2], step:sp[3], get:()=>S[k], set:v=>S[k] = v, onChange:baseChanged,
       sub:k === "visits" ? ()=>birdInfo && birdInfo.info.life ? `About ${birdInfo.info.life.days} days on a charge (${birdInfo.info.life.perDay} mAh a day)${birdInfo.info.life.solar ? `; the panel brings about ${birdInfo.info.life.solar} mAh on a sunny day` : ""}.` : "" : undefined });
     else selField(p, sp.label, sp.opts.map(o => [o, BIRD_LABELS[k] ? BIRD_LABELS[k](o) : o]), ()=>S[k], v=>{ S[k] = v; renderTab(); baseChanged(); });
   }
+  pageAt(p, "Basics");
   if (state.slots.length > 1) selField(p, "Roof's filament", state.slots.map((x, i) => [String(i), `${i + 1}: ${x.name}`]), ()=>String(birdRoofSlot()), v=>{ H.roofSlot = +v; baseChanged(); });
   if (!I) return;
   I.warn.forEach(w => note(p, `<b>Note:</b> ${esc(w)}`));
@@ -19942,6 +20037,7 @@ const FUME_LABELS = { fan:k => `${k} mm`, fans:k => k === "1" ? "One fan" : "Two
   power:k => ({ barrel:"5.5 × 2.1 mm DC socket (12 V)", usbc:"USB-C socket (with a 12 V PD trigger)", none:"None" })[k], grille:k => k === "honeycomb" ? "Honeycomb" : "Bars",
   feet:k => k === "none" ? "None (stick-on rubber feet)" : "Two printed rails" };
 // the electronics' settings mean nothing with no bay: they are hidden then
+const FUME_PAGES = { bay:"Electronics bay", grille:"Outside" };
 const FUME_BAY_ONLY = { bayH:1, display:1, knob:1, sw:1, power:1, boardW:1, boardH:1 };
 function fumeFields(p){
   const F = state.base.fume, spec = C.fume.settings; fumeCleanSet(F);
@@ -19949,11 +20045,13 @@ function fumeFields(p){
   segField(p, [["together","The extractor"],["plates","Parts to print"]], ()=>F.show === "plates" ? "plates" : "together", v=>{ F.show = v; renderTab(); refreshScene(); }, "two");
   note(p, "The owner's own fume extractor, Sir Sucks-a-Lot: fans pull the fumes through a mesh and a carbon pad. Their board, wiring and firmware are in <b>Retr0Plus95/Solder-Fume-Extractor</b>.");
   for (const [k, sp] of Object.entries(spec)){
+    if (FUME_PAGES[k]) pageAt(p, FUME_PAGES[k]);
     if (FUME_BAY_ONLY[k] && S.bay === "none") continue;
     if (Array.isArray(sp)) numField(p, { label:sp[4], min:sp[1], max:sp[2], step:sp[3], get:()=>S[k], set:v=>S[k] = v, onChange:baseChanged });
     else if (sp.text) textField(p, sp.label, ()=>S[k], v=>{ S[k] = v.toUpperCase().replace(/[^0-9A-Z+\-\/.: ]/g, ""); }, { max:sp.max, placeholder:"Raised along the right-hand side", onChange:baseChanged });
     else selField(p, sp.label, sp.opts.map(o => [o, FUME_LABELS[k] ? FUME_LABELS[k](o) : o]), ()=>S[k], v=>{ S[k] = v; renderTab(); baseChanged(); });
   }
+  pageAt(p, "Basics");
   if (state.slots.length > 1) selField(p, "Panels' filament", state.slots.map((x, i) => [String(i), `${i + 1}: ${x.name}`]), ()=>String(fumePanelSlot()), v=>{ F.panelSlot = +v; baseChanged(); });
   if (!I) return;
   I.warn.forEach(w => note(p, `<b>Note:</b> ${esc(w)}`));
@@ -20389,6 +20487,7 @@ function signFields(p){
   let t0 = 0; w.querySelector("textarea").oninput = e => { S.text = e.target.value.slice(0, 200); clearTimeout(t0); t0 = setTimeout(()=>{ baseChanged(); pushHistory(); }, 400); };
   if (S.style !== "neon") fontField(p, ()=>S.font, v=>{ S.font = v; renderTab(); baseChanged(); }, String(S.text || "").split("\n")[0] || "42");
   numField(p,{ label:"Letter height (mm)", min:15,max:400,step:1, get:()=>S.letterH, set:v=>S.letterH=v, onChange:baseChanged });
+  if (S.style !== "solid") pageAt(p, "Walls and faces");
   numField(p,{ label: S.style === "solid" ? "Thickness (mm)" : "Wall height (mm)", min:2,max:80,step:0.5, get:()=>S.depth, set:v=>S.depth=v, onChange:baseChanged });
   if (S.style !== "solid") numField(p,{ label:"Wall thickness (mm)", min:0.8,max:6,step:0.1, get:()=>S.wall, set:v=>S.wall=v, onChange:baseChanged });
   if (S.style === "neon"){
@@ -20399,6 +20498,7 @@ function signFields(p){
     numField(p,{ label:"Face thickness (mm)", min:0.6,max:3,step:0.1, get:()=>S.diffuser, set:v=>S.diffuser=v, onChange:baseChanged, sub:()=>"Thinner lets more light through; 1 mm in white is a good start." });
     slotField(p, "Face filament", ()=>String(S.diffuserSlot), v=>{ S.diffuserSlot = +v; baseChanged(); });
   }
+  pageAt(p, "Basics");
   group(p, "Back and mounting", g2 => {
     const opts = S.style === "neon" ? [["board","Board"],["outline","Board round the text"]] : [["none","Separate letters"],["rail","Joined by a rail"],["board","On a board"],["outline","Board round the text"]];
     selField(g2, "Backing", opts, ()=>S.backing, v=>{ S.backing = v; renderTab(); baseChanged(); });
@@ -21153,7 +21253,7 @@ function makeBed(){
   bedHelper.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p=>new THREE.Vector3(...p))),
     new THREE.LineBasicMaterial({ color:edge })));
   if (viewOpts.rulers) bedHelper.add(makeRulers(bed, dark));
-  // parts on several plates (Session 40): the other plates' outlines beside the bed, where ⊞ lays their parts out
+  // parts on several plates (Session 40): the other plates' outlines beside the bed, where Laid out to print puts their parts
   const nPlates = viewOpts.layout ? Math.max(0, ...modelParts.map(p => p.plate == null ? 0 : p.plate + 1)) : 0, sc = modelScale();
   for (let i = 1; i < nPlates; i++){
     const at = platePlace(i, nPlates, bed), x = at[0]*sc*(state.model.mirror ? -1 : 1), z = at[1]*sc;
@@ -21267,7 +21367,7 @@ $("#vWire").onclick = e => { viewOpts.wire = !viewOpts.wire; e.currentTarget.set
 $("#vLayout").onclick = e => { viewOpts.layout = !viewOpts.layout; e.currentTarget.setAttribute("aria-pressed", viewOpts.layout); refreshScene(); };
 $("#vFlip").onclick = () => { flipChosen = true; setViewFlags({ flip:!viewOpts.flip }); userMoved = false; refreshScene(); };
 // a phone case with a picture in its back is shown turned over, so the picture is in sight: it prints face down,
-// and the right way up it was hidden under the case (Session 31). ⟳ still turns it back, and that choice stays
+// and the right way up it was hidden under the case (Session 31). Turn over still turns it back, and that choice stays
 // until another object is opened
 let flipChosen = false;
 function autoFlip(want){ if (flipChosen || viewOpts.flip === want) return; setViewFlags({ flip:want }); userMoved = false; }
@@ -23309,6 +23409,7 @@ function errWhere(err){
   const m = /at ([A-Za-z_$][\w$.]*) \(|^([A-Za-z_$][\w$]*)@/m.exec(String(err && err.stack || ""));
   return m ? ` (in ${m[1] || m[2]})` : "";
 }
+const buildWaiters = [];             // who asked for a build while one was running
 let timer = 0, busy = false, queued = false, buildRev = 0, rebuildPending = false, lastBuildMs = 0;
 const keptGeom = new WeakMap(), keptSoup = new WeakMap();   // an imported model's solid -> geometry -> its triangles
 // a rebuild a moment from now (sliders call this on every move); MakerForge.busy counts it as work under way.
@@ -23345,7 +23446,8 @@ async function exactModel(){
   if (modelRough || rebuildPending){ rebuildPending = false; await rebuildAll(false); }
 }
 async function rebuildAll(resetItems, mode){
-  if (busy){ queued = true; return; }
+  if (busy){ queued = true; return new Promise(r => buildWaiters.push(r)); }      // done when the build after this one is
+  const waiters = buildWaiters.splice(0), laid = [];
   busy = true; buildRough = mode === "rough"; buildCancellable = mode === "exact";
   const t0 = performance.now();
   let stopped = false;
@@ -23427,7 +23529,7 @@ async function rebuildAll(resetItems, mode){
         if (d.text && !d.src){ await document.fonts.load(`${d.text.weight} 180px "${d.text.font}"`); d.src = textCanvas(d.text); d.aspect = d.src.width/d.src.height; }
         if (!d.src && d.asset && assets[d.asset]) d.src = assets[d.asset].canvas;
         if (d.src && !d.thumb) d.thumb = thumbURL(d.src);
-        if (d.src && !d.solids) buildItem(d);
+        if (d.src && !d.solids){ buildItem(d); laid.push(d); }
       } catch (err){ d.solids = null; console.error(err); artFailed.push(`"${d.name || "artwork"}" (${err.message}${errWhere(err)})`); }
     }
     const inlays = cutArtwork(parts, state.items.filter(d => d._cut && d.solids && d !== consumed));
@@ -23510,7 +23612,10 @@ async function rebuildAll(resetItems, mode){
   if (!wasRough && !stopped){ lastBuildMs = ms; lastExactMs[state.base.type] = ms; }
   setBusy(false);
   if (!queued && !stopped) logLine(wasRough ? `Rough preview in ${Math.round(ms)} ms` : `Built ${modelParts.length} part${modelParts.length===1?"":"s"} in ${Math.round(ms)} ms`);
-  if (queued){ queued = false; schedule(); }
+  // something else was picked while this was building: a picture that came with it was laid on the model before, and floated
+  // over the new one (Session 99, a quick start clicked while the first model was still building)
+  if (queued){ laid.forEach(d => { d.solids = null; }); queued = false; schedule(); }
+  waiters.forEach(r => r());
 }
 function partOffset(p, i){
   if (viewOpts.layout && p.layout) return p.layout;
@@ -24285,8 +24390,91 @@ function symbolField(parent, get, set){
   parent.appendChild(w); return w;
 }
 
-const TABS = [["make","Make","◈"],["art","Art","✦"],["colour","Colours","◉"],["paint","Paint","🖌"],["export","Export","↓"]];
-$("#tabs").innerHTML = TABS.map(([k,l,ico])=>`<button role="tab" data-k="${k}" aria-selected="${k===tab}"><span class="ico">${ico}</span>${l}</button>`).join("");
+/* ---- the app's own line icons (Session 99) ----
+   Drawn here as plain shapes on a 24 × 24 grid, one stroke in the text's colour: the text symbols they replace came
+   from whatever font the computer had, so they looked different on every machine. uiIcon(name) gives the markup, and
+   a button in the page's skeleton asks for one with data-ui="name". */
+const CUBE = "M12 3l8 4.5v9L12 21l-8-4.5v-9z", UI_ICONS = {
+  make:`<path d="${CUBE}M4 7.5l8 4.5 8-4.5M12 12v9"/>`,
+  art:`<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="8.5" cy="9.8" r="1.5"/><path d="M4 17l5-4.5 3.5 3 3-2.5 4.5 4"/>`,
+  colours:`<path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.9 0-1.5-1.2-1.7-1.2-2.9 0-1 .8-1.7 1.9-1.7h2.1a3.7 3.7 0 0 0 3.7-3.8C20.5 6.3 16.6 3.5 12 3.5z"/><g class="f"><circle cx="7.8" cy="11.5" r="1.2"/><circle cx="10.3" cy="7.8" r="1.2"/><circle cx="14.8" cy="7.8" r="1.2"/></g>`,
+  paint:`<path d="M19.5 4.5c-4 1.5-8 5-9.5 8.5l2 2c3.5-1.5 6.5-5.5 7.5-10.5zM10 13c-2.5.2-3.6 1.6-3.8 3.5-.1 1.3-.9 2.2-2.2 2.7 3.5 1.3 7.3.3 8-4.2"/>`,
+  download:`<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M4.5 19.5h15"/>`,
+  undo:`<path d="M5 9h9.5a4.75 4.75 0 0 1 0 9.5H9M9 5L5 9l4 4"/>`,
+  redo:`<path d="M19 9H9.5a4.75 4.75 0 0 0 0 9.5H15M15 5l4 4-4 4"/>`,
+  dots:`<g class="f"><circle cx="5.5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="12" r="1.5"/></g>`,
+  grid:`<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>`,
+  search:`<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>`,
+  close:`<path d="M6 6l12 12M18 6L6 18"/>`,
+  down:`<path d="M5.5 9L12 15.5 18.5 9"/>`,
+  left:`<path d="M15 5.5L8.5 12l6.5 6.5"/>`,
+  pin:`<path d="M9 4h6l-1 6 3.5 3v1.5h-11V13L10 10zM12 14.5V20"/>`,
+  speaker:`<path d="M4 9.5v5h3.5l4.5 4v-13l-4.5 4zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/>`,
+  theme:`<circle cx="12" cy="12" r="8"/><path class="f" d="M12 4a8 8 0 0 0 0 16z"/>`,
+  sliders:`<path d="M4 7h8.5M17.5 7H20M4 17h2.5M11.5 17H20"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/>`,
+  info:`<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.7v.1"/>`,
+  help:`<path d="M8.5 9a3.5 3.5 0 1 1 5.2 3.1c-1.2.7-1.7 1.3-1.7 2.7M12 18.7v.1"/>`,
+  // the 3D view
+  viewTop:`<path d="${CUBE}M4 7.5l8 4.5 8-4.5M12 12v9"/><path class="s" d="M12 3l8 4.5-8 4.5-8-4.5z"/>`,
+  viewFront:`<path d="${CUBE}M4 7.5l8 4.5 8-4.5M12 12v9"/><path class="s" d="M4 7.5l8 4.5v9l-8-4.5z"/>`,
+  viewRight:`<path d="${CUBE}M4 7.5l8 4.5 8-4.5M12 12v9"/><path class="s" d="M20 7.5L12 12v9l8-4.5z"/>`,
+  viewBack:`<path d="${CUBE}M12 12L4 16.5M12 12l8 4.5M12 12V3"/><path class="s" d="M20 7.5L12 3v9l8 4.5z"/>`,
+  viewLeft:`<path d="${CUBE}M12 12L4 16.5M12 12l8 4.5M12 12V3"/><path class="s" d="M4 7.5L12 3v9l-8 4.5z"/>`,
+  viewBottom:`<path d="${CUBE}M12 12L4 16.5M12 12l8 4.5M12 12V3"/><path class="s" d="M12 12l8 4.5-8 4.5-8-4.5z"/>`,
+  turn:`<path d="M4.5 11a7.5 7.5 0 0 1 13-4.2M18 3v4.5h-4.5M19.5 13a7.5 7.5 0 0 1-13 4.2M6 21v-4.5h4.5"/>`,
+  measure:`<path d="M3.5 15.5l12-12 5 5-12 12zM7.5 11.5l2 2M10.5 8.5l2 2M13.5 5.5l2 2"/>`,
+  cut:`<path d="M4 8.5L12 4.5l8 4-8 4zM4 13.5v3.5l8 4 8-4v-3.5M4 13.5l8 4 8-4"/>`,
+  eye:`<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>`,
+  camera:`<path d="M3.5 8.5h4L9 6h6l1.5 2.5h4v10.5h-17z"/><circle cx="12" cy="13.3" r="3.2"/>`,
+  wire:`<path d="${CUBE}M12 3v18M4 7.5l16 9M20 7.5l-16 9"/>`,
+  plates:`<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M7 8h4.5v3.5H7zM14.5 8H17v8h-2.5zM7 14.5h4.5V16H7z"/>`,
+  ruler:`<path d="M3 8.5h18v7H3zM6.6 8.5v3M10.2 8.5v4M13.8 8.5v3M17.4 8.5v4"/>`,
+  apart:`<path d="M12 8.5l3.5 2v3.8L12 16l-3.5-1.7v-3.8zM12 5.5v-3M17.5 8.5L20 7M17.5 15.5L20 17M12 18.5v3M6.5 15.5L4 17M6.5 8.5L4 7"/>`,
+  // the pages
+  letters:`<path d="M3 18L7.5 6 12 18M4.5 14h6M20.5 12v6"/><circle cx="17.3" cy="15" r="3.1"/>`,
+  star:`<path d="M12 3.5l2.5 5.6 6 .6-4.5 4 1.3 6-5.3-3.1-5.3 3.1 1.3-6-4.5-4 6-.6z"/>`,
+  hole:`<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/>`,
+  back:`<rect x="4" y="4" width="11" height="13" rx="1.5"/><path d="M18.5 7.5H20V20H9v-1.5"/>`,
+  qr:`<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2.5v2.5H14zM17.5 17.5H20V20h-2.5zM20 14v.1M14 20v.1"/>`,
+  pencil:`<path d="M4 20l1-4L15.5 5.5l3 3L8 19zM13.5 7.5l3 3"/>`,
+  size:`<path d="M4 12h16M7.5 8.5L4 12l3.5 3.5M16.5 8.5L20 12l-3.5 3.5M4 5v14M20 5v14"/>`,
+  layers:`<path d="M12 4l8.5 4L12 12 3.5 8zM3.5 12l8.5 4 8.5-4M3.5 16l8.5 4 8.5-4"/>`,
+  hang:`<path d="M12 4.5a4 4 0 0 1 1.8 7.6v7.4h-3.6v-7.4A4 4 0 0 1 12 4.5z"/>`,
+  gear:`<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2.2"/><path d="M12 6V3M12 21v-3M6 12H3M21 12h-3M7.8 7.8L5.6 5.6M18.4 18.4l-2.2-2.2M7.8 16.2l-2.2 2.2M18.4 5.6l-2.2 2.2"/>`,
+  fit:`<path d="M4 8v12h16V8h-5v6H9V8zM10.5 3.5h3V9h-3z"/>`,
+  board:`<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M9.7 4v3M14.3 4v3M9.7 17v3M14.3 17v3M4 9.7h3M4 14.3h3M17 9.7h3M17 14.3h3"/>`,
+  ports:`<rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><rect x="7" y="10" width="5.5" height="4" rx="1"/><circle cx="16.5" cy="12" r="1.5"/>`,
+  inside:`<path d="M4 4v16h16V4M4 12h16M12 12v8"/>`,
+  lid:`<path d="M4 6.5L12 3l8 3.5-8 3.5zM4 11.5v5.5l8 4 8-4v-5.5M4 11.5l8 3.5 8-3.5"/>`,
+  list:`<path d="M4 6.5L5.5 8 8 5M11 6.5h9M4 12.5L5.5 14 8 11M11 12.5h9M4 18.5L5.5 20 8 17M11 18.5h9"/>`,
+  check:`<path d="M4.5 12.5l5 5 10-11"/>`,
+  phone:`<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>`,
+  piece:`<path d="M4.5 8.5h3.7a2.3 2.3 0 1 1 4.6 0h3.7v3.7a2.3 2.3 0 1 1 0 4.6v3.2h-12z"/>`,
+  frame:`<rect x="3.5" y="3.5" width="17" height="17" rx="1"/><rect x="7.5" y="7.5" width="9" height="9"/>`,
+  person:`<circle cx="12" cy="8" r="4.5"/><path d="M5.5 20.5c0-3.3 2.7-5.5 6.5-5.5s6.5 2.2 6.5 5.5z"/>`,
+  repair:`<path d="M20 7.5a4.5 4.5 0 0 1-6.2 4.6L7 19l-2.5-2.5 7-6.9A4.5 4.5 0 0 1 16.5 4L14 6.5l.5 2.5 2.5.5z"/>`,
+  power:`<path d="M13 3L5.5 13.5H11L10 21l8-11h-5.5z"/>`,
+  arrow:`<path d="M4 20L18.5 5.5M12 5h7v7M4 16v4h4"/>`,
+  bow:`<path d="M6 3.5c7 2 10 5.5 10 8.5s-3 6.5-10 8.5M6 3.5v17M3 12h17M17.5 9.5L20 12l-2.5 2.5"/>`,
+  move:`<path d="M12 3.5v17M3.5 12h17M9.5 6L12 3.5 14.5 6M9.5 18l2.5 2.5 2.5-2.5M6 9.5L3.5 12 6 14.5M18 9.5l2.5 2.5-2.5 2.5"/>`,
+  spool:`<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 3.5V9M4.6 16.2l4.8-2.7M19.4 16.2l-4.8-2.7"/>`,
+  printer:`<path d="M4 20.5V4h16v16.5zM4 8.5h16M12 8.5v3M10.3 11.5h3.4L12 14zM8 17.5h8"/>`,
+  file:`<path d="M6 3.5h8l4.5 4.5v12.5H6zM14 3.5V8h4.5M9 13h6M9 16.5h6"/>`,
+  folder:`<path d="M3.5 6h6l2 2.5h9V19h-17z"/>`,
+  magic:`<path d="M4.5 19.5L14 10M14 4.5v3M12.5 6h3M19 10v3M17.5 11.5h3M8 5.5v2M7 6.5h2"/>`,
+  brush:`<path d="M5 20l9.5-9.5M13 6l5 5M11.5 7.5L16 3l5 5-4.5 4.5z"/>`,
+  home:`<path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/>`,
+  shapes:`<path d="M8 4l4.5 7.5h-9zM4 14.5h7v6H4z"/><circle cx="17" cy="16.5" r="3.7"/>`,
+  tag:`<path d="M3.5 12V4h8l9 9-8 8z"/><circle cx="8" cy="8.5" r="1.4"/>`,
+  sign:`<path d="M3.5 5h17v8.5h-17zM12 13.5v7M7 9.2h10"/>`,
+  gift:`<path d="M4.5 11h15v9h-15zM3 7h18v4H3zM12 7v13M12 7C9 7 7.5 6 7.5 4.7S10 3 12 7c2-4 4.5-3.6 4.5-2.3S15 7 12 7z"/>`,
+  tree:`<path d="M12 3l5 7h-3l4 6H6l4-6H7zM12 16v5"/>`,
+  clock:`<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>`
+};
+const uiIcon = name => `<svg class="ui" viewBox="0 0 24 24" aria-hidden="true">${UI_ICONS[name] || UI_ICONS.dots}</svg>`;
+document.querySelectorAll("[data-ui]").forEach(el => el.insertAdjacentHTML("afterbegin", uiIcon(el.dataset.ui)));
+const TABS = [["make","Make","make"],["art","Art","art"],["colour","Colours","colours"],["paint","Paint","paint"],["export","Export","download"]];
+$("#tabs").innerHTML = TABS.map(([k,l,ico])=>`<button role="tab" data-k="${k}" aria-selected="${k===tab}"><span class="ico">${uiIcon(ico)}</span>${l}</button>`).join("");
 const APP_VERSION = (document.getElementById("verBadge")||{}).textContent || "";
 // The website serves these styles as app.css under the same name each release and lets a browser keep it a week, while the
 // scripts get a new name each time: a page could run one release's code with the last one's styles (0.69's Find box and chips
@@ -24320,31 +24508,99 @@ function arrowNav(box, sel, vertical){
     list[j].focus(); list[j].click(); e.preventDefault();
   });
 }
-arrowNav($("#tabs"), "button", false); arrowNav($("#secrail"), "button[data-title]", true);
+arrowNav($("#tabs"), "button", false); arrowNav($("#secrail"), "button[data-group]", true);
 document.querySelectorAll(".viewtools button[title]").forEach(b => { if (!b.getAttribute("aria-label")) b.setAttribute("aria-label", b.title); });
-/* ---- sections: every tab is split into small pages, one per icon in the left rail ----
-   A page starts at each h2 heading, each collapsible group and each guided step card. Only the
-   active page is shown, so panels stay short, and the active page plus its scroll position are
-   remembered per tab and object, so changing a setting never loses your place. */
-const SECTION_ICONS = [
-  [/put together/i,"🔧"], [/sketch/i,"⌨"], [/^arrow shaft$/i,"⇕"], [/^mount$/i,"⊓"], [/^retention$/i,"✳"], [/^string throat$/i,"∪"], [/^cock vane index$/i,"▲"], [/^label$/i,"Aa"], [/^print and use$/i,"🔧"], [/^print$/i,"⎙"], [/^shape$/i,"◭"],      // the flower lamp's and the bird house's steps and their boards' sketches (Session 89)
-  [/^plan of the inside/i,"⊞"], [/^heat and air/i,"♨"], [/^battery life/i,"🔋"], [/^outdoors$/i,"☂"], [/^templates and drawings/i,"⌖"], [/^start from a recipe/i,"★"], [/^style$/i,"✎"], [/^wiring$/i,"⌇"],
-  [/^art, words and icons/i,"✦"], [/^floor, names and extras/i,"▦"], [/^what you'll need/i,"≡"],
-  [/hanging hole/i,"◎"], [/^thickness$/i,"⇕"], [/^feet$/i,"⊥"], [/cut it flat/i,"✂"],
-  [/piece shape/i,"🧩"], [/thickness and gap/i,"⇕"], [/labels on the back/i,"#"], [/cut lines/i,"✂"], [/frame or tray/i,"◫"],
-  [/^basics$|^main$/i,"☰"], [/every name|batch/i,"≡"], [/font/i,"𝐅"], [/charm|symbol|decor/i,"✦"], [/picture|photo/i,"▨"],
-  [/keyring|hole/i,"◎"], [/both sides|back/i,"⇄"], [/letter/i,"A"], [/colou?r|filament/i,"◉"],
-  [/size|place|nudge|mirror/i,"⤢"], [/how it prints|relief/i,"⛰"], [/outline/i,"◌"], [/text|words|name/i,"Aa"],
-  [/adjust/i,"☼"], [/detail|finish|fine/i,"⚙"], [/neck|fit|spring|post/i,"〰"], [/head/i,"☺"], [/body|base|plinth/i,"⬭"],
-  [/frame|stand|light/i,"◫"], [/wall|profile|sheet|board|window|corner/i,"▭"], [/hatch|realism|extra/i,"≋"],
-  [/printab/i,"△"], [/before you print|check/i,"✓"], [/material|time/i,"⏱"], [/files|download/i,"↓"], [/every name|batch/i,"≡"],
-  [/project/i,"🗀"], [/slicer/i,"⚒"], [/help|shortcut/i,"?"], [/loaded filaments/i,"◉"], [/palette/i,"◐"],
-  [/printer/i,"⎙"], [/separate/i,"◑"], [/clean/i,"✧"], [/real size|measure/i,"↔"], [/by hand/i,"✎"],
-  [/^qr code$/i,"▦"], [/nfc tag/i,"📶"], [/^logo$/i,"✪"], [/border and band/i,"▭"], [/^pattern$/i,"≋"], [/printing the card/i,"⛰"], [/^copies$/i,"≡"],
-  [/name and details/i,"Aa"], [/fonts and sizes/i,"𝐅"],
-  [/^paint$/i,"🖌"], [/fit and walls/i,"▭"], [/phone's size/i,"↔"], [/camera opening/i,"◉"], [/buttons and port/i,"⏻"], [/picture on the back/i,"▨"], [/auto colou?r/i,"✨"], [/brush and fill/i,"✎"], [/paint list/i,"≡"], [/paint detail/i,"⚙"],
-  [/^fits \(from/i,"⇿"], [/shape it/i,"⬒"], [/against the real/i,"✓"], [/^photo$/i,"▨"], [/parts in this/i,"▦"], [/colour swap/i,"⇅"]
-];
+/* ---- pages, groups and sections (Session 99) ----
+   Every tab builds its settings as before: a page starts at each h2 heading, each collapsible group and each guided step.
+   PAGE_GROUPS says where each of those pages lives: the rail on the left has one button per group (a picture and a word),
+   and the panel shows that group's pages as sections that fold open. The project box had 23 pictures without words to choose
+   from; it has eight groups now. A page that is not in the table lands in "More", and tools-pages-test.js fails on it, so a
+   new page is given its place when it is made.
+   [short name, whole name, picture, [page titles, in order]]; a title followed by "=" and a word is shown under that name. */
+const SIZE = "Size and mirror", G_BASICS = (...more) => ["Basics", "The basics", "sliders", ["Basics", ...more, SIZE]];
+const PAGE_GROUPS = {
+  "make:nameplate":[ G_BASICS(), ["Letters", "Letters and colours", "letters", ["Letters and colours", "Fine tuning"]],
+    ["Decorate", "Charms and pictures", "star", ["Charms and symbols", "Picture beside the name"]],
+    ["Hole, back", "Hole and back", "hole", ["Keyring hole", "Both sides", "Credit on the back", "Magnet"]] ],
+  "make:card":[ G_BASICS("Printing the card", "Copies"), ["Words", "Words", "letters", ["Name and details", "Fonts and sizes"]],
+    ["Look", "Look", "star", ["Colours", "Logo", "Border and band", "Pattern"]],
+    ["QR, NFC", "QR code and NFC", "qr", ["QR code", "Look of the code", "NFC tag"]],
+    ["Back, hole", "Back and hole", "back", ["Back of the card", "Keyring or lanyard hole"]] ],
+  "make:tracer":[ ["Trace", "Trace the photo", "pencil", ["Take the photo", "Photo", "Separate the part from the background", "Clean up the trace", "Fix the trace by hand"]],
+    ["Real size", "Real size", "size", ["Set the real size"]], ["Shape", "Shape it", "layers", ["Shape it for printing", "Back plate or hollow cover", "Basics=Filament", SIZE]],
+    ["Check", "Check the fit", "check", ["Check it against the real part"]] ],
+  "make:sign":[ ["Letters", "Letters", "letters", ["Basics", SIZE]], ["Walls", "Walls, faces and colours", "layers", ["Walls and faces"]], ["Mounting", "Back and mounting", "hang", ["Back and mounting"]] ],
+  "make:mech":[ G_BASICS("Layout and teeth"), ["Shaft", "Shaft and hub", "hole", ["Shaft hole and hub"]], ["Fit", "Fit", "fit", ["Fit"]] ],
+  "make:parts":[ G_BASICS("About this part"), ["Fit", "Fit", "fit", ["Fit"]] ],
+  "make:fixit":[ G_BASICS(), ["Shaft", "Shaft hole", "hole", ["Shaft hole"]], ["Fit", "Fit", "fit", ["Fit"]] ],
+  "make:flower":[ G_BASICS("Sizes"), ["Electronics", "Servo, light and power", "power", ["Servo", "Light, switch and power"]],
+    ["Checks", "Fit and checks", "check", ["Checks over the whole travel", "Fit", "The crank and the travel"]],
+    ["Build", "Build it", "list", ["What you'll need", "Print and put together", "The sketch (Arduino or ESP32)"]] ],
+  "make:birdhouse":[ G_BASICS("Room and walls", "Roof and hanging"), ["Camera", "Camera and power", "camera", ["Camera and power"]],
+    ["Build", "Build it", "list", ["Checks", "What you'll need", "Print and put together", "The camera's sketch (ESP32-CAM)"]] ],
+  "make:fume":[ G_BASICS("Outside"), ["Electronics", "Electronics bay", "board", ["Electronics bay"]],
+    ["Build", "Build it", "list", ["Checks", "What you'll need", "Print and put together"]] ],
+  "make:nock":[ G_BASICS("Shape", "Label"), ["On the shaft", "On the shaft", "arrow", ["Mount", "Retention"]], ["String", "The string", "bow", ["String throat", "Cock vane index"]],
+    ["Print", "Print and use", "printer", ["Print", "Checks", "Print and use"]] ],
+  "make:jigsaw":[ G_BASICS(), ["Pieces", "The pieces", "piece", ["Piece shape", "Thickness and gap", "Labels on the back"]], ["Picture", "Picture", "art", ["Picture on the pieces"]],
+    ["Frame, files", "Frame and files", "frame", ["Frame or tray", "Cut lines and box picture"]] ],
+  "make:bobble":[ G_BASICS("Colours"), ["Head", "Head and neck", "person", ["Neck and fit", "Head extras"]], ["Body", "Body and base", "layers", ["Body and base"]] ],
+  "make:pcb":[ G_BASICS("Colours"), ["Board", "The board", "board", ["Board", "Extra realism", "Detail"]] ],
+  "make:lightbox":[ G_BASICS("Colours"), ["Frame", "Frame, stand and light", "frame", ["Frame, stand and light"]] ],
+  "make:stl":[ G_BASICS(), ["Repair", "Repair and cut", "repair", ["Model doctor", "Cut it flat"]] ],
+  "make:phonecase":[ G_BASICS("Your phone's size"), ["Walls", "Fit and walls", "fit", ["Fit and walls"]], ["Openings", "Openings", "ports", ["Camera opening", "Buttons and port"]],
+    ["Picture", "Picture on the back", "art", ["Picture on the back"]] ],
+  "make:enclosure":[ G_BASICS("Start from a recipe", "Describe your project"),
+    ["Boards", "Boards and parts", "board", ["Board mounts", "Wiring", "Battery life", "Heat and air"]],
+    ["Openings", "Openings", "ports", ["Openings"]],
+    ["Inside", "Inside", "inside", ["Plan of the inside", "Inside: levels and dividers", "Floor, names and extras"]],
+    ["Walls, lid", "Walls and lid", "lid", ["Walls and corners", "Lid and screws", "Style", "Split into parts"]],
+    ["Look", "Look", "star", ["Art, words and icons on the box", "Logo on the lid", "Print and colours"]],
+    ["Mounting", "Mounting and outdoors", "hang", ["Mounting", "Feet", "Outdoors"]],
+    ["Build", "Build it", "list", ["What you'll need", "How to put it together", "Templates and drawings"]] ],
+  "make:":[ G_BASICS("Thickness", "Detail", "Hanging hole", "Corners and hanging hole", "Window and thickness", "Back, stand and hanging", "Shaping", "Border and hole", "Sheet", "Handle rim", "Profile", "Walls") ],
+  "art":[ ["Pictures", "Pictures, words and icons", "art", ["Basics", "Text", "Icon", "QR code"]], ["Place", "Size and place", "move", ["Size and place", "Nudge and mirror"]],
+    ["Printing", "How it prints", "layers", ["How it prints", "Colours", "Outline"]], ["Adjust", "Adjust the picture", "sliders", ["Picture adjustments", "Detail and finish"]] ],
+  "colour":[ ["Filaments", "Your filaments", "spool", ["Loaded filaments", "Palettes"]], ["Printer", "Your printer", "printer", ["Printer", "Printer details", "Fits (from the calibration card)"]] ],
+  "paint":[ ["Paint", "Paint", "paint", ["Paint"]], ["Auto colour", "Auto colour", "magic", ["Auto colour"]], ["Brush", "Brush and fill", "brush", ["Brush and fill"]],
+    ["Paint list", "Paint list", "list", ["Paint list"]], ["Layers", "Layers and detail", "layers", ["Layers and colour changes", "Paint detail"]] ],
+  "export":[ ["Check", "Check it", "check", ["Before you print", "Checks that passed", "Printability", "Material and time", "Colour swap heights", "Pause for the NFC tag", "Parts in this model"]],
+    ["Files", "Files to print", "download", ["Files", "A keychain for every name"]], ["Project", "Your project", "folder", ["Project file", "Share a link"]],
+    ["Help", "Help", "help", ["Slicer notes", "Help and shortcuts"]] ]
+};
+// one line under the name of a section that is folded away: what is in it, in a maker's words
+const PAGE_HINTS = {
+  "Size and mirror":"Scale the whole model, or mirror it", "Fine tuning":"Spacing, bridge gaps, curve the name", "Charms and symbols":"Hearts, stars and emoji round the name",
+  "Picture beside the name":"A logo or a cartoon on the same plate", "Keyring hole":"Where it is and how big", "Both sides":"The name on the back too", "Credit on the back":"Made by, in small letters",
+  "Magnet":"A pocket for a round magnet", "Letters and colours":"Raised, engraved or inlaid, and in what filament",
+  "Printing the card":"Thickness, corners, raised or flush", "Copies":"Several on the bed, or one for each name", "Name and details":"Name, title, phone, address", "Fonts and sizes":"The letters of each line",
+  "Colours":"Which filament goes where", "Logo":"Your picture or initials", "Border and band":"Lines round the edge, a band of colour", "Pattern":"Lines, dots or a map under the words",
+  "Look of the code":"Its squares, eyes and colours", "NFC tag":"A pocket for a tag phones can read", "Back of the card":"What the back says", "Keyring or lanyard hole":"A hole to hang it by",
+  "Separate the part from the background":"Tell the part from the paper", "Clean up the trace":"Smooth edges, forget specks", "Fix the trace by hand":"Paint in what it missed",
+  "Shape it for printing":"Thickness, edges and round holes", "Back plate or hollow cover":"Stand it on a plate, or make a cover", "Layout and teeth":"Apart to print or meshed to check",
+  "About this part":"What it fits and how to use it", "Sizes":"How big and how tall", "Servo":"Which one moves it", "Light, switch and power":"The ring, the board, the switch",
+  "Fit":"The gap that suits your printer", "Checks over the whole travel":"Nothing touches as it moves", "The crank and the travel":"The numbers behind the movement",
+  "What you'll need":"Screws and parts to buy", "Print and put together":"Step by step", "The sketch (Arduino or ESP32)":"The code for its board", "The camera's sketch (ESP32-CAM)":"The code for the camera",
+  "Room and walls":"Space inside and how thick", "Roof and hanging":"The roof, the hole's guard, the keyholes", "Checks":"What was checked, and why", "Outside":"Grilles, feet, walls and its name",
+  "Shape":"Length, tip and flats", "Label":"Letters or numbers on it", "Mount":"How it sits on the shaft", "Retention":"Ribs and grooves that hold it", "String throat":"Its fit on the string",
+  "Cock vane index":"A mark you can feel", "Print":"Which way up, and how many", "Print and use":"Before you shoot it", "Piece shape":"Classic, round or square knobs",
+  "Thickness and gap":"How thick, how loose", "Labels on the back":"A row and a number on each piece", "Frame or tray":"Something to keep it in", "Cut lines and box picture":"For a laser, and for the box",
+  "Neck and fit":"The spring and its sockets", "Head extras":"A cap, and a flat to print on", "Board":"Its size and thickness", "Extra realism":"Corner holes, gold fingers, a hatched ground", "Detail":"Finer lines, slower builds",
+  "Cut it flat":"Give it a flat bottom, or halve it", "Model doctor":"Close holes, fix a broken model", "Your phone's size":"Measured, or from the maker", "Camera opening":"Where the lenses are", "Buttons and port":"Holes in the sides",
+  "Start from a recipe":"Ready boxes for common projects", "Describe your project":"Say what goes in, get a box", "Board mounts":"Boards, batteries and modules on posts", "Wiring":"What connects to what", "Battery life":"How long it runs",
+  "Heat and air":"Does it get too warm?", "Plan of the inside":"Drag the parts on a plan", "Inside: levels and dividers":"Floors, walls and cable channels", "Floor, names and extras":"Names on the floor, mounting holes, spacers",
+  "Walls and corners":"How thick, how round", "Style":"A pattern in the walls, a band of colour", "Lid and screws":"Screwed, snapped, sliding or hinged", "Split into parts":"For a box bigger than your bed",
+  "Art, words and icons on the box":"On any side, raised or cut in", "Logo on the lid":"Your picture in the lid", "Print and colours":"Which way up, which filaments", "Mounting":"On a wall, a rail or a pole", "Feet":"Pockets for rubber feet", "Outdoors":"A seal, hoods and drip edges",
+  "How to put it together":"Step by step", "Templates and drawings":"Drilling templates, and the faces as DXF", "Thickness":"How dark and how light it gets", "Hanging hole":"A hole with a solid rim", "Corners and hanging hole":"Round them; hang it",
+  "Window and thickness":"The opening and the frame", "Back, stand and hanging":"A back panel, a leg, a keyhole", "Shaping":"How the depth is used", "Border and hole":"An edge, and something to hang it by", "Sheet":"The grid it is stitched on", "Handle rim":"A wider edge to press on", "Profile":"The curve of its side", "Walls":"Size, thickness and floor",
+  "Text":"The words and their font", "Icon":"Change its shape or colours", "QR code":"What it opens", "Nudge and mirror":"Centre it, move it, flip it", "Outline":"A border round the picture", "Detail and finish":"Clean up specks, trim the edges", "Picture adjustments":"Brightness, contrast and background",
+  "Palettes":"Ready sets of colours", "Printer details":"Nozzle, layer and speeds", "Fits (from the calibration card)":"The gaps your printer needs", "Paint detail":"How fine the brush can go", "Layers and colour changes":"Colour by height",
+  "Checks that passed":"Everything that is fine", "Printability":"Overhangs, bridges and support", "Material and time":"Grams, metres, cost and hours", "Colour swap heights":"When to change the spool", "Pause for the NFC tag":"When to drop the tag in", "Parts in this model":"Every solid in the files",
+  "A keychain for every name":"One file for each name", "Share a link":"The whole design in an address", "Slicer notes":"How to open the files", "Help and shortcuts":"Keys, and what to print in", "Project file":"Save it, open it, start over",
+  "Take the photo":"From straight above, with a card beside it", "Photo":"The picture to trace", "Filament":"What the part prints in", "Size and place":"How big, and where on the object", "How it prints":"Raised, engraved or inlaid",
+  "Loaded filaments":"The colours in your printer", "Printer":"Which one you have, and its bed", "Before you print":"What to look at first", "Files":"Everything your slicer needs"
+};
+// longer help, shown at the top of an open section
 const SECTION_HELP = [
   [/^plan of the inside/i, "The box from above, to scale. Drag a part to move it; arrow keys nudge the one you picked, R turns it, D copies it."],
   [/fit and walls/i, "A snug TPU case: 0.2 mm gap, 1.6 mm walls, a 1 mm lip. Print the fit test rim first and adjust."],
@@ -24372,7 +24628,6 @@ const SECTION_HELP = [
   [/frame or tray/i, "A frame prints around the puzzle in one go. A tray prints beside it and holds the finished puzzle."],
   [/labels on the back/i, "Row letter and column number on the back of each piece. Handy for sorting, or for a race against the clock."],
   [/cut lines/i, "The SVG is at true scale in millimetres, ready for a laser cutter or a craft cutter."],
-  [/^basics$/i, "The main settings for what you are making. Each of the other icons opens one more group of options."],
   [/font/i, "Handwriting fonts marked \"joins up\" connect their letters, which gives a stronger plate."],
   [/charm|symbol/i, "Charms print as silhouettes in a filament colour. Bold, simple emoji work best; thin line art disappears."],
   [/picture beside/i, "Cartoons and logos with a plain background work best. The plate grows around the picture so it prints as one piece."],
@@ -24400,9 +24655,8 @@ const SECTION_HELP = [
   [/neck|fit/i, "Print the spring neck in TPU. Raise the fit clearance if it will not push into the sockets."],
   [/frame, stand/i, "Use a warm LED strip or a battery puck light, never a candle."]
 ];
-const sectionState = {};             // `${tab}:${object}` -> { active, scroll: { title: px } }
-function iconFor(title){ const hit = SECTION_ICONS.find(([re])=>re.test(title)); return hit ? hit[1] : title.trim().charAt(0).toUpperCase(); }
-function helpFor(title){ const hit = SECTION_HELP.find(([re])=>re.test(title)); return hit ? hit[1] : ""; }
+const pageStates = {};               // `${tab}:${object}` -> { group, open:{ title:true }, scroll:{ group:px } }
+const helpFor = title => { const hit = SECTION_HELP.find(([re])=>re.test(title)); return hit ? hit[1] : ""; };
 function splitSections(root){
   // pages keyed by title; controls that follow a collapsible group go back to the page they came from
   const pages = [], byTitle = {};
@@ -24417,8 +24671,9 @@ function splitSections(root){
       return;
     }
     if (el.matches(".card.step")){
-      const head = el.querySelector(".stephead b");
-      page(head ? head.textContent.trim() : "Step").nodes.push(el);
+      const head = el.querySelector(".stephead b"), n = el.querySelector(".stepnum"), pg = page(head ? head.textContent.trim() : "Step");
+      if (n && /^\d+$/.test(n.textContent.trim())) pg.step = n.textContent.trim();
+      pg.nodes.push(el);
       return;
     }
     page(current).nodes.push(el);
@@ -24426,77 +24681,142 @@ function splitSections(root){
   return pages.filter(pg => pg.nodes.length);
 }
 function sectionKey(){ return tab + ":" + (tab === "make" ? state.base.type : ""); }
-function showSection(title){
-  const key = sectionKey(), st = sectionState[key] || (sectionState[key] = { active:null, scroll:{} });
-  const p = $("#panel");
-  if (st.active) st.scroll[st.active] = p.scrollTop;
-  st.active = title;
-  p.querySelectorAll(":scope > .section").forEach(d => d.hidden = d.dataset.title !== title);
-  $("#secrail").querySelectorAll("button[data-title]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.title === title)));
-  const help = helpFor(title), hb = $("#sechelp");
-  hb.hidden = !help; hb.innerHTML = help ? `<b>${esc(title)}</b>${esc(help)}` : "";
-  $("#sheetTitle").textContent = title === "Basics" ? ((TABS.find(t=>t[0]===tab)||[])[1] || "") : title;
-  p.scrollTop = st.scroll[title] || 0;
-  requestAnimationFrame(()=>{ p.scrollTop = st.scroll[title] || 0; });
-  if (tab === "art") drawPreview();
+const pageState = key => pageStates[key] || (pageStates[key] = { group:null, open:null, scroll:{} });
+const pageGroupsFor = key => PAGE_GROUPS[key] || (key.startsWith("make:") ? PAGE_GROUPS["make:"] : PAGE_GROUPS[key.replace(/:.*/, "")]) || [];
+// "Checks that passed (12)" and the like: the number changes, the page doesn't
+const pageName = title => title.replace(/ \(\d+\)$/, "");
+// the pages that were built, in the groups of the table: only groups with something in them, and "More" for a page nobody placed
+function groupPages(pages, key){
+  const left = new Set(pages), out = [];
+  for (const [short, title, icon, list] of pageGroupsFor(key)){
+    const mine = [];
+    for (const want of list){
+      const [name, shown] = want.split("="), pg = pages.find(q => left.has(q) && pageName(q.title) === name);
+      if (pg){ left.delete(pg); mine.push(pg); if (shown) pg.shown = shown; }
+    }
+    if (mine.length) out.push({ id:short, short, title, icon, pages:mine });
+  }
+  if (left.size) out.push({ id:"More", short:"More", title:"More", icon:"dots", pages:[...left] });
+  return out;
 }
-
-let lastRenderedTab = null;
+let shownGroups = [], bringing = 0;   // what the panel holds now; counted up when something is brought into sight
+// scroll the panel (nothing else) until `el` stands `at` px under its top
+function bringUp(el, at){
+  const box = panelScroller(); if (!box.getBoundingClientRect) return; bringing++;
+  const ui = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui")) || 1;
+  box.scrollTop += (el.getBoundingClientRect().top - box.getBoundingClientRect().top) / (el.offsetWidth ? el.getBoundingClientRect().width / el.offsetWidth : ui) - at;
+}
+// on a phone the whole sheet scrolls, elsewhere the panel in it
+const panelScroller = () => document.documentElement.dataset.layout === "phone" ? $("#sheet") : $("#panel");
+function showGroup(id, keepScroll){
+  const st = pageState(sectionKey()), g = shownGroups.find(x => x.id === id) || shownGroups[0], box = panelScroller(); if (!g) return;
+  if (st.group && !keepScroll) st.scroll[st.group] = box.scrollTop;
+  st.group = g.id;
+  $("#panel").querySelectorAll(":scope > .section").forEach(d => { d.hidden = d.dataset.group !== g.id; });
+  $("#secrail").querySelectorAll("button[data-group]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.group === g.id)));
+  $("#sheetTitle").textContent = g.title;
+  const at = st.scroll[g.id] || 0, was = bringing;
+  box.scrollTop = at; requestAnimationFrame(() => { if (st.group === g.id && was === bringing && Math.abs(box.scrollTop - at) > 1) box.scrollTop = at; });
+  pageShown();
+}
+// a canvas on a page can only be drawn once the page is in sight
+function pageShown(){ if (tab === "art") drawPreview(); }
+function openSection(d, on){
+  const st = pageState(sectionKey()), h = d.querySelector(":scope > .sech > .sechead"), b = d.querySelector(":scope > .secbody"); if (!h) return;
+  st.open[pageName(d.dataset.title)] = on; h.setAttribute("aria-expanded", String(on)); b.hidden = !on; d.classList.toggle("open", on);
+  if (on) pageShown();
+}
+// go to a page by its title, wherever it lives in this tab: the group is shown, the section folded open and brought into sight
+function openPage(title, noScroll){
+  const d = [...$("#panel").querySelectorAll(":scope > .section")].find(x => x.dataset.title === title || pageName(x.dataset.title) === title); if (!d) return null;
+  setSide("left", true);
+  const st = pageState(sectionKey()); if (st.group !== d.dataset.group) showGroup(d.dataset.group);
+  openSection(d, true);
+  if (!noScroll){ const first = shownGroups.find(g => g.id === d.dataset.group).pages[0]; bringUp(d, pageName(first.title) !== pageName(d.dataset.title) ? (panelScroller() === $("#sheet") ? $("#sheet .sheet-head").offsetHeight : 0) : 1e6); }
+  return d;
+}
+// a quiet line at the foot of a section, for things like putting its settings back
+function quietButton(parent, text, title, fn){
+  const b = document.createElement("button"); b.type = "button"; b.className = "quiet"; b.textContent = text; if (title) b.title = title; b.onclick = fn; parent.appendChild(b); return b;
+}
+let secId = 0, lastRenderedTab = null;
+function sectionBox(g, sec, st){
+  const d = document.createElement("div"), name = pageName(sec.title), plain = g.pages.length === 1 || (name === "Basics" && !sec.shown && g.pages[0] === sec);
+  d.className = "section" + (plain ? " plain" : ""); d.dataset.title = sec.title; d.dataset.group = g.id;
+  const body = document.createElement("div"); body.className = "secbody"; body.id = "secbody" + (++secId);
+  if (!plain){
+    const on = st.open[name] === true, shown = sec.shown || sec.title, n = sec.step ? `<span class="stepnum">${esc(sec.step)}</span>` : "";
+    d.classList.toggle("open", on);
+    d.innerHTML = `<h3 class="sech"><button type="button" class="sechead" aria-expanded="${on}" aria-controls="${body.id}">${n}<span class="tt"><b>${esc(shown)}</b><small>${esc(PAGE_HINTS[sec.shown] || PAGE_HINTS[name] || "")}</small></span>${uiIcon("down")}</button></h3>`;
+    d.querySelector(".sechead").onclick = () => openSection(d, !d.classList.contains("open"));
+    body.hidden = !on;
+  }
+  const help = helpFor(sec.title);
+  if (help && name !== "Basics") body.insertAdjacentHTML("beforeend", `<p class="sechelp">${esc(help)}</p>`);
+  sec.nodes.forEach(n => body.appendChild(n));
+  // one button puts every setting in this section back to its default
+  const resettable = [...body.querySelectorAll(".field")].filter(f => f._reset);
+  if (resettable.length >= 2) quietButton(body, "↺ Reset this section", "Every setting in this section back to its default", () => {
+    const hit = resettable.filter(f => f._reset()); if (!hit.length){ notify("Everything in this section is already at its default."); return; }
+    hit.forEach(f => f._resetChange()); pushHistory(); renderTab(); notify(`${hit.length} setting${hit.length===1?"":"s"} put back to the default.`); });
+  if (tab === "make" && name === "Basics" && state.base[state.base.type] && typeof state.base[state.base.type] === "object" && !["stl","none"].includes(state.base.type))
+    // no pop-up: it happens at once and Undo brings the settings back (easier with big text or a screen reader)
+    quietButton(body, "↺ Start this object over", "Every setting of this object back to its default. Your artwork and colours stay.", () => {
+      state.base[state.base.type] = DEFAULTS().base[state.base.type]; baseChanged(); pushHistory(); renderTab();
+      notify("Every setting of this object is back to its default. Undo (Ctrl+Z) brings yours back."); });
+  d.appendChild(body);
+  return d;
+}
 function renderTab(){
   if (!TABS.some(t=>t[0]===tab)) tab = "make";
   $("#tabs").querySelectorAll("button").forEach(b=>b.setAttribute("aria-selected", b.dataset.k === tab));
-  const p = $("#panel");
-  const key = sectionKey(), st = sectionState[key] || (sectionState[key] = { active:null, scroll:{} });
-  if (st.active && lastRenderedTab === key) st.scroll[st.active] = p.scrollTop;   // remember where you were
+  const p = $("#panel"), key = sectionKey(), st = pageState(key), box = panelScroller(), same = lastRenderedTab === key;
+  if (st.group && same) st.scroll[st.group] = box.scrollTop;   // remember where you were
   // build the tab in place (its builders look their own elements up by id), then split it into pages
   p.innerHTML = "";
   ({ make:tabMake, art:tabArt, colour:tabColour, paint:tabPaint, export:tabExport })[tab](p);
   paintControls();
-  const sections = splitSections(p);
+  const pages = splitSections(p);
   while (p.firstChild) p.removeChild(p.firstChild);        // detach only: handlers and drawn canvases survive
-  const rail = $("#secrail"); rail.innerHTML = "";
-  sections.forEach((sec, si) => {
-    const d = document.createElement("div"); d.className = "section"; d.dataset.title = sec.title;
-    sec.nodes.forEach(n => d.appendChild(n));
-    // one button puts every setting on this page back to its default
-    const resettable = [...d.querySelectorAll(".field")].filter(f => f._reset);
-    if (resettable.length >= 2){
-      const r = document.createElement("div"); r.className = "row pagereset";
-      const b0 = document.createElement("button"); b0.className = "btn"; b0.textContent = "↺ Reset this page to the defaults";
-      b0.onclick = () => { const hit = resettable.filter(f => f._reset()); if (!hit.length){ notify("Everything on this page is already at its default."); return; }
-        hit.forEach(f => f._resetChange()); pushHistory(); renderTab(); notify(`${hit.length} setting${hit.length===1?"":"s"} put back to the default.`); };
-      r.appendChild(b0); d.appendChild(r);
-    }
-    if (tab === "make" && si === 0 && state.base[state.base.type] && typeof state.base[state.base.type] === "object" && !["stl","none"].includes(state.base.type)){
-      const r = document.createElement("div"); r.className = "row";
-      const b1 = document.createElement("button"); b1.className = "btn"; b1.textContent = "↺ Start this object over";
-      b1.title = "Every setting of this object back to its default. Your artwork and colours stay.";
-      // no pop-up: it happens at once and Undo brings the settings back (easier with big text or a screen reader)
-      b1.onclick = () => { state.base[state.base.type] = DEFAULTS().base[state.base.type]; baseChanged(); pushHistory(); renderTab();
-        notify("Every setting of this object is back to its default. Undo (Ctrl+Z) brings yours back."); };
-      r.appendChild(b1); d.appendChild(r);
-    }
-    p.appendChild(d);
-    const b = document.createElement("button");
-    b.dataset.title = sec.title; b.setAttribute("aria-label", sec.title);
-    b.innerHTML = `<span aria-hidden="true">${esc(iconFor(sec.title))}</span><span class="tip">${esc(sec.title)}</span>`;
+  shownGroups = groupPages(pages, key);
+  // the first time: each group's first section is open, and all of a short group
+  if (!st.open) st.open = {};
+  shownGroups.forEach(g => {
+    const size = g.pages.reduce((n, q) => n + q.nodes.reduce((m, el) => m + (el.matches ? (el.matches(".field,.check,.seg,.row,.card,table") ? 1 : el.querySelectorAll(".field,.check,.seg,.row").length) : 0), 0), 0);
+    g.pages.forEach((q, i) => { const n = pageName(q.title); if (!(n in st.open)) st.open[n] = i === 0 || size <= 8; });
+  });
+  const rail = $("#secrail"); rail.innerHTML = ""; rail.dataset.n = String(shownGroups.length);
+  shownGroups.forEach(g => {
+    g.pages.forEach(sec => p.appendChild(sectionBox(g, sec, st)));
+    const b = document.createElement("button"); b.type = "button"; b.dataset.group = g.id; b.title = g.pages.length > 1 || g.title !== g.short ? `${g.title}: ${g.pages.map(q => q.shown || q.title).filter(t => t !== "Basics").join(", ")}`.replace(/: $/, "") : g.title;
+    b.innerHTML = `${uiIcon(g.icon)}<span class="nm">${esc(g.short)}</span>`;
     b.onclick = () => {
       const open = !document.querySelector(".app").classList.contains("no-left");
-      if (open && st.active === sec.title){ setSide("left", false); return; }   // click the active icon to close
-      setSide("left", true); showSection(sec.title);
+      if (open && st.group === g.id && document.documentElement.dataset.layout !== "phone"){ setSide("left", false); return; }   // click the open group to close the panel
+      setSide("left", true); showGroup(g.id);
     };
     rail.appendChild(b);
   });
-  const want = sections.some(x=>x.title === st.active) ? st.active : (sections[0] && sections[0].title);
   lastRenderedTab = key;
-  if (want) showSection(want);
-  updateCrumb();
+  if (shownGroups.length) showGroup(shownGroups.some(g => g.id === st.group) ? st.group : shownGroups[0].id, true);
+  indexSettings(); updateCrumb(); if (!$("#findBox").hidden) runFind();
 }
+// rows of a list (openings, boards, buttons) that fold open one at a time; `key` names the list, `i` the row
+const rowOpen = {};
+function foldRow(parent, key, i, title, sub, only, warn){
+  const on = key in rowOpen ? rowOpen[key] === i : !!only, d = document.createElement("div"); d.className = "foldrow" + (on ? " open" : "") + (warn ? " warn" : ""); d.dataset.row = key;
+  d.innerHTML = `<button type="button" class="foldhead" aria-expanded="${on}"><span class="tt"><b>${esc(title)}</b><small>${esc(sub || "")}</small></span>${uiIcon("down")}</button><div class="foldbody"${on ? "" : " hidden"}></div>`;
+  const body = d.lastElementChild, set = v => { d.classList.toggle("open", v); body.hidden = !v; d.firstElementChild.setAttribute("aria-expanded", String(v)); };
+  d.firstElementChild.onclick = () => { const v = body.hidden; if (v) d.parentNode.querySelectorAll(`:scope > .foldrow[data-row="${key}"]`).forEach(o => { if (o !== d && o._set) o._set(false); }); rowOpen[key] = v ? i : null; set(v); };
+  d._set = set; d._open = () => { if (body.hidden) d.firstElementChild.click(); };
+  parent.appendChild(d); return body;
+}
+// the object's name under the group's title: a button that opens Start from
 function updateCrumb(){
   const el = $("#crumb"); if (!el) return;
-  const bits = [SHAPE_LABEL[state.base.type] || state.base.type];
-  if (state.items.length) bits.push(state.items.length + (state.items.length === 1 ? " artwork" : " artworks"));
-  el.textContent = bits.join(" · ");
+  const n = tab === "art" ? state.items.length : 0, name = (SHAPE_LABEL[state.base.type] || state.base.type).replace(/ (\/|\().*$/, "");
+  el.innerHTML = `<span>${esc(name)}</span>${uiIcon("down")}`; el.setAttribute("aria-label", `${name}: change what you are making`);
+  const a = $("#crumbArt"); if (a) a.textContent = n ? `${n} ${n === 1 ? "artwork" : "artworks"}` : "";
 }
 function updateDock(){
   const el = $("#dockStatus"); if (!el) return;
@@ -24510,31 +24830,102 @@ function updateDock(){
     : `<b>${issues} thing${issues===1?"":"s"} to check.</b> See the Export tab.`;
   const box = $("#explodeBox"); if (box) box.hidden = modelParts.length < 2;
 }
+/* ---- find a setting (Session 99) ----
+   The magnifying glass over the panel (or the / key): type a word and the settings that have it are listed, with where
+   they live; choosing one opens its section, brings it into sight and puts the cursor on it. Every tab you have had open is searched, and the names
+   of the pages of the ones you haven't. */
+const settingsIndex = {};            // tab key -> [{ text, page, group }]
+const labelOf = el => { const l = el.matches(".field") ? el.querySelector("label") : el; if (!l) return ""; const c = l.cloneNode(true); c.querySelectorAll(".hint,.reset,small,svg").forEach(x => x.remove()); return c.textContent.replace(/\s+/g, " ").trim(); };
+function indexSettings(){
+  const out = [], seen = new Set();
+  $("#panel").querySelectorAll(":scope > .section").forEach(d => {
+    const page = d.dataset.title, group = d.dataset.group;
+    d.querySelectorAll(".field, .check, .secbody .row .btn, .foldhead b, .seg button").forEach(el => {
+      const text = labelOf(el); if (text.length < 2 || text.length > 90 || seen.has(page + "|" + text)) return;
+      seen.add(page + "|" + text); out.push({ text, page, group });
+    });
+  });
+  settingsIndex[sectionKey()] = out;
+}
+function findSettings(q){
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean), here = sectionKey(), hits = []; if (!words.length) return hits;
+  const score = (text, where) => { const t = text.toLowerCase(), all = t + " " + where.toLowerCase(); if (!words.every(w => all.includes(w))) return 0;
+    return words.reduce((s, w) => s + (t.startsWith(w) ? 4 : new RegExp("(^|[^a-z0-9])" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).test(t) ? 3 : t.includes(w) ? 1 : 0.2), 0); };
+  for (const [k] of TABS){
+    const key = k === "make" ? "make:" + state.base.type : k + ":", at = key === here ? 1 : 0, name = TABS.find(t => t[0] === k)[1];
+    const names = new Map(); pageGroupsFor(key).forEach(([, title,, list]) => list.forEach(x => { const [n, s] = x.split("="); names.set(n, { shown:s || (n === "Basics" ? title : n), title }); }));
+    const known = settingsIndex[key], there = known ? new Set(known.map(e => pageName(e.page))) : null;
+    for (const [n, w] of names){ if (n === "Basics" || (there && !there.has(n))) continue; const s = score(w.shown, (PAGE_HINTS[n] || "") + " " + name); if (s) hits.push({ s:s + at + 0.5, tab:k, page:n, text:w.shown, where:w.title === w.shown ? name : `${name}, ${w.title}` }); }
+    for (const e of known || []){ const w = names.get(pageName(e.page)) || { shown:pageName(e.page), title:"More" }, s = score(e.text, w.shown + " " + name); if (s) hits.push({ s:s + at, tab:k, page:e.page, text:e.text, field:e.text, where:w.shown === w.title ? `${name}, ${w.title}` : `${name}, ${w.title}, ${w.shown}` }); }
+  }
+  const seen = new Set();
+  return hits.sort((a, b) => b.s - a.s).filter(h => { const k = h.tab + h.page + h.text; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 12);
+}
+function goToSetting(h){
+  if (tab !== h.tab){ const b = $("#tabs").querySelector(`button[data-k="${h.tab}"]`); if (b) b.click(); }
+  const d = openPage(h.page); if (!d) return false;
+  let el = null;
+  if (h.field){ el = [...d.querySelectorAll(".field, .check, .secbody .row .btn, .foldhead b, .seg button")].find(x => labelOf(x) === h.field) || null; }
+  if (el){
+    const row = el.closest(".foldrow"); if (row && row._open) row._open();
+    const box = el.closest(".field, .check, .foldrow, .seg") || el; bringUp(box, panelScroller().clientHeight * 0.3);
+    box.classList.add("found"); setTimeout(() => box.classList.remove("found"), 2200);
+    const f = box.querySelector("input, select, textarea, button") || box; if (f.focus) f.focus({ preventScroll:true });
+  } else { const h3 = d.querySelector(".sechead"); if (h3) h3.focus({ preventScroll:true }); }
+  return true;
+}
+let findHits = [], findAt = 0;
+function runFind(){
+  const q = $("#findInput").value.trim(), list = $("#findList");
+  findHits = findSettings(q); findAt = 0;
+  list.innerHTML = findHits.map((h, i) => `<button type="button" role="option" id="find${i}" data-i="${i}" aria-selected="${i === 0}"><b>${esc(h.text)}</b><small>${esc(h.where)}</small></button>`).join("") +
+    (q && !findHits.length ? `<p class="hint">Nothing here is called that.</p>` : "");
+  list.hidden = !q;
+  if (q && !findHits.length) quietButton(list, `Look for “${q}” in Start from`, "", () => { startQuery = q; startCat = "all"; openFind(false); renderStarts(); openStarts(true); });
+  list.querySelectorAll("button[data-i]").forEach(b => b.onclick = () => { const h = findHits[+b.dataset.i]; openFind(false); goToSetting(h); });
+  $("#findInput").setAttribute("aria-expanded", String(!!q));
+}
+function openFind(on){
+  const box = $("#findBox"); if (on) setSide("left", true);
+  box.hidden = !on; $("#findBtn").setAttribute("aria-expanded", String(on));
+  $("#findInput").value = ""; runFind(); if (on) $("#findInput").focus();
+}
+$("#findBtn").onclick = () => openFind($("#findBox").hidden);
+$("#findInput").oninput = runFind;
+$("#findInput").onkeydown = e => {
+  if (e.key === "Escape"){ openFind(false); $("#findBtn").focus(); e.preventDefault(); e.stopPropagation(); return; }
+  if (e.key === "Enter"){ const h = findHits[findAt]; if (h){ openFind(false); goToSetting(h); } e.preventDefault(); return; }
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  e.preventDefault(); if (!findHits.length) return;
+  findAt = (findAt + (e.key === "ArrowDown" ? 1 : -1) + findHits.length) % findHits.length;
+  $("#findList").querySelectorAll("button[data-i]").forEach((b, i) => { b.setAttribute("aria-selected", String(i === findAt)); if (i === findAt && b.scrollIntoView) b.scrollIntoView({ block:"nearest" }); });
+  $("#findInput").setAttribute("aria-activedescendant", "find" + findAt);
+};
+$("#crumb").onclick = () => openStarts(true);
 
 /* ---- Make ---- */
-/* the right sidebar: quick-start presets and every object, grouped so things are easy to find */
-// the objects in Start from, by what they are for (Session 92: "Functional" had grown to eight); each group a category chip too
-const OBJECT_GROUPS = [
-  ["Names and signs", [["nameplate","🔑"],["card","💳"],["sign","🔤"],["board","🏷️"],["box","🪧"]], "names"],
-  ["From a picture", [["tracer","📐"],["relief","🗿"],["lithophane","🌅"],["cutter","🍪"],["pcb","🔌"],["lightbox","💡"],["canvas","🧶"],["frame","🖼️"]], "picture"],
-  ["Gifts and décor", [["bobble","🙂"],["shell","🕯️"],["turned","🏺"],["flower","🌷"],["jigsaw","🧩"]], "decor"],
-  ["Electronics", [["enclosure","🧰"],["phonecase","📱"]], "electronics"],
-  ["Workshop and repair", [["mech","⚙️"],["parts","🔩"],["fixit","🔧"],["fume","💨"]], "repair"],
-  ["Hobbies and outdoors", [["birdhouse","🐦"],["nock","🏹"]], "hobby"],
-  ["Basic shapes", [["cylinder","🥫"],["hex","⬢"],["sphere","⚪"]], "shapes"],
-  ["Bring your own", [["stl","📦"],["none","✦"]], "own"]
+/* ---- Start from (Session 99: a window over the page, or a sidebar when you pin it) ----
+   Quick starts and objects together, by what they are for. A quick start that is an object just as it comes (Project box,
+   Lithophane) is shown once, as the quick start: SAME_AS says which object it stands for. */
+// [key, name, picture, what is in it, in order]: quick starts by their name, objects by their type
+const START_GROUPS = [
+  ["names", "Names, tags and cards", "tag", ["Name keychain", "Double-sided tag", "Business card", "Car badge", "Iron-on patch", "board", "box"]],
+  ["signs", "Signs and letters", "sign", ["House number", "Light-up letters", "Neon sign", "sign"]],
+  ["picture", "Photos and pictures", "art", ["Lithophane", "Lithophane lamp", "Photo relief", "Photo frame", "Frame for a photo", "Lightbox", "Plastic canvas"]],
+  ["decor", "Gifts and home", "gift", ["flower", "Tea light", "Ornament", "turned", "Cookie cutter"]],
+  ["toys", "Toys and puzzles", "piece", ["Jigsaw puzzle", "Kids' puzzle", "Bobble head"]],
+  ["electronics", "Electronics and phones", "board", ["Project box", "Raspberry Pi case", "Power bank box", "PSU box", "RGB lamp controller", "Bench supply (left)", "Bench supply (right)", "Phone case", "Circuit board"]],
+  ["repair", "Repair and mechanics", "repair", ["Trace a part", "Replacement knob", "fixit", "Gear pair", "Bolt and nut", "mech", "parts", "fume"]],
+  ["hobby", "Outdoors and hobbies", "tree", ["birdhouse", "nock"]],
+  ["shapes", "Basic shapes and your own", "shapes", ["stl", "cylinder", "hex", "sphere", "none"]]
 ];
-const START_CATS = [["all","All"],["workshop","From the workshop"],["names","Names and signs"],["picture","From a picture"],["decor","Gifts and décor"],
-  ["electronics","Electronics"],["repair","Workshop and repair"],["hobby","Hobbies and outdoors"],["shapes","Basic shapes"]];
+const SAME_AS = { "Name keychain":"nameplate", "Business card":"card", "Lithophane":"lithophane", "Photo relief":"relief", "Photo frame":"frame", "Lightbox":"lightbox", "Plastic canvas":"canvas",
+  "Tea light":"shell", "Cookie cutter":"cutter", "Jigsaw puzzle":"jigsaw", "Bobble head":"bobble", "Project box":"enclosure", "Phone case":"phonecase", "Circuit board":"pcb", "Trace a part":"tracer" };
+const OBJECT_ICONS = { nameplate:"🔑", card:"💳", sign:"🔤", board:"🏷️", box:"🪧", tracer:"📐", relief:"🗿", lithophane:"🌅", cutter:"🍪", pcb:"🔌", lightbox:"💡", canvas:"🧶", frame:"🖼️", bobble:"🙂", shell:"🕯️", turned:"🏺",
+  flower:"🌷", jigsaw:"🧩", enclosure:"🧰", phonecase:"📱", mech:"⚙️", parts:"🔩", fixit:"🔧", fume:"💨", birdhouse:"🐦", nock:"🏹", cylinder:"🥫", hex:"⬢", sphere:"⚪", stl:"📦", none:"✦" };
 // the owner's own projects, brought into Maker Forge (the owner, Session 90)
-const WORKSHOP = { flower:1, birdhouse:1, nock:1, fume:1 };
+const WORKSHOP = { flower:1, birdhouse:1, nock:1, fume:1, "RGB lamp controller":1, "Bench supply (left)":1, "Bench supply (right)":1 };
 const NEW_OBJECTS = { flower:1, birdhouse:1, nock:1, fume:1 };
-const PRESET_CAT = { "Name keychain":"names", "Double-sided tag":"names", "Iron-on patch":"names", "Car badge":"names", "Business card":"names", "Light-up letters":"names",
-  "Neon sign":"names", "House number":"names", "Plastic canvas":"picture", "Cookie cutter":"picture", "Trace a part":"picture", "Lightbox":"picture", "Circuit board":"picture",
-  "Photo frame":"picture", "Frame for a photo":"picture", "Lithophane":"picture", "Lithophane lamp":"picture", "Photo relief":"picture", "Ornament":"decor", "Tea light":"decor",
-  "Bobble head":"decor", "Jigsaw puzzle":"decor", "Kids' puzzle":"decor", "Project box":"electronics", "Power bank box":"electronics", "PSU box":"electronics",
-  "Raspberry Pi case":"electronics", "Phone case":"electronics", "Gear pair":"repair", "Bolt and nut":"repair", "Replacement knob":"repair",
-  "RGB lamp controller":"electronics workshop", "Bench supply (left)":"electronics workshop", "Bench supply (right)":"electronics workshop" };
 // words people might look for, besides each one's name
 const PRESET_WORDS = { "RGB lamp controller":"esp32 led strip rgb ir remote retr0plus", "Bench supply (left)":"psu power supply bench mains lcd retr0plus",
   "Bench supply (right)":"psu power supply bench mains retr0plus", "PSU box":"power supply mains", "Power bank box":"battery 18650 charger" };
@@ -24577,67 +24968,63 @@ function chooseObject(v){
 }
 function renderStarts(){
   const body = $("#startsBody"); if (!body) return;
+  if (startCat !== "all" && startCat !== "workshop" && !START_GROUPS.some(g => g[0] === startCat)) startCat = "all";
   body.classList.toggle("small", prefs.tiles === "small");
-  // (Session 92) a search and category chips above everything; what you picked lately; the objects by what they are for
-  body.innerHTML = `<div class="startsearch"><input type="search" id="startSearch" placeholder="🔍 Find: keychain, box, lamp…" aria-label="Find what to make" autocomplete="off">
-    <div class="startchips" role="group" aria-label="Show">${START_CATS.map(([k, l]) => `<button data-cat="${k}" aria-pressed="${startCat === k}">${esc(l)}</button>`).join("")}</div></div>
-    <div id="recentBox" hidden><div class="objcat">Recently</div><div class="gallery" id="recentRow"></div></div>
-    <div class="objcat" data-head="presets">Quick start</div><div class="gallery" id="presetGallery"></div>`;
-  const g = body.querySelector("#presetGallery");
+  const cats = [["all", "Everything", "grid"], ...START_GROUPS.map(([k, l, ic]) => [k, l, ic]), ["workshop", "From the workshop", "star"]];
+  body.innerHTML = `<div class="startside"><div class="startsearch"><input type="search" id="startSearch" placeholder="Find: keychain, box, lamp…" aria-label="Find what to make" autocomplete="off"></div>
+    <div class="startchips" role="group" aria-label="Show">${cats.map(([k, l, ic]) => `<button type="button" data-cat="${k}" aria-pressed="${startCat === k}">${uiIcon(ic)}<span>${esc(l)}</span></button>`).join("")}</div>
+</div>
+    <div class="startmain"><div id="recentBox" hidden><h3 class="objcat">Recently</h3><div class="objgrid" id="recentRow"></div></div>
+    <div id="presetGallery"></div><p class="startsnone" id="startsNone" hidden>Nothing matches. Try another word, or choose Everything.</p></div><div class="startown"></div>`;
   const pic = (key, icon) => encHas(START_THUMBS, key) && /^data:image\/(webp|png);base64,[A-Za-z0-9+/=]+$/.test(START_THUMBS[key])
-    ? `<img src="${START_THUMBS[key]}" alt="" width="160" height="120">` : `<span class="em">${icon}</span>`;
+    ? `<img src="${START_THUMBS[key]}" alt="" width="160" height="120" loading="lazy">` : `<span class="em">${icon}</span>`;
   const pickPreset = k => { rememberStart("preset:" + k); applyPreset(k); renderStarts(); startsChosen(); };
   const pickObject = k => { rememberStart("object:" + k); chooseObject(k); startsChosen(); };
-  g.innerHTML = Object.keys(PRESETS).map(k=>`<button data-k="${esc(k)}" data-cat="${PRESET_CAT[k] || ""}" data-words="${esc((k + " " + (PRESET_CAT[k] || "") + " " + (PRESET_WORDS[k] || "")).toLowerCase())}">${pic("preset:" + k, PRESET_ICONS[k]||"◻")}<span>${esc(k)}</span></button>`).join("");
-  g.querySelectorAll("button").forEach(b=>b.onclick = ()=>pickPreset(b.dataset.k));
-  const objIcon = {};
-  OBJECT_GROUPS.forEach(([title, list, cat])=>{
-    body.insertAdjacentHTML("beforeend", `<div class="objcat" data-head="${cat}">${esc(title)}</div>`);
-    const grid = document.createElement("div"); grid.className = "objgrid"; grid.dataset.group = cat;
-    list.forEach(([k, em])=>{
-      objIcon[k] = em;
-      const b = document.createElement("button"); b.className = "objcard"; b.dataset.k = k; b.dataset.cat = cat + (WORKSHOP[k] ? " workshop" : "");
-      b.dataset.words = `${SHAPE_LABEL[k] || k} ${title} ${OBJECT_WORDS[k] || ""}${WORKSHOP[k] ? " workshop retr0" : ""}`.toLowerCase();
-      b.setAttribute("aria-pressed", String(state.base.type === k));
-      b.innerHTML = `${pic("object:" + k, em)}<span>${esc(SHAPE_LABEL[k]||k)}</span>${NEW_OBJECTS[k] ? `<span class="newbadge">New</span>` : ""}`;
-      b.onclick = ()=>pickObject(k);
-      grid.appendChild(b);
-    });
-    body.appendChild(grid);
+  const g = body.querySelector("#presetGallery");
+  // one card: a quick start (.preset) or an object (.objcard)
+  const cardFor = (k, title, cat) => {
+    const preset = encHas(PRESETS, k), obj = preset ? SAME_AS[k] || "" : k, b = document.createElement("button"), own = WORKSHOP[k];
+    b.type = "button"; b.className = preset ? "startcard preset" : "startcard objcard"; b.dataset.k = k; b.dataset.cat = cat + (own ? " workshop" : ""); if (obj) b.dataset.obj = obj;
+    b.dataset.words = [preset ? k : SHAPE_LABEL[k] || k, title, preset ? PRESET_WORDS[k] || "" : "", obj ? OBJECT_WORDS[obj] || "" : "", obj && preset ? SHAPE_LABEL[obj] : "", own ? "workshop retr0" : ""].join(" ").toLowerCase();
+    if (obj) b.setAttribute("aria-pressed", String(state.base.type === obj));
+    b.innerHTML = `${pic((preset ? "preset:" : "object:") + k, preset ? PRESET_ICONS[k] || "◻" : OBJECT_ICONS[k] || "◻")}<span>${esc(preset ? k : SHAPE_LABEL[k] || k)}</span>${NEW_OBJECTS[k] ? `<span class="newbadge">New</span>` : ""}`;
+    b.onclick = () => preset ? pickPreset(k) : pickObject(k);
+    return b;
+  };
+  START_GROUPS.forEach(([cat, title,, list]) => {
+    const s = document.createElement("section"); s.className = "startgroup"; s.dataset.group = cat;
+    s.innerHTML = `<h3 class="objcat">${esc(title)}</h3><div class="objgrid"></div>`;
+    list.forEach(k => { if (encHas(PRESETS, k) || encHas(SHAPE_LABEL, k)) s.lastElementChild.appendChild(cardFor(k, title, cat)); });
+    g.appendChild(s);
   });
-  body.insertAdjacentHTML("beforeend", `<p class="startsnone" id="startsNone" hidden>Nothing matches. Try another word, or choose All.</p>`);
   // what you picked lately (this browser)
-  const recent = prefs.recent.filter(k => k.startsWith("preset:") ? PRESETS[k.slice(7)] : SHAPE_LABEL[k.slice(7)]).slice(0, prefs.tiles === "small" ? 6 : 4);
-  if (recent.length){
-    const row = body.querySelector("#recentRow");
-    recent.forEach(key => { const preset = key.startsWith("preset:"), k = key.slice(7), b = document.createElement("button");
-      b.dataset.recent = key; b.innerHTML = `${pic(key, preset ? PRESET_ICONS[k] || "◻" : objIcon[k] || "◻")}<span>${esc(preset ? k : SHAPE_LABEL[k] || k)}</span>`;
-      b.onclick = () => preset ? pickPreset(k) : pickObject(k); row.appendChild(b); });
-  }
+  const recent = prefs.recent.filter(k => k.startsWith("preset:") ? encHas(PRESETS, k.slice(7)) : encHas(SHAPE_LABEL, k.slice(7))).slice(0, 6);
+  recent.forEach(key => { const preset = key.startsWith("preset:"), k = key.slice(7), b = document.createElement("button"); b.type = "button"; b.className = "startcard";
+    b.dataset.recent = key; b.innerHTML = `${pic(key, preset ? PRESET_ICONS[k] || "◻" : OBJECT_ICONS[k] || "◻")}<span>${esc(preset ? k : SHAPE_LABEL[k] || k)}</span>`;
+    b.onclick = () => preset ? pickPreset(k) : pickObject(k); body.querySelector("#recentRow").appendChild(b); });
   const search = body.querySelector("#startSearch"); search.value = startQuery;
   search.oninput = () => { startQuery = search.value; filterStarts(); };
-  search.onkeydown = e => { if (e.key === "Enter"){ const b = [...body.querySelectorAll("#presetGallery button, .objcard")].find(x => !x.hidden); if (b) b.click(); } };
-  body.querySelectorAll(".startchips button").forEach(b => b.onclick = () => { startCat = b.dataset.cat; body.querySelectorAll(".startchips button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); filterStarts(); });
-  filterStarts();
-  // a plain list as well, for keyboards and screen readers
-  const w = document.createElement("div"); w.className = "field full";
+  search.onkeydown = e => { if (e.key === "Enter"){ const b = [...g.querySelectorAll(".startcard")].find(x => !x.closest("[hidden]")); if (b) b.click(); } };
+  body.querySelectorAll(".startchips button").forEach(b => b.onclick = () => { startCat = b.dataset.cat; body.querySelectorAll(".startchips button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); filterStarts();
+    const m = body.querySelector(".startmain"); if (m) m.scrollTop = 0; });
+  // your own projects, and a plain list for keyboards and screen readers (it keeps the settings an object already has in this project)
+  const own = body.querySelector(".startown"), w = document.createElement("div"); w.className = "field full";
+  buttonRow(own, [["Open a project file", ()=>{ startsChosen(); $("#projInput").click(); }]]);
   w.innerHTML = `<label for="objectSel">All objects</label><select class="sel" id="objectSel">${SHAPES.map(([k,l])=>`<option value="${k}">${esc(l)}</option>`).join("")}</select>`;
-  body.appendChild(w);
+  own.appendChild(w);
   const sel = w.querySelector("select"); sel.value = state.base.type;
   sel.onchange = ()=>{ chooseObject(sel.value); startsChosen(); };
+  filterStarts();
 }
-// show what matches the words and the chip; the headings of empty groups go too (Session 92)
+// show what matches the words and the category; the headings of empty groups go too (Session 92)
 function filterStarts(){
   const body = $("#startsBody"); if (!body) return;
   const words = startQuery.toLowerCase().split(/\s+/).filter(Boolean), cat = startCat;
   const fits = b => (cat === "all" || (b.dataset.cat || "").split(" ").includes(cat)) && words.every(w => (b.dataset.words || "").includes(w));
   let any = 0;
-  const g = body.querySelector("#presetGallery"), pb = [...g.querySelectorAll("button")];
-  pb.forEach(b => { b.hidden = !fits(b); any += !b.hidden; });
-  const pv = pb.some(b => !b.hidden); g.hidden = !pv; body.querySelector('[data-head="presets"]').hidden = !pv;
-  body.querySelectorAll(".objgrid").forEach(grid => {
-    const bs = [...grid.querySelectorAll(".objcard")]; bs.forEach(b => { b.hidden = !fits(b); any += !b.hidden; });
-    const v = bs.some(b => !b.hidden); grid.hidden = !v; const h = body.querySelector(`[data-head="${grid.dataset.group}"]`); if (h) h.hidden = !v;
+  body.querySelectorAll(".startgroup").forEach(s => {
+    const bs = [...s.querySelectorAll(".startcard")]; bs.forEach(b => { b.hidden = !fits(b); any += !b.hidden; });
+    s.hidden = !bs.some(b => !b.hidden);
   });
   const rb = body.querySelector("#recentBox"); if (rb) rb.hidden = !!(words.length || cat !== "all" || !body.querySelector("#recentRow").children.length);
   const none = body.querySelector("#startsNone"); if (none) none.hidden = !!any;
@@ -24650,7 +25037,6 @@ function tabMake(p){
      sphere:sphereFields, enclosure:enclosureFields, phonecase:phonecaseFields, card:cardFields, mech:mechFields, parts:partsFields, flower:flowerFields, birdhouse:birdFields, nock:nockFields, fume:fumeFields, fixit:fixitFields, sign:signFields, relief:reliefFields, stl:stlFields, none:noneFields })[b.type](p);
   if (!["none","bobble","lightbox","jigsaw","enclosure"].includes(b.type))
     slotField(p, "Object filament", ()=>String(b.slot), v=>{ b.slot = +v; baseChanged(); });
-  buttonRow(p, [["Change the object →", ()=>{ setSide("right", true); const el = $("#objectSel"); if (el) el.focus(); }]]);
   group(p, "Size and mirror", g2 => {
     numField(g2,{ label:"Scale the whole model (%)", min:20,max:400,step:1, get:()=>state.model.scale, set:v=>state.model.scale=v,
       onChange:()=>{ refreshScene(); runChecks(); } });
@@ -24813,7 +25199,7 @@ function phonecaseFields(p){
   const brands = []; for (const [k, P] of Object.entries(PHONES)){ let g = brands.find(b => b.group === P.brand); if (!g) brands.push(g = { group:P.brand, items:[] }); g.items.push([k, k]); }
   selField(p, "Your phone", brands, () => K.phone, v => { K.phone = v; K.spec = phoneSpec(v); renderTab(); baseChanged(); });
   const P0 = PHONES[K.phone];
-  note(p, P0 ? `${K.phone}: ${P0.h} × ${P0.w} × ${P0.d} mm from the maker's spec sheet. The camera and button positions are close estimates: check them on the pages below with a ruler before the real print.` : "");
+  note(p, P0 ? `${K.phone}: ${P0.h} × ${P0.w} × ${P0.d} mm from the maker's spec sheet. The camera and button positions are close estimates: check them under <b>Openings</b> with a ruler before the real print.` : "");
   checkField(p, "Print the fit test first (the rim only, about 15 minutes)", () => K.test === true, v => { K.test = v; renderTab(); baseChanged(); });
   if (K.test) note(p, "<b>Fit test:</b> just the wall, with its button and port openings and the lip. Clip it on your phone: the buttons should line up and it should hold firm. Adjust, then untick this.");
   segField(p, [["full","Full case"],["bumper","Bumper (sides only)"]], () => K.style, v => { K.style = v; renderTab(); baseChanged(); }, "two");
@@ -24852,14 +25238,14 @@ function phonecaseFields(p){
     segField(g, [["each","A hole per button"],["long","One long slot a side"],["none","No holes"]], () => K.buttons, v => { K.buttons = v; renderTab(); baseChanged(); });
     if (K.buttons === "none") note(g, "With no holes, press the buttons through a thin TPU case: set the wall to 1 mm or less.");
     (S.btn || []).forEach((b0, i) => {
-      const c2 = card(g); c2.insertAdjacentHTML("beforeend", `<b>Button ${i+1}</b>`);
+      const c2 = foldRow(g, "btn", i, `Button ${i+1}`, `${b0.side === "left" ? "Left" : "Right"} side, ${mm(b0.from)} from the top, ${mm(b0.len)} long`);
       segField(c2, [["left","Left side"],["right","Right side"]], () => b0.side, v => { b0.side = v; renderTab(); baseChanged(); }, "two");
       numField(c2,{ label:"From the top (mm)", min:0, max:200, step:0.5, noReset:true, get:()=>b0.from, set:v=>b0.from=v, onChange:baseChanged });
       numField(c2,{ label:"Length (mm)", min:2, max:90, step:0.5, noReset:true, get:()=>b0.len, set:v=>b0.len=v, onChange:baseChanged });
-      buttonRow(c2, [[`Remove button ${i+1}`, ()=>{ S.btn.splice(i, 1); renderTab(); baseChanged(); }]]);
+      buttonRow(c2, [[`Remove button ${i+1}`, ()=>{ S.btn.splice(i, 1); rowOpen.btn = null; renderTab(); baseChanged(); }]]);
     });
     note(g, "Left and right as you look at the screen.");
-    if ((S.btn || []).length < 8) buttonRow(g, [["Add a button", ()=>{ S.btn.push({ side:"right", from:40, len:10 }); renderTab(); baseChanged(); }]]);
+    if ((S.btn || []).length < 8) buttonRow(g, [["Add a button", ()=>{ S.btn.push({ side:"right", from:40, len:10 }); rowOpen.btn = S.btn.length - 1; renderTab(); baseChanged(); }]]);
     segField(g, [["port","Charging port"],["wide","Port and speakers"],["closed","Closed"]], () => K.port, v => { K.port = v; renderTab(); baseChanged(); });
     if (K.port === "port") numField(g,{ label:"Port opening width (mm)", min:6, max:60, step:0.5, get:()=>K.portW, set:v=>K.portW=v, onChange:baseChanged,
       sub:()=>"13 mm fits most USB-C plugs with their rubber boot." });
@@ -24869,7 +25255,7 @@ function phonecaseFields(p){
     checkField(g, "Inlay the artwork into the back", () => K.logo.on === true, v => { K.logo.on = v; renderTab(); baseChanged(); });
     if (!K.logo.on) { note(g, "The picture from the Art tab, in your loaded filaments, set flush into the back's first layers: crisp and support-free."); return; }
     if (!state.items.length) g.insertAdjacentHTML("beforeend", `<div class="card empty">Add a picture or some text on the <b>Art</b> tab first.</div>`);
-    note(g, "The case is shown turned over, so you can see the picture: the back prints face down on the bed, picture first. The ⟳ button above the model turns it back.");
+    note(g, "The case is shown turned over, so you can see the picture: the back prints face down on the bed, picture first. <b>Turn over</b>, above the model, turns it back.");
     segField(g, [["inlay","Inlaid in colour"],["engrave","Engraved"]], () => K.logo.mode, v => { K.logo.mode = v; renderTab(); baseChanged(); }, "two");
     numField(g,{ label:"Width (mm)", min:5, max:120, step:1, get:()=>K.logo.width, set:v=>K.logo.width=v, onChange:baseChanged });
     numField(g,{ label:"Move right (mm, seen from the back)", min:-60, max:60, step:0.5, get:()=>K.logo.x, set:v=>K.logo.x=v, onChange:baseChanged });
@@ -25884,7 +26270,7 @@ function cardFields(p){
   }
   checkField(p, "Upright (portrait)", () => K.portrait === true, v => { K.portrait = v; re(); });
   selField(p, "Layout", CARD_LAYOUTS, () => K.layout, v => { K.layout = v; re(); });
-  if (I) note(p, `${mm(I.W)} × ${mm(I.H)} × ${mm(I.T)}${I.cards > 1 ? `, ${I.cards} cards on the bed` : ""}. ${I.faceDown ? "The front prints face down, so it comes out as smooth as your bed: the card is shown turned over (⟳ above the model turns it back)." : "The back prints on the bed and the front on top."}${I.thickened ? ` Made ${mm(I.thickened.to)} thick (you set ${mm(I.thickened.from)}) to ${I.thickened.why === "nfc" ? "hold the NFC tag with a roof over it" : "fit both faces"}.` : ""}`);
+  if (I) note(p, `${mm(I.W)} × ${mm(I.H)} × ${mm(I.T)}${I.cards > 1 ? `, ${I.cards} cards on the bed` : ""}. ${I.faceDown ? "The front prints face down, so it comes out as smooth as your bed: the card is shown turned over (<b>Turn over</b>, above the model, turns it back)." : "The back prints on the bed and the front on top."}${I.thickened ? ` Made ${mm(I.thickened.to)} thick (you set ${mm(I.thickened.from)}) to ${I.thickened.why === "nfc" ? "hold the NFC tag with a roof over it" : "fit both faces"}.` : ""}`);
   group(p, "Name and details", g => {
     textField(g, "Name", () => K.name, v => K.name = v, { max:60, onChange:baseChanged, placeholder:"Alex Morgan" });
     textField(g, "Title or job", () => K.title, v => K.title = v, { max:80, onChange:baseChanged, placeholder:"Designer & maker" });
@@ -25913,7 +26299,7 @@ function cardFields(p){
     move(g, K.textMove, "the words");
   });
   group(p, "Colours", g => {
-    note(g, "The card itself is the <b>Object filament</b> at the foot of this tab. A colour that is the card's own does not show when it is flush.");
+    note(g, "The card itself is the <b>Object filament</b> on the Basics page. A colour that is the card's own does not show when it is flush.");
     slotField(g, "Name", () => String(K.nameSlot), v => { K.nameSlot = +v; baseChanged(); });
     slotField(g, "Title", () => String(K.titleSlot), v => { K.titleSlot = +v; baseChanged(); });
     slotField(g, "Company", () => String(K.companySlot), v => { K.companySlot = +v; baseChanged(); });
@@ -25951,6 +26337,9 @@ function cardFields(p){
     const info = I && I.qr ? Object.entries(I.qr) : [];
     info.forEach(([side, q]) => note(g, `<b>${side === "front" ? "Front" : "Back"}:</b> ${q.n} × ${q.n} squares of ${q.mod.toFixed(2)} mm (version ${q.version}, error correction ${q.ec}), ${q.chars} letters. It says: <code>${esc(q.text.length > 90 ? q.text.slice(0, 90) + "…" : q.text).replace(/\r?\n/g, " ⏎ ")}</code>`));
     selField(g, "Error correction", [["auto","Automatic: as strong as the squares allow"],["L","L: 7% (the biggest squares)"],["M","M: 15%"],["Q","Q: 25%"],["H","H: 30% (the most damage it survives)"]], () => Q.ec, v => { Q.ec = v; re(); });
+  });
+  if (K.qr.on) group(p, "Look of the code", g => {
+    const Q = K.qr;
     segField(g, [["square","Squares"],["rounded","Rounded"],["dots","Dots"]], () => Q.style, v => { Q.style = v; re(); });
     segField(g, [["square","Square eyes"],["rounded","Rounded eyes"],["circle","Round eyes"]], () => Q.eyes, v => { Q.eyes = v; re(); });
     checkField(g, "Initials in the middle of the code", () => Q.badge === true, v => { Q.badge = v; baseChanged(); });
@@ -26360,7 +26749,7 @@ function encPlanPage(p, big){
     const wl = ENC_WALLS.has(c.face);
     numField(box, { label:"Across (mm from the middle)", min:-150, max:150, step:0.5, noReset:true, get:()=>c.u, set:v=>c.u=v, onChange:()=>{ baseChanged(); } });
     numField(box, { label:wl ? "Height of its centre (mm)" : "Front to back (mm from the middle)", min:wl ? 0 : -150, max:wl ? 250 : 150, step:0.5, noReset:true, get:()=>c.v, set:v=>c.v=v, onChange:()=>{ baseChanged(); } });
-    buttonRow(box, [["Remove", ()=>{ E.cut.splice(E.cut.indexOf(c), 1); encSel = null; baseChanged(); pushHistory(); redraw(); }], ...(big ? [] : [["All its settings", ()=>{ showSection("Openings"); }]])]);
+    buttonRow(box, [["Remove", ()=>{ E.cut.splice(E.cut.indexOf(c), 1); encSel = null; baseChanged(); pushHistory(); redraw(); }], ...(big ? [] : [["All its settings", ()=>{ rowOpen.cut = E.cut.indexOf(c); renderTab(); openPage("Openings"); }]])]);
     if (!big) buttonRow(p, [["⤢ See it bigger", ()=>openPlanBig()], ["Browse the parts", ()=>openPartsBrowser()]]);
     return;
   }
@@ -26377,7 +26766,7 @@ function encPlanPage(p, big){
     buttonRow(box, [["Centre it", ()=>{ xy.x = 0; xy.y = 0; encBoardChanged(); pushHistory(); redraw(); }],
       ...(encSel.main ? [] : [["Duplicate", ()=>{ encAddPart(E, JSON.parse(JSON.stringify(encSel.m)), E.more.indexOf(encSel.m) + 1); redraw(); }]]),
       ["Remove", ()=>{ if (encSel.main){ E.board = "none"; encPortsFollow(E); } else E.more.splice(E.more.indexOf(encSel.m), 1); encSel = null; baseChanged(); pushHistory(); redraw(); }],
-      ...(big ? [] : [["All its settings", ()=>{ showSection("Board mounts"); }]])]);
+      ...(big ? [] : [["All its settings", ()=>{ openPage("Board mounts"); }]])]);
   }
   if (!big){ buttonRow(p, [["⤢ See it bigger", ()=>openPlanBig()], ["Browse the parts", ()=>openPartsBrowser()]]);
     checkField(p, "Names over the parts in the 3D view", ()=>viewOpts.boxNames !== false, v=>{ viewOpts.boxNames = v; refreshScene(); }); }
@@ -26579,7 +26968,7 @@ function enclosureFields(p){
       if (fixable) buttonRow(p, [["Make it all fit", ()=>{ const r = encFixAll(E); notify(r.n ? `Done: the box is ${r.after.join(" × ")} mm${r.after.some((v, k) => v !== r.before[k]) ? ` (it was ${r.before.join(" × ")})` : ""}${r.left ? `; ${r.left} warning${r.left === 1 ? " is" : "s are"} left to look at` : ""}. Undo puts it back.` : "Nothing a bigger box or a move can fix: see the warnings."); renderTab(); baseChanged(); pushHistory(); }]]);
     }
   }
-  note(p, "The box prints open side up and the lid beside it, outside face down, so neither needs support. Openings, screw posts and board mounts are on the pages below.");
+  note(p, "The box prints open side up and the lid beside it, outside face down, so neither needs support. Boards, openings and screw posts have groups of their own, on the left.");
   encDescribe(p);
   // the plan of the inside (Session 62): what is where, on each floor
   if (I && !E.test) group(p, "Plan of the inside", g => encPlanPage(g), true);
@@ -26677,7 +27066,7 @@ function enclosureFields(p){
     if (SP){
       selField(g, "Screws for the joins", Object.keys(SCREWS).map(k => [k, k]), ()=>encHas(SCREWS, E.splitScrew) ? E.splitScrew : "M3", v=>{ E.splitScrew = v; baseChanged(); });
       note(g, `<b>Made in ${esc(SP.parts)}</b> ${esc(SP.join)}`);
-      note(g, `It prints on ${SP.plates.length} plate${SP.plates.length === 1 ? "" : "s"} of your ${bedNow[0]} × ${bedNow[1]} mm bed:<br>${SP.plates.map(esc).join("<br>")}<br>Press ⊞ above the model to see them laid out. The download has a file for each plate.`);
+      note(g, `It prints on ${SP.plates.length} plate${SP.plates.length === 1 ? "" : "s"} of your ${bedNow[0]} × ${bedNow[1]} mm bed:<br>${SP.plates.map(esc).join("<br>")}<br><b>Show</b>, above the model, has <b>Laid out to print</b>. The download has a file for each plate.`);
     } else if (mode === "off") note(g, E.w > bedNow[0] || E.d > bedNow[1] ? `This box is bigger than your bed (${bedNow[0]} × ${bedNow[1]} mm). Pick “When it's bigger than the bed” to make it in parts that screw together.`
       : "The box is always made in one piece.");
     else if (mode === "bed") note(g, `The box fits your ${bedNow[0]} × ${bedNow[1]} mm bed, so it is made in one piece. Made bigger than the bed, it is cut into parts that screw together: flanges inside each join, with heat inserts on one side and screws from the other.`);
@@ -26872,9 +27261,9 @@ function enclosureFields(p){
     const more = Array.isArray(E.more) ? E.more : (E.more = []);
     more.forEach((m, i) => {
       const B2 = encHas(BOARDS, m.kind) ? BOARDS[m.kind] : null; if (!B2) return;
-      const box = document.createElement("div"); box.style.cssText = "border-top:1px solid rgba(128,128,128,.35);margin-top:10px;padding-top:6px";
-      box.insertAdjacentHTML("beforeend", `<p class="hint" style="margin:0 0 4px"><b>${esc(B2.label)}</b> (${B2.w} × ${B2.d} mm${B2.check ? ", check yours" : ""})</p>`); g.appendChild(box);
       const fitIt = I && I.boards && (I.boards.find(b => b.src === m) || I.boards.find(b => !b.main && b.key === m.kind && b.at[0] === (+m.x || 0) && b.at[1] === (+m.y || 0)));
+      const badFit = !!(fitIt && (fitIt.issues && fitIt.issues.length || fitIt.fits === false));
+      const box = foldRow(g, "more", i, B2.label, `${B2.w} × ${B2.d} mm${B2.check ? ", check yours" : ""}${badFit ? ": does not fit yet" : ""}`, more.length === 1, badFit);
       if (fitIt && fitIt.issues && fitIt.issues.length) note(box, fitIt.issues.map(t => "⚠ " + esc(t)).join("<br>"));
       else if (fitIt && fitIt.fits === false) note(box, "⚠ It does not fit where it is: move it, or make the box bigger.");
       if (B2.holes) segField(box, [["holes", "On its screw holes"], ["edges", "By its edges"]], ()=>m.hold === "edges" ? "edges" : "holes", v=>{ m.hold = v; renderTab(); encBoardChanged(); }, "two");
@@ -26897,7 +27286,7 @@ function enclosureFields(p){
       const nl = faceN ? 0 : Array.isArray(E.levels) ? E.levels.length : 0;
       if (nl) selField(box, "On", [["0","The floor"], ...Array.from({ length:nl }, (_, k) => [String(k + 1), `Level ${k + 1}`])], ()=>String(Math.min(nl, +m.lvl || 0)), v=>{ m.lvl = +v; encBoardChanged(); });
       buttonRow(box, [...(more.length < 12 ? [["Duplicate", ()=>{ const n = JSON.parse(JSON.stringify(m)); encAddPart(E, n, i + 1); }]] : []),
-        ["Centre it", ()=>{ m.x = 0; m.y = 0; encBoardChanged(); renderTab(); pushHistory(); }], ["Remove", ()=>{ more.splice(i, 1); renderTab(); baseChanged(); pushHistory(); }]]);
+        ["Centre it", ()=>{ m.x = 0; m.y = 0; encBoardChanged(); renderTab(); pushHistory(); }], ["Remove", ()=>{ more.splice(i, 1); rowOpen.more = null; renderTab(); baseChanged(); pushHistory(); }]]);
     });
     // boards imported from KiCad (Session 63): how tall their parts stand, and taking one out
     (Array.isArray(E.customBoards) ? E.customBoards : []).forEach((cb, j) => {
@@ -27127,11 +27516,10 @@ function enclosureFields(p){
     const cuts = Array.isArray(E.cut) ? E.cut : (E.cut = []);
     if (!cuts.length) note(g, "No openings yet: add ports, buttons, screens, fans and vents below.");
     cuts.forEach((c, i) => {
-      const k = encHas(CUTOUTS, c.kind) ? CUTOUTS[c.kind] : CUTOUTS.round, box = document.createElement("div");
-      box.className = "opening"; box.style.cssText = "border-top:1px solid rgba(128,128,128,.35);margin-top:10px;padding-top:6px";
-      box.insertAdjacentHTML("beforeend", `<p class="hint" style="margin:0 0 4px"><b>${i+1}. ${esc(k.label)}</b></p>`);
-      g.appendChild(box);
-      if (I && I.left.includes(i)){
+      const k = encHas(CUTOUTS, c.kind) ? CUTOUTS[c.kind] : CUTOUTS.round, out = !!(I && I.left.includes(i)), at = (ENC_FACES.find(([f]) => f === c.face) || [])[1] || c.face,
+        box = foldRow(g, "cut", i, `${i+1}. ${k.label}`, `${at}${encLabelText(c.label) ? `, “${encLabelText(c.label)}”` : ""}${out ? ": not in the box yet" : ""}`, cuts.length === 1, out);
+      box.classList.add("opening");
+      if (out){
         const why = (I.warn.find(w => w.t.startsWith(`Opening ${i+1} `)) || {}).s || "It does not fit where it is.";
         box.insertAdjacentHTML("beforeend", `<div class="result warn"><span class="dot"></span><div><b>Not in the box yet</b><span class="s">${esc(why)}</span></div></div>`);
         if ((I.misfit || []).some(m => m.i === i)) buttonRow(box, [["Make it fit: grow the box or move it", ()=>{
@@ -27243,14 +27631,14 @@ function enclosureFields(p){
       if (had) segField(box, [["below","Label below"],["above","Label above"]], ()=>c.labelPos === "above" ? "above" : "below", v=>{ c.labelPos = v; renderTab(); baseChanged(); }, "two");
       buttonRow(box, [
         // a copy is the user's own opening, not one of the board's ports (Session 61: Arrange used to take it away)
-        ["Duplicate", ()=>{ const n = JSON.parse(JSON.stringify(c)); delete n.auto; delete n.board; delete n.port; delete n.id; E.cut.splice(i + 1, 0, n); n.u = freeSpot(E, n); renderTab(); encOpeningChanged(i + 1); pushHistory(); }],
-        ["Remove", ()=>{ E.cut.splice(i, 1); renderTab(); baseChanged(); pushHistory(); }]
+        ["Duplicate", ()=>{ const n = JSON.parse(JSON.stringify(c)); delete n.auto; delete n.board; delete n.port; delete n.id; E.cut.splice(i + 1, 0, n); n.u = freeSpot(E, n); rowOpen.cut = i + 1; renderTab(); encOpeningChanged(i + 1); pushHistory(); }],
+        ["Remove", ()=>{ E.cut.splice(i, 1); rowOpen.cut = null; renderTab(); baseChanged(); pushHistory(); }]
       ]);
     });
     const add = document.createElement("div"); add.style.cssText = "margin-top:14px"; g.appendChild(add);
     const addOpening = ()=>{
       const c = newOpening(encAdd.kind, encAdd.face);
-      c.v = ENC_WALLS.has(c.face) ? Math.round(E.h/2) : 0; E.cut.push(c); c.u = freeSpot(E, c);
+      c.v = ENC_WALLS.has(c.face) ? Math.round(E.h/2) : 0; E.cut.push(c); c.u = freeSpot(E, c); rowOpen.cut = E.cut.length - 1;
       renderTab(); encOpeningChanged(E.cut.length - 1); pushHistory(); };
     buttonRow(add, [["Browse the openings, with pictures", ()=>openPartsBrowser("openings")]]);
     searchSelField(add, "Add an opening", CUTOUTS, CUT_GROUPS, ()=>encAdd.kind, v=>{ encAdd.kind = v; }, { pick:true, hint:"usb-c, oled, gland", onEnter:k => { encAdd.kind = k; addOpening(); } });
@@ -27261,7 +27649,7 @@ function enclosureFields(p){
       slotField(add, "Filament for the pilot light lenses", ()=>String(E.lensSlot || 0), v=>{ E.lensSlot = +v; baseChanged(); });
       note(add, "The jewel lenses print in front of the box, flat side down. Use a clear or see-through filament (clear PETG, transparent PLA, or red and green ones for classic warning lights). Push each lens through its hole from inside, then the LED into its back.");
     }
-    note(add, "Sizes are for typical parts, plus the clearance on the next page. Measure yours with calipers: modules differ between makers.");
+    note(add, "Sizes are for typical parts, plus the clearance under <b>Look, Print and colours</b>. Measure yours with calipers: modules differ between makers.");
     if (cuts.some(c => encLabelText(c.label))){
       numField(add,{ label:"Label letter height (mm)", min:2,max:15,step:0.5, get:()=>E.labelH ?? 4, set:v=>E.labelH=v, onChange:baseChanged });
       numField(add,{ label:"Label line width (mm)", min:0.3,max:2,step:0.05, get:()=>E.labelLine ?? 0.6, set:v=>E.labelLine=v, onChange:baseChanged,
@@ -27390,14 +27778,14 @@ function makeRulers(bed, dark){
     const d = Math.max(2.5, big2*0.07), lh = Math.min(12, Math.max(2.6, big2*0.055)), y0 = 0.05, e = d*0.35;
     add(dimSeg, [a.x, y0, b.z + d], [b.x, y0, b.z + d]); add(dimSeg, [a.x, y0, b.z + d - e], [a.x, y0, b.z + d + e]); add(dimSeg, [b.x, y0, b.z + d - e], [b.x, y0, b.z + d + e]);
     add(dimSeg, [b.x + d, y0, a.z], [b.x + d, y0, b.z]); add(dimSeg, [b.x + d - e, y0, a.z], [b.x + d + e, y0, a.z]); add(dimSeg, [b.x + d - e, y0, b.z], [b.x + d + e, y0, b.z]);
-    add(dimSeg, [b.x + d, 0, b.z + d], [b.x + d, b.y, b.z + d]); add(dimSeg, [b.x + d - e, b.y, b.z + d], [b.x + d + e, b.y, b.z + d]);
+    const hz = a.z - d*0.6;
+    add(dimSeg, [b.x + d, 0, hz], [b.x + d, b.y, hz]); add(dimSeg, [b.x + d - e, b.y, hz], [b.x + d + e, b.y, hz]); add(dimSeg, [b.x + d - e, 0, hz], [b.x + d + e, 0, hz]);
     const put = (text, x, y, z) => { const s = rulerLabel(text, lh, acc); s.position.set(x, y, z); g.add(s); };
     put(mm(sz.x), (a.x + b.x)/2, y0, b.z + d + lh*0.9);
-    // the height's label over the top of its line: halfway up, it stood beside the depth's label, as the usual view shows
-    // the depth's line nearly upright, so an object about as tall as it is deep had two labels together (the fuse holder's
-    // 18.0 and 17.2 mm, Session 71). At the front left it went off the screen behind the panel.
+    // the height's line stands at the back corner with its label over the top, the depth's label is halfway along the side. Both at
+    // the front corner stood in each other's way on most objects, as the usual view shows the depth's line nearly upright (Sessions 71, 99)
     put(mm(sz.z), b.x + d + lh*2.2, y0, (a.z + b.z)/2);
-    put(mm(sz.y), b.x + d + lh*1.2, b.y + lh*0.9, b.z + d);
+    put(mm(sz.y), b.x + d + lh*1.2, Math.max(b.y + lh*0.9, lh*2.4 - sz.z/2 - d*0.6), hz);
     g.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(dimSeg, 3)),
       new THREE.LineBasicMaterial({ color: dark ? 0xffb454 : 0xb85600, depthTest:false })));
   }
@@ -29735,82 +30123,84 @@ function resultRow(r){
   return d;
 }
 $("#dockExport").onclick = e => { tab = "export"; renderTab(); exportZip(e); };
-/* sidebars: either can be hidden to give the model more room */
+$("#checkPill").onclick = $("#dockStatus").onclick = () => { tab = "export"; renderTab(); openPage("Before you print"); };
+/* the settings panel can be hidden to give the model more room; Start from is a window over the page, or a sidebar when pinned */
 function setSide(which, show){
-  const app = document.querySelector(".app");
-  // on narrow screens Start from is a drawer over the page
-  if (which === "right" && document.documentElement.dataset.layout && document.documentElement.dataset.layout !== "wide"){ openStarts(show); return; }
-  app.classList.toggle(which === "left" ? "no-left" : "no-right", !show);
-  let reopen = document.getElementById(which === "left" ? "leftReopen" : "rightReopen");
-  if (!show && !reopen && which === "right"){
-    reopen = document.createElement("button"); reopen.className = "rail-icon edgebtn";
-    reopen.id = which === "left" ? "leftReopen" : "rightReopen";
-    reopen.textContent = which === "left" ? "›" : "‹";
-    reopen.title = which === "left" ? "Show the options" : "Show the start sidebar";
-    reopen.style[which === "left" ? "left" : "right"] = "14px";
-    reopen.style.top = "56px";
-    reopen.onclick = ()=>setSide(which, true);
-    $(".stage").appendChild(reopen);
-  }
-  if (show && reopen) reopen.remove();
-  setTimeout(resize, 60);
+  if (which === "right"){ openStarts(show); return; }
+  const app = document.querySelector(".app"), was = !app.classList.contains("no-left"); if (was === !!show) return;
+  app.classList.toggle("no-left", !show); setTimeout(resize, 60);
 }
 $("#sheetToggle").onclick = ()=>setSide("left", false);
-$("#panel").addEventListener("scroll", ()=>{
-  const st = sectionState[sectionKey()]; if (st && st.active) st.scroll[st.active] = $("#panel").scrollTop;
-}, { passive:true });
-$("#startsToggle").onclick = ()=>setSide("right", false);
+[$("#panel"), $("#sheet")].forEach(el => el.addEventListener("scroll", ()=>{
+  if (el !== panelScroller()) return; const st = pageStates[sectionKey()]; if (st && st.group && lastRenderedTab === sectionKey()) st.scroll[st.group] = el.scrollTop;
+}, { passive:true }));
 
 /* ---- narrow screens and phones (Session 21): see the CSS of the same name ---- */
 function layoutMode(){
-  const ui = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui")) || 1, w = innerWidth, h = innerHeight;
+  const ui = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui")) || 1, w = Math.min(innerWidth, document.documentElement.clientWidth || innerWidth), h = innerHeight;
   // a phone on its side is too short to stack the model over the settings: side by side, as on a tablet
   return w >= 1100 * ui ? "wide" : w < 760 * ui && !(w > h && h < 520) ? "phone" : "narrow";
 }
 function fitLayout(){
   const root = document.documentElement, mode = layoutMode();
-  if (root.dataset.layout !== mode){
-    root.dataset.layout = mode;
-    if (mode === "wide") openStarts(false);
-    else { const r = document.getElementById("rightReopen"); if (r) r.remove(); document.querySelector(".app").classList.remove("no-right"); }
-  }
+  if (root.dataset.layout !== mode){ root.dataset.layout = mode; pinStarts(); }
   fitBar(); fitTools();
 }
-// the app bar: the less-used buttons go into the More menu, then the name and the tab icons go, until it fits
-// the view buttons in one row: fold the seven views into one button when they would wrap
+// Start from as a sidebar: only with the room for it, and only when it was pinned (this browser remembers)
+const startsPinned = () => prefs.pin === true && document.documentElement.dataset.layout === "wide";
+function pinStarts(){
+  const app = document.querySelector(".app"), on = startsPinned(); if (on === app.classList.contains("pinned") && $("#starts").getAttribute("role")) return;
+  if (on) openStarts(false);
+  app.classList.toggle("pinned", on);
+  const s = $("#starts"); if (on){ s.setAttribute("role", "complementary"); s.removeAttribute("aria-modal"); } else { s.setAttribute("role", "dialog"); s.setAttribute("aria-modal", "true"); }
+  const b = $("#startsPin"); b.setAttribute("aria-pressed", String(on)); b.title = on ? "Unpin: open Start from as a window when you need it" : "Pin: keep Start from beside the model"; b.setAttribute("aria-label", b.title);
+  setTimeout(resize, 60);
+}
+$("#startsPin").onclick = () => { prefs.pin = !startsPinned(); savePrefs(); pinStarts(); if (!prefs.pin) $("#startBtn").focus(); };
+// the view buttons in one row: their words go when they would wrap
 function fitTools(){
   const t = document.querySelector(".viewtools"); if (!t) return;
   const was = t.classList.contains("compact"); t.classList.remove("compact");
-  const b = t.querySelector("#vShot"), one = b ? b.offsetHeight : 30;
-  if (t.offsetHeight > one * 1.8) t.classList.add("compact"); else t.classList.remove("angles-open");
+  const st = document.querySelector(".stage");
+  if (st && t.offsetLeft < 12 && t.offsetWidth) t.classList.add("compact");
   if (was !== t.classList.contains("compact")) fitHud();
 }
-$("#vAngles").onclick = e => { e.stopPropagation(); const t = document.querySelector(".viewtools"), open = !t.classList.contains("angles-open");
-  t.classList.toggle("angles-open", open); $("#vAngles").setAttribute("aria-expanded", String(open)); };
-document.addEventListener("click", e => { if (e.target.closest && e.target.closest("#vAngles")) return;
-  const t = document.querySelector(".viewtools"); if (t.classList.contains("angles-open")){ t.classList.remove("angles-open"); $("#vAngles").setAttribute("aria-expanded", "false"); } });
+// the view's two menus: which way to look, and what to show
+function viewMenu(btn){
+  document.querySelectorAll(".viewtools .vmenu").forEach(m => { const b = m.querySelector(".vopen"), on = b === btn && !m.classList.contains("open"); m.classList.toggle("open", on); b.setAttribute("aria-expanded", String(on)); });
+}
+document.querySelectorAll(".viewtools .vopen").forEach(b => b.onclick = e => { e.stopPropagation(); viewMenu(b); });
+document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest(".vpop.stay")) viewMenu(null); });
+// the app bar: the less-used buttons go into the More menu, then the name and the tab pictures go, until it fits
 function fitBar(){
   const bar = document.querySelector(".appbar"); if (!bar) return;
-  bar.classList.remove("tight", "tighter");
-  if (document.documentElement.dataset.layout === "phone"){ bar.classList.add("tight", "tighter"); return; }
-  for (const c of ["tight", "tighter"]) if (bar.scrollWidth > bar.clientWidth + 1) bar.classList.add(c);
-  if (!bar.classList.contains("tight")) closeMore();
+  const fold = on => { bar.classList.toggle("tight", on); const to = on ? $("#barMore") : $("#barTools"), list = ["redoBtn", "easyBtn", "helpBtn"].map(id => document.getElementById(id));
+    if (list[0].parentNode !== to) to.prepend(...list); };
+  bar.classList.remove("tighter");
+  if (document.documentElement.dataset.layout === "phone"){ fold(true); bar.classList.add("tighter"); return; }
+  fold(false); const over = () => bar.scrollWidth > bar.clientWidth + 1;
+  if (over()) fold(true); if (over()) bar.classList.add("tighter");
 }
 function openStarts(show){
   const app = document.querySelector(".app"), was = app.classList.contains("starts-open");
-  app.classList.toggle("starts-open", !!show);
+  if (show && startsPinned()){ const i = $("#startSearch"); if (i) i.focus(); return; }
+  if (!!show === was) return;
+  app.classList.toggle("starts-open", !!show); viewMenu(null);
   $("#startBtn").setAttribute("aria-expanded", String(!!show));
-  const b = $("#startsToggle");
-  if (show && !was){ b.title = "Close"; b.setAttribute("aria-label", "Close Start from"); b.textContent = "✕"; setTimeout(() => { if (!$("#starts").contains(document.activeElement)) b.focus(); }, 30); }
-  if (!show && was){ b.title = "Hide this sidebar"; b.setAttribute("aria-label", "Hide the start sidebar"); b.textContent = "›"; if ($("#starts").contains(document.activeElement)) $("#startBtn").focus(); }
+  // the page behind the window can't be reached while it is open
+  app.querySelectorAll(":scope > .appbar, :scope > .secrail, :scope > .sheet, :scope > .stage").forEach(el => { el.inert = !!show; });
+  if (show){ renderStarts(); const touch = matchMedia("(pointer:coarse)").matches; setTimeout(() => { const f = touch ? $("#startsToggle") : $("#startSearch"); if (app.classList.contains("starts-open") && f) f.focus(); }, 30); }
+  else { startQuery = ""; if (prefs.seen !== true){ prefs.seen = true; savePrefs(); } if ($("#starts").contains(document.activeElement) || document.activeElement === document.body) $("#startBtn").focus(); }
 }
-// after choosing something in the drawer, close it so the model shows
-function startsChosen(){ if (document.documentElement.dataset.layout !== "wide") openStarts(false); }
+// after choosing something in the window, close it so the model shows
+function startsChosen(){ openStarts(false); }
 $("#startBtn").onclick = () => openStarts(!document.querySelector(".app").classList.contains("starts-open"));
-$("#startsBack").onclick = () => openStarts(false);
+$("#startsBack").onclick = $("#startsToggle").onclick = () => openStarts(false);
+// a key pressed in the window is the window's: not Delete for the artwork behind it, nor a filament's number
+$("#starts").addEventListener("keydown", e => { if (e.key !== "Escape" && !e.ctrlKey && !e.metaKey && document.querySelector(".app").classList.contains("starts-open")) e.stopPropagation(); });
 function closeMore(){ const bar = document.querySelector(".appbar"); if (bar.classList.contains("more-open")){ bar.classList.remove("more-open"); $("#moreBtn").setAttribute("aria-expanded", "false"); } }
 $("#moreBtn").onclick = e => {
-  e.stopPropagation();
+  e.stopPropagation(); viewMenu(null);
   const bar = document.querySelector(".appbar"), open = !bar.classList.contains("more-open");
   bar.classList.toggle("more-open", open); $("#moreBtn").setAttribute("aria-expanded", String(open));
   if (open){ const f = [...$("#barMore").querySelectorAll("button")].find(b => !b.disabled); if (f) f.focus(); }
@@ -29818,13 +30208,14 @@ $("#moreBtn").onclick = e => {
 // a choice in the menu, or a click anywhere else, closes it
 document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("#moreBtn")) closeMore(); });
 document.addEventListener("keydown", e => {
+  if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && $("#modal").hidden && !document.querySelector(".app").classList.contains("starts-open")){ e.preventDefault(); openFind(true); return; }
   if (e.key !== "Escape") return;
-  const bar = document.querySelector(".appbar");
+  const bar = document.querySelector(".appbar"), menu = document.querySelector(".viewtools .vmenu.open");
   if (bar.classList.contains("more-open")){ closeMore(); $("#moreBtn").focus(); e.preventDefault(); }
+  else if (menu){ viewMenu(null); menu.querySelector(".vopen").focus(); e.preventDefault(); }
   else if (document.querySelector(".app").classList.contains("starts-open")){ openStarts(false); e.preventDefault(); }
 });
-addEventListener("resize", fitLayout);
-fitLayout();
+addEventListener("resize", fitLayout);             // (the first fit is applyPrefs', which knows whether Start from is pinned)
 
 /* activity log: every notice and build lands here, newest first */
 const logEntries = [];
@@ -30962,7 +31353,7 @@ function exampleNote(key){
   const ex = key && encHas(EXAMPLES, key) ? EXAMPLES[key] : {};
   if (ex.paint && !ex.art) return "This is an example: its colours are painted on the Paint tab, where you can change them or start again.";
   if (ex.note) return ex.note + " " + EXAMPLE_NOTE;
-  if (ex.view === "flip") return EXAMPLE_NOTE + " It is shown turned over so you can see the picture: the ⟳ button above the model turns it back.";
+  if (ex.view === "flip") return EXAMPLE_NOTE + " It is shown turned over so you can see the picture: Turn over, above the model, turns it back.";
   return EXAMPLE_NOTE;
 }
 const exampleCanvases = new Map();        // art key → { canvas, asset, thumb }, drawn once per visit
@@ -31074,7 +31465,7 @@ function applyPreset(key){
 }
 
 /* ---- easy reading: kept in this browser for every project, not in project files ---- */
-const PREFS_DEFAULT = { ui:1, contrast:"normal", font:"normal", motion:"auto", notice:1, speak:false, patterns:false, scheme:"forge", accent:"#1f6f8b", backdrop:"soft", tiles:"big", recent:[], autosave:true };
+const PREFS_DEFAULT = { ui:1, contrast:"normal", font:"normal", motion:"auto", notice:1, speak:false, patterns:false, scheme:"forge", accent:"#1f6f8b", backdrop:"soft", tiles:"big", recent:[], autosave:true, pin:false, seen:false };
 // colour schemes (Session 92): Maker Forge's own, the owner's website (forge.retr0plus.se), five more, and your own colour
 const SCHEMES = [["forge","Maker Forge","#1f6f8b"],["retro","Retr0+ (the website)","#a855f7"],["forest","Forest","#2e7d4f"],["sunset","Sunset","#b4501a"],
   ["rose","Rose","#a8325f"],["ocean","Ocean","#1f58b5"],["graphite","Graphite","#3d4550"],["custom","Your colour",null]];
@@ -31094,7 +31485,8 @@ try { const raw = JSON.parse(localStorage.getItem("makerforge.prefs") || "null")
     prefs.backdrop = BACKDROPS.some(([k]) => k === raw.backdrop) ? raw.backdrop : "soft";
     prefs.tiles = raw.tiles === "small" ? "small" : "big";
     prefs.autosave = raw.autosave !== false;
-    prefs.recent = Array.isArray(raw.recent) ? raw.recent.filter(k => typeof k === "string" && /^(preset|object):[\w '\-]{1,40}$/.test(k)).slice(0, 6) : [];
+    prefs.recent = Array.isArray(raw.recent) ? raw.recent.filter(k => typeof k === "string" && /^(preset|object):[\w '()\-]{1,40}$/.test(k)).slice(0, 6) : [];
+    prefs.pin = raw.pin === true; prefs.seen = raw.seen === true;
   } } catch(e){}
 function savePrefs(){ try { localStorage.setItem("makerforge.prefs", JSON.stringify(prefs)); } catch(e){} }
 function applyPrefs(){
@@ -31112,6 +31504,8 @@ function applyPrefs(){
     r.style.setProperty("--accent", c); r.style.setProperty("--accent-soft", `color-mix(in srgb, ${c} 16%, var(--panel))`); r.style.setProperty("--accent-ink", lum > 0.6 ? "#101418" : "#ffffff");
   } else ["--accent", "--accent-soft", "--accent-ink"].forEach(k => r.style.removeProperty(k));
   if (typeof makeBed === "function" && typeof scene !== "undefined") try { makeBed(); } catch (e) {}
+  // reading a page aloud has its own button once Easy reading is in use (it is always in Easy reading itself)
+  const rb = document.getElementById("readBtn"); if (rb) rb.hidden = !(prefs.speak || prefs.ui > 1 || prefs.contrast === "high" || prefs.font === "clear");
   patUniforms.uPat.value = prefs.patterns ? 1 : 0;
   patUniforms.uPatScale.value = 10 * (window.devicePixelRatio || 1) * prefs.ui;
   // big text needs the room: on narrower screens Start from becomes a drawer and the app bar folds up
@@ -31127,18 +31521,18 @@ function speak(text){
 }
 // read the open page aloud: its title, the help box, then every label, value and note in order
 function speakPage(){
-  const sec = [...document.querySelectorAll("#panel > .section")].find(d => !d.hidden); if (!sec) return;
+  const open = [...document.querySelectorAll("#panel > .section")].filter(d => !d.hidden); if (!open.length) return;
   const bits = [$("#sheetTitle").textContent + "."];
-  const help = $("#sechelp"); if (help && !help.hidden) bits.push(help.textContent.replace(/^🔊/, ""));
-  sec.querySelectorAll(".field, .hint, .check, .card.empty, .method, .result").forEach(el => {
-    if (el.closest(".field") && el !== el.closest(".field")) return;
+  open.forEach(sec => { const h = sec.querySelector(".sechead b"), body = sec.querySelector(".secbody"); if (h) bits.push(h.textContent + (body.hidden ? ", closed." : ".")); if (body.hidden) return;
+  body.querySelectorAll(".field, .hint, .check, .card.empty, .method, .result, .sechelp, .foldhead b").forEach(el => {
+    if (el.closest(".field") && el !== el.closest(".field") || el.closest("[hidden]")) return;
     if (el.matches(".field")){
       const lab = el.querySelector("label"), num = el.querySelector("input[type=number]"), sel = el.querySelector("select"), txt = el.querySelector("input.txt");
       bits.push((lab ? lab.textContent : "") + ": " + (num ? num.value : sel ? (sel.selectedOptions[0] || {}).textContent || "" : txt ? txt.value : "") + ".");
       const sub = el.querySelector(".sub"); if (sub && sub.textContent) bits.push(sub.textContent);
     } else if (el.matches(".check")) bits.push(el.textContent.trim() + (el.querySelector("input").checked ? ": on." : ": off."));
     else bits.push(el.textContent.trim());
-  });
+  }); });
   speak(bits.join(" "));
 }
 function openEasyReading(){
@@ -31264,6 +31658,9 @@ window.MakerForge = {
   get measure(){ return measurePts.map(q => q.toArray().map(v => +v.toFixed(3))); },
   get defaults(){ return DEFAULTS().base; },
   render: renderTab,
+  // the pages of the tab that is open and their groups, going to one, finding a setting, and Start from (Session 99), for the tests and tools
+  ui: { get groups(){ return shownGroups.map(g => ({ id:g.id, title:g.title, pages:g.pages.map(q => q.title) })); }, get pages(){ return shownGroups.flatMap(g => g.pages.map(q => q.title)); },
+    open: title => !!openPage(title), find: findSettings, go: goToSetting, starts: openStarts, table: PAGE_GROUPS, hints: PAGE_HINTS, startGroups: START_GROUPS, sameAs: SAME_AS, icons: UI_ICONS },
   notify,
   core: C
 };
@@ -31274,6 +31671,8 @@ window.MakerForge = {
   let restored = false;
   const saved = await savedWork();
   try { if (saved) restored = await loadProject(saved.data, saved.kept); } catch(e){ console.error(e); }
+  // the very first time: what you can make, right away (not over a shared project)
+  if (!restored && !prefs.seen && !location.hash) openStarts(true);
   if (!restored){ applyPrinterPref(state); makeBed(); await rebuildAll(true); }
   history.past.push(historyStep()); updateHistoryButtons();
   if (!restored) work.aside = serialize();        // nothing of yours yet: nothing to put on the recent list

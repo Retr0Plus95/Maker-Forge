@@ -65,15 +65,15 @@ const split = src => {
     check(asked.filter(q => q === `?v=${version}`).length === 1, "the page fetches this release's styles once, under a new address", asked.join(" "));
     check(look.links.length === 1 && look.links[0] === `app.css?v=${version}`, "and drops the old copy", look.links.join(" "));
     check(look.stamp.replace(/"/g, "") === "v" + version, "the styles now are this release's", look.stamp);
-    check(look.chips > 5 && look.rows === 1 && look.radius === "999px", "the chips are round and on one row (they were blank boxes on many)", `${look.chips} chips, ${look.rows} row(s), ${look.radius}`);
-    check(look.chipBg === look.fieldRGB && look.chipInk !== look.chipBg && look.inputBg === look.fieldRGB && look.inputRadius === "10px", "the Find box and the chips take the page's colours", `${look.chipBg} / ${look.chipInk}, box ${look.inputBg}`);
+    check(look.chips > 5 && look.rows === look.chips && look.radius === "9px", "the categories stand in a list, one under the other (they were blank boxes once)", `${look.chips} categories, ${look.rows} row(s), ${look.radius}`);
+    check(look.chipBg === "rgba(0, 0, 0, 0)" && look.inputBg === look.fieldRGB && look.inputRadius === "10px", "the Find box and the categories take the page's colours", `${look.chipBg} / ${look.chipInk}, box ${look.inputBg}`);
     check(!errors.length, "no page errors", errors[0]);
   }
   console.log("\nthis release's styles");
   {
     const { look, asked, errors } = await visit("fresh", page0.css);
     check(asked.length === 1 && asked[0] === "" && look.links.join() === "app.css", "nothing fetched again", asked.join(" ") + " | " + look.links.join(" "));
-    check(look.rows === 1 && look.radius === "999px", "Start from as it should be");
+    check(look.rows === look.chips && look.radius === "9px", "Start from as it should be");
     check(!errors.length, "no page errors", errors[0]);
   }
   await b.close();

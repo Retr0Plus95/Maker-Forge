@@ -12,7 +12,7 @@ const LIBS = [[/three@[\d.]+\/build\/three\.min\.js/, "three/build/three.min.js"
   await page.route(/cdn\.jsdelivr\.net/, r => { const l = LIBS.find(([re]) => re.test(r.request().url())); return l ? r.fulfill({ status: 200, contentType: "application/javascript", body: fs.readFileSync(path.join(NM, l[1])) }) : r.abort(); });
   const errs = []; page.on("pageerror", e => errs.push(e.message));
   await page.goto("file://" + path.resolve(process.argv[2]));
-  await page.waitForFunction(() => window.MakerForge && window.MakerForge.rev > 0 && !window.MakerForge.busy, null, { timeout: 60000 });
+  await page.waitForFunction(() => window.MakerForge && window.MakerForge.rev > 0 && !window.MakerForge.busy, null, { timeout: 60000 }); await page.evaluate(() => { const u = window.MakerForge.ui; if (u) u.starts(false); });     // Start from opens by itself the first time
   const settle = () => page.evaluate(async () => { const MF = window.MakerForge, sleep = ms => new Promise(q => setTimeout(q, ms)), r0 = MF.rev; for (let i = 0; i < 40 && MF.rev === r0 && !MF.busy; i++) await sleep(30); for (let i = 0; i < 1200; i++){ if (!MF.busy){ await sleep(60); if (!MF.busy) break; } await sleep(25); } });
   const s = await page.evaluate(async () => {
     const MF = window.MakerForge, sleep = ms => new Promise(q => setTimeout(q, ms));

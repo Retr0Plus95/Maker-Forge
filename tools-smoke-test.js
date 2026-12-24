@@ -63,7 +63,7 @@ const clickTab = async k => { const b = $$("#tabs button").find(b => b.dataset.k
     await settle();
   }
   // presets
-  const presets = process.env.ONLY && !process.env.PRESETS ? [] : $$("#presetGallery button").map(b => b.dataset.k);
+  const presets = process.env.ONLY && !process.env.PRESETS ? [] : $$("#presetGallery button.preset").map(b => b.dataset.k);
   for (const k of presets) {
     const b = $$("#presetGallery button").find(b => b.dataset.k === k); b.click();
     await settle(); console.log(`preset  ${k.padEnd(26)} ${inspect("preset " + k)} parts`);
@@ -78,19 +78,19 @@ const clickTab = async k => { const b = $$("#tabs button").find(b => b.dataset.k
     // this test checks wiring, not accuracy: trace at low resolution so ~150 clicks fit the time budget
     Object.assign(MF.state.base.tracer, { workRes: 300, paperRes: 500 });
     const n = inspect("object " + obj);
-    for (const t of tabs) { await clickTab(t); for (const ic of $$("#secrail button")) { ic.click(); await sleep(15); } }
+    for (const t of tabs) { await clickTab(t); for (const g of $$("#secrail button").length ? MF.ui.groups : []) { $$("#secrail button").find(b => b.dataset.group === g.id).click(); for (const pg of g.pages) MF.ui.open(pg); await sleep(15); } }
     await clickTab("make"); await settle();
     if (!process.env.QUICK) {
-      const pages = $$("#secrail button").length || 1;
+      const pages = MF.ui.pages.length || 1;
       const [p0, p1] = (process.env.PAGES || "0-99").split("-").map(Number);
       for (let pg = p0; pg < Math.min(pages, p1 + 1); pg++) {
         if (process.env.VERBOSE) console.log(`  ${obj} page ${pg + 1}/${pages}`);
-        const icon = $$("#secrail button")[pg]; if (icon && icon.getAttribute("aria-pressed") !== "true") { icon.click(); await sleep(15); }
-        // only the open page's buttons: the other pages stay in the DOM, hidden
-        const visible = () => $$("#panel button").filter(b => !b.closest("[hidden]"));
+        const title = MF.ui.pages[pg]; if (title) { MF.ui.open(title); await sleep(15); }
+        // only this page's buttons (a row of a list folds open first: its buttons are behind its name)
+        const visible = () => $$("#panel > .section").filter(d => d.dataset.title === title).flatMap(d => [...d.querySelectorAll(".secbody button:not(.foldhead)")]);
         const labels = visible().map(b => b.textContent.trim());
         for (let i = 0; i < labels.length; i++) {
-          if (/Change the object|Clear saved|Undo|Redo|with AI/.test(labels[i])) continue;      // "with AI" downloads the figure finder
+          if (/Clear saved|Undo|Redo|with AI/.test(labels[i])) continue;      // "with AI" downloads the figure finder
           const b = visible().find(x => x.textContent.trim() === labels[i]);
           if (!b || b.disabled) continue;
           const t0 = Date.now();

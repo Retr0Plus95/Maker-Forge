@@ -39,7 +39,7 @@ async function settle() {
     const before = sig(); await open(MF.projectPayload(true)); const after = sig();
     if (before !== after) changed.push(`${label}: ${diff(JSON.parse(before), JSON.parse(after)).slice(0, 3).join("; ")}`);
   };
-  const presets = $$("#presetGallery button").map(b => b.dataset.k);
+  const presets = $$("#presetGallery button.preset").map(b => b.dataset.k);
   for (const k of presets) { $$("#presetGallery button").find(b => b.dataset.k === k).click(); await settle(); await roundTrip("quick start " + k); }
   const objects = $$("#objectSel option").map(o => o.value).filter(v => v !== "stl");
   for (const v of objects) { const s = document.querySelector("#objectSel"); s.value = v; s.dispatchEvent(new win.Event("change")); await settle(); await roundTrip("object " + v); }

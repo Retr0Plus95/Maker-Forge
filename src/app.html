@@ -188,9 +188,38 @@ button,input,select,textarea{font:inherit;color:inherit}
 .subh{font-size:13px;font-weight:700;margin:14px 0 6px}
 .encPlanOut{margin-top:8px}
 .photoPrev.clicking{cursor:crosshair}
-.paintmove{position:absolute;left:14px;bottom:48px;z-index:2;border:1px solid var(--line);border-radius:999px;padding:9px 16px;
-  background:color-mix(in srgb,var(--panel) 92%,transparent);font:inherit;font-size:13px;font-weight:700;box-shadow:var(--shadow);cursor:pointer;color:inherit}
-.paintmove[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* the paint tools on the view (Session 98), with ✋ Move among them */
+.paintdock{position:absolute;left:10px;right:10px;bottom:46px;z-index:3;display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none}
+.paintdock[hidden],.paintdock [hidden]{display:none}
+.pd-main{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;padding:6px 8px;border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);
+  background:color-mix(in srgb,var(--panel) 94%,transparent);pointer-events:auto;max-width:100%}
+.pd-say{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border-radius:999px;background:var(--ink);color:var(--panel);font-size:13px;font-weight:600;box-shadow:var(--shadow);pointer-events:auto;min-height:32px}
+.pd-say span:only-child{padding-right:6px}
+.paintdock button{font:inherit;font-size:13px;font-weight:700;color:inherit;cursor:pointer;border:1px solid transparent;border-radius:10px;background:none;min-height:36px;padding:6px 8px;white-space:nowrap}
+.paintdock button:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.paintdock button:disabled{opacity:.35;cursor:default}
+.paintdock .pd-say button{min-height:28px;padding:3px 11px;border-radius:999px}
+.pd-say .yes{background:var(--accent)!important;color:#fff}
+.pd-tools,.pd-colours,.pd-step{display:flex;align-items:center;gap:3px}
+.pd-tools .ic{margin-right:4px}
+.pd-tool[aria-pressed="true"],.paintdock .pd-inside[aria-pressed="true"]{background:var(--accent)!important;color:#fff}
+.paintdock .pd-sw{padding:4px;min-height:34px;border-radius:50%;line-height:0}
+.pd-sw .sw{display:block;width:24px;height:24px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent)}
+.paintdock .pd-sw[aria-pressed="true"]{border:2px solid var(--accent);padding:3px;background:var(--panel)}
+/* little room: the tool in hand keeps its name, the others show their picture (their names stay for a screen reader and as tips) */
+.paintdock.tight .pd-tool:not([aria-pressed="true"]) .tx,.paintdock.tight .paintmove .tx{display:none}
+.paintdock.tight .pd-tool:not([aria-pressed="true"]) .ic{margin-right:0}
+.paintdock.tighter .pd-main .tx{display:none}
+.paintdock.tighter .pd-tools .ic{margin-right:0}
+.paintdock.tighter .pd-main{gap:4px}
+.paintdock.tighter .pd-step span{min-width:62px}
+.pd-step{border:1px solid var(--line);border-radius:10px}
+.pd-step span{min-width:74px;text-align:center;font-size:12.5px;font-weight:650;font-variant-numeric:tabular-nums}
+.pd-step button{font-size:17px!important;line-height:1;min-width:34px}
+.stage.painting .explode{bottom:calc(var(--dock,54px) + 56px)}
+.stage.painting .notice{bottom:calc(var(--dock,54px) + 58px)}
+.paintdock .paintmove{border-color:var(--line);border-radius:999px;white-space:nowrap}
+.paintdock .paintmove[aria-pressed="true"]{background:var(--accent)!important;color:#fff;border-color:var(--accent)}
 .explode.section{right:auto;left:14px}
 .explode.section b{font-variant-numeric:tabular-nums;min-width:58px;text-align:right}
 .notice{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);max-width:min(520px,calc(100% - 80px));
@@ -455,7 +484,7 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
 .app.no-left{grid-template-columns:calc(60px*var(--ui)) 0 1fr calc(262px*var(--ui))}
 .app.no-right{grid-template-columns:calc(60px*var(--ui)) calc(340px*var(--ui)) 1fr 0}
 .app.no-left.no-right{grid-template-columns:calc(60px*var(--ui)) 0 1fr 0}
-.appbar,.secrail,.sheet,.starts,.modal-card,.stage .viewtools,.stage .hudpills,.stage .explode,.stage .paintmove,.stage .notice,.stage .statusbar{zoom:var(--ui)}
+.appbar,.secrail,.sheet,.starts,.modal-card,.stage .viewtools,.stage .hudpills,.stage .explode,.stage .paintdock,.stage .notice,.stage .statusbar{zoom:var(--ui)}
 :root[data-contrast="high"]{--muted:#2b3642;--line:#6b7887;--accent:#0b4f68;--accent-soft:#d8ecf4}
 @media (prefers-color-scheme: dark){ :root[data-contrast="high"]:not([data-theme="light"]){--ink:#ffffff;--muted:#d4dde6;--line:#8193a5;--accent:#8fd3ea;--accent-soft:#1d3a47} }
 :root[data-contrast="high"][data-theme="dark"]{--ink:#ffffff;--muted:#d4dde6;--line:#8193a5;--accent:#8fd3ea;--accent-soft:#1d3a47}
@@ -523,6 +552,16 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
 :root[data-layout="phone"] #panel{flex:none;overflow:visible}
 :root[data-layout="phone"] .sheet-foot{position:sticky;bottom:0;z-index:2}
 :root[data-layout="phone"] .explode,:root[data-layout="phone"] .hudpills{display:none}
+/* the paint tools: pictures only, in two rows at most, so that the model keeps its room */
+/* while painting the model gets more of the screen: the tools, the colours and the sizes are on it */
+:root[data-layout="phone"] .app:not(.no-left):has(.stage.painting){grid-template-rows:auto minmax(170px,54vh) auto minmax(0,1fr)}
+:root[data-layout="phone"] .paintdock{bottom:32px;left:4px;right:4px;gap:4px}
+:root[data-layout="phone"] .pd-main{gap:2px 6px;padding:4px 5px;border-radius:12px}
+:root[data-layout="phone"] .pd-main .tx{display:none}
+:root[data-layout="phone"] .pd-tools .ic{margin-right:0}
+:root[data-layout="phone"] .pd-colours{overflow-x:auto;max-width:100%}
+:root[data-layout="phone"] .pd-step span{min-width:70px}
+:root[data-layout="phone"] .stage.painting .notice{bottom:calc(var(--dock,54px) + 38px)}
 :root[data-layout="phone"] .viewtools button{width:36px;height:34px}
 :root[data-layout="phone"] .app.starts-open .starts{width:calc(100vw / var(--ui))}
 /* notices across the bottom of the model, not a tall column over it */
@@ -598,7 +637,16 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
       <button id="vShot" title="Save a picture">◎</button>
     </div>
     <div class="explode" id="explodeBox" hidden><span>Explode</span><input type="range" id="explodeR" min="0" max="60" step="1" value="0" aria-label="Explode parts"></div>
-    <button class="paintmove" id="paintMove" hidden aria-pressed="false" title="Move the view without leaving your brush (or hold Space)">✋ Move</button>
+    <div class="paintdock" id="paintDock" role="toolbar" aria-label="Paint tools" hidden>
+      <div class="pd-say" role="status" hidden></div>
+      <div class="pd-main">
+        <button class="paintmove" id="paintMove" hidden aria-pressed="false" title="Move the view without leaving your brush (or hold Space)">✋ <span class="tx">Move</span></button>
+        <div class="pd-tools"></div>
+        <div class="pd-colours"></div>
+        <div class="pd-step" hidden></div>
+        <button class="pd-inside" hidden aria-pressed="false" aria-label="Stay inside the part" title="Stay inside the part: the brush paints only the part it starts on (key S)">🔒 <span class="tx">Stay inside</span></button>
+      </div>
+    </div>
     <div class="explode section" id="sectionBox" hidden><span>Cut at</span><input type="range" id="sectionR" min="0" max="100" step="1" value="50" aria-label="Height of the cut"><b id="sectionV"></b></div>
     <div class="notice" id="notice" role="status" aria-live="polite"></div>
     <div class="statusbar" id="statusbar">
@@ -1307,6 +1355,8 @@ function recordHistory(anew){               // anew: another project, a step of 
   history.future.length = 0; updateHistoryButtons(); saveLocal();
 }
 function pushHistory(){ clearTimeout(history.timer); history.timer = setTimeout(recordHistory, 400); }
+// what was changed a moment ago becomes a step of its own, before the next change: two quick clicks with a paint tool are two steps to undo (Session 98)
+function settleHistory(){ if (history.timer) recordHistory(); }
 function applySnapshot(step){
   state = JSON.parse(step.json); Object.assign(assets, step.pics);
   // an imported model is not in the snapshot: take the one it was made with, if this tab still has it
@@ -1317,8 +1367,9 @@ function applySnapshot(step){
     if (!it.src && it.asset && assets[it.asset] && assets[it.asset].canvas){ it.src = assets[it.asset].canvas; if (!it.thumb && assets[it.asset].thumb) it.thumb = assets[it.asset].thumb; } });
   applyTheme(); renderTab(); rebuildAll(true); saveLocal();
 }
-function undo(){ if (history.past.length < 2) return; history.future.push(history.past.pop()); applySnapshot(history.past[history.past.length-1]); updateHistoryButtons(); }
-function redo(){ if (!history.future.length) return; const j = history.future.pop(); history.past.push(j); applySnapshot(j); updateHistoryButtons(); }
+// a change still waiting to be recorded is the step to undo: Ctrl+Z within 0.4 s of a change took back the one before it too, and Redo lost it (Session 98)
+function undo(){ settleHistory(); if (history.past.length < 2) return; history.future.push(history.past.pop()); applySnapshot(history.past[history.past.length-1]); updateHistoryButtons(); }
+function redo(){ settleHistory(); if (!history.future.length) return; const j = history.future.pop(); history.past.push(j); applySnapshot(j); updateHistoryButtons(); }
 function updateHistoryButtons(){ $("#undoBtn").disabled = history.past.length < 2; $("#redoBtn").disabled = !history.future.length; }
 // the imported model a project was made with, when it did not come with the project ("" otherwise)
 function missingModel(){ return state.base.type === "stl" && !stlData && state.base.stl && state.base.stl.name ? state.base.stl.name.replace(/ \([\d,.\s\u00a0\u202f]+ triangles\)$/, "") : ""; }
@@ -10660,10 +10711,11 @@ function helperMain(){
         let lab = null, info = null;
         if (solid){
           const topo = PRCore.meshTopology(solid); lab = new Uint8Array(topo.n).fill(255);
-          info = ready.length && pal.length ? PRCore.paintFromPhotos(solid, topo, lab, ready, opt) : { seen:0, painted:0, n:topo.n };
+          info = ready.length && pal.length ? PRCore.paintFromPhotos(solid, topo, lab, ready, opt.parts ? Object.assign({}, opt, { parts:PRCore.meshParts(solid, topo) }) : opt) : { seen:0, painted:0, n:topo.n };
         }
         r = { lights, shaded, lab, info }; tr = shaded.filter(Boolean).map(q => q.buffer).concat(lab ? [lab.buffer] : []);
       }
+      else if (fn === "parts"){ r = PRCore.meshParts(args[0], args[1]); tr = Object.values(r).filter(v => ArrayBuffer.isView(v)).map(v => v.buffer); }
       else if (fn === "ping") r = "pong";
       else throw new Error("no such job: " + fn);
       self.postMessage({ id, r }, tr);
@@ -10956,7 +11008,7 @@ function resize(){
   renderer.setSize(w,h,false); renderer.domElement.style.width = w+"px"; renderer.domElement.style.height = h+"px";
   camera.aspect = w/Math.max(1,h); camera.updateProjectionMatrix();
 }
-new ResizeObserver(resize).observe(view); resize();
+new ResizeObserver(() => { resize(); fitDock(); }).observe(view); resize();
 /* draw only when something changed (Session 22). The view was drawn 60 times a second even when nothing
    moved, which keeps a phone's or laptop's graphics busy and the page's main thread too. Each frame a cheap
    exact snapshot is taken of everything the picture depends on (the camera, the canvas size, the clear colour,
@@ -11194,7 +11246,7 @@ renderer.domElement.addEventListener("pointerup", e => {
    slic3rpe:mmu_segmentation for PrusaSlicer); the OBJ groups faces by colour. */
 const PAINT_MAX_TRIS = 900000, PAINT_LEAVE = 255;
 const PAINT_DETAIL = { coarse:2.5, normal:1.2, fine:0.6 };
-const paintUI = { slot:1, tool:"brush", r:3, facing:true, fill:"smooth", angle:30, method:"height", mirror:false, photo:0, photoShow:"photo", photoTool:"move", photoFixR:4, radial:1, smart:false, edge:40, lastTool:"brush",
+const paintUI = { slot:1, tool:"brush", r:3, facing:true, fill:"smooth", angle:30, method:"height", mirror:false, photo:0, photoShow:"photo", photoTool:"move", photoFixR:4, radial:1, smart:false, edge:40, lastTool:"brush", inside:false, same:false,
   area:"box", through:false, rubOut:false };
 const paintCache = new WeakMap();                  // original solid -> refined mesh, topology, brush grid
 // the same by what the solid holds (Session 69): a rebuild makes a new solid object for the same shape, which made a
@@ -11214,12 +11266,15 @@ function paintCuts(ops){
   }
   return [...cuts].filter(isFinite).sort((a,b)=>a-b).slice(0, 600);
 }
-const paintNeedsFine = ops => ops.some(o => ["brush","picture","noise","fill","photo","area","curve","model","photoarea"].includes(o.k));
+const paintNeedsFine = ops => ops.some(o => ["brush","picture","noise","fill","photo","area","curve","model","photoarea","part","parts"].includes(o.k));
+// steps that ask for the model's parts (Session 98), and the tools that do
+const opUsesParts = o => o.k === "part" || o.k === "parts" || (o.k === "brush" && Array.isArray(o.in));
+const toolUsesParts = () => tab === "paint" && (paintUI.tool === "part" || (paintUI.inside && (paintUI.tool === "brush" || paintUI.tool === "erase")));
 // the brush wants small triangles before it paints (to show what it will paint): set while a brush-type
 // tool is used on the Paint tab, dropped when leaving it or opening another model with nothing painted
-let paintPrepared = false;
+let paintPrepared = false, partsEdge = PAINT_DETAIL.normal;   // partsEdge: the detail the model's parts are found at (mm)
 function preparePaint(){
-  if (paintPrepared && modelParts.some(p => p.pc)) return false;
+  if (paintPrepared && modelParts.some(p => p.pc) && !(toolUsesParts() && paintInfo.edge > partsEdge + 1e-6)) return false;
   paintPrepared = true; applyPaint(true); refreshScene();
   return true;
 }
@@ -11227,12 +11282,13 @@ function paintEdgeFor(parts, ops){
   const d = state.paint.detail || "auto";
   if (d === "auto" && !paintNeedsFine(ops) && !paintPrepared) return Infinity;
   let want = PAINT_DETAIL[d] || PAINT_DETAIL.normal, area = 0;
+  if (want > PAINT_DETAIL.normal && (toolUsesParts() || ops.some(opUsesParts))) want = PAINT_DETAIL.normal;   // a part's edge needs at least that
   parts.forEach(p => { const s = p.solid0 || p.solid, P = s.pos, I = s.idx;
     for (let i=0;i<I.length;i+=3){ const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3;
       const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];
       area += Math.hypot(uy*vz-uz*vy, uz*vx-ux*vz, ux*vy-uy*vx)/2; } });
   const floor = Math.sqrt(area/(0.22*PAINT_MAX_TRIS));          // about the finest the triangle budget allows
-  paintInfo.capped = floor > want;
+  paintInfo.capped = floor > want; partsEdge = Math.max(PAINT_DETAIL.normal, floor);
   return Math.max(want, floor);
 }
 function paintTargets(){ const k = state.paint.part; return modelParts.map((p,i) => (k == null || k < 0 || k === i) ? p : null).filter(Boolean); }
@@ -12014,7 +12070,7 @@ function photoNearestFilaments(o){
 const photoInfo = new WeakMap();                     // step -> what the last colouring saw
 function photoLabels(pc, o){
   const fits = o.views.map(photoFitNowFor);
-  const key = JSON.stringify([o.views.map((v, i) => [v.asset, v.cam, fits[i], v.tol, v.ai || "", photoFixKey(v), photoBends(v)]), o.pal, o.fill, o.speck, o.smooth, o.shape !== false, o.shade === true]);
+  const key = JSON.stringify([o.views.map((v, i) => [v.asset, v.cam, fits[i], v.tol, v.ai || "", photoFixKey(v), photoBends(v)]), o.pal, o.fill, o.speck, o.smooth, o.shape !== false, o.shade === true, o.parts === true]);
   if (!pc.photo) pc.photo = new Map();
   let r = pc.photo.get(key); if (r) return r;
   // a big model: the helper thread does the work, and the model keeps its last colours from the photos meanwhile
@@ -12033,7 +12089,8 @@ function photoLabels(pc, o){
   let info = { seen:0, painted:0, n };
   if (views.length && o.pal.length){
     const tmp = new Uint8Array(n).fill(PAINT_LEAVE);
-    info = C.paintFromPhotos(pc.solid, pc.topo, tmp, views, { slots:o.pal.map((_, i) => i), fill:o.fill, speck:o.speck, smooth:o.smooth, shape:o.shape !== false });
+    info = C.paintFromPhotos(pc.solid, pc.topo, tmp, views, { slots:o.pal.map((_, i) => i), fill:o.fill, speck:o.speck, smooth:o.smooth, shape:o.shape !== false,
+      parts:o.parts === true && o.shape !== false && o.fill ? (partCanon(pc).solid === pc.solid ? partsOf(pc) : null) || C.meshParts(pc.solid, pc.topo) : null });
     for (let t=0;t<n;t++) if (tmp[t] !== PAINT_LEAVE) lab[t] = tmp[t];
   }
   r = { lab, info, views:views.length, pal:o.pal.length };
@@ -12081,7 +12138,7 @@ function photoLabelsOnHelper(pc, o, key, fits){
     views.push(v); specs.push(photoHelperView(o, v, f, PHOTO_RES, true));
   });
   const pal = o.pal.length, job = onHelper("photoPaint", [{ pos:pc.solid.pos, idx:pc.solid.idx }, model ? { pos:model.pos, idx:model.idx } : null, specs, o.pal,
-    { slots:o.pal.map((_, i) => i), fill:o.fill, speck:o.speck, smooth:o.smooth, shape:o.shape !== false }]);
+    { slots:o.pal.map((_, i) => i), fill:o.fill, speck:o.speck, smooth:o.smooth, shape:o.shape !== false, parts:o.parts === true && o.shape !== false && o.fill === true }]);
   if (!job) return false;
   photoJobsOut++; pc.photoJobs.set(key, job);
   job.then(res => {
@@ -12132,7 +12189,7 @@ async function photoRepaintNow(){
   await wait();                                                                // the helper thread colouring it
   setBusy(false); pushHistory(); logLine(`Painted in ${Math.round(performance.now() - t0)} ms`);
 }
-function newPhotoOp(){ return { k:"photo", views:[], pal:[], slots:[], colours:clamp(Math.round(state.printer.colors || 4), 2, MAX_SLOTS), use:"photo", fill:true, speck:1, smooth:true, shape:true, shade:true }; }
+function newPhotoOp(){ return { k:"photo", views:[], pal:[], slots:[], colours:clamp(Math.round(state.printer.colors || 4), 2, MAX_SLOTS), use:"photo", fill:true, speck:1, smooth:true, shape:true, shade:true, parts:true }; }
 const photoOpOf = () => { const ops = state.paint.ops; for (let i = ops.length - 1; i >= 0; i--) if (ops[i].k === "photo") return ops[i]; return null; };
 // photos dropped on the Paint tab: kept like pictures, lined up, and the model coloured from them
 const photoInput = Object.assign(document.createElement("input"), { type:"file", accept:"image/png,image/jpeg,image/webp,image/gif", multiple:true, id:"photoInput", className:"vh" });
@@ -12238,7 +12295,16 @@ function runPaintOps(p, pc, ops, B){
       const sl = o.slot === PAINT_LEAVE ? PAINT_LEAVE : S(o.slot);
       // the stroke as the line it was drawn along (Session 41), its copies round the middle and mirrored across
       // it (x = 0), for figures, faces and vases
-      for (const c of C.symmetryCopies(o.pts || [], o.facing || null, o.mirror, o.radial)) C.paintStroke(topo, pc.grid, paint, c.pts, o.r || 3, sl, c.facing, o.edge || 0);
+      // kept inside a part (Session 98): nothing of it lands outside. Until the helper has found the parts, it waits
+      const keep = o.in ? partMask(p, pc, o.in) : null; if (o.in && !keep) continue;
+      for (const c of C.symmetryCopies(o.pts || [], o.facing || null, o.mirror, o.radial)) C.paintStroke(topo, pc.grid, paint, c.pts, o.r || 3, sl, c.facing, o.edge || 0, keep);
+    }
+    else if (o.k === "part"){
+      const inn = partMask(p, pc, o.at), sl = o.slot === PAINT_LEAVE ? PAINT_LEAVE : S(o.slot);
+      if (inn) for (let t=0;t<topo.n;t++) if (inn[t]) paint[t] = sl;
+    }
+    else if (o.k === "parts"){
+      const lab = partLayer(pc, o); if (lab) for (let t=0;t<topo.n;t++) if (paintSlotOk(lab[t])) paint[t] = lab[t];
     }
     else if (o.k === "area"){
       // a box or lasso drawn on the screen: which triangles it takes is kept with the mesh. A mesh cut along the
@@ -12254,10 +12320,86 @@ function runPaintOps(p, pc, ops, B){
       if (tris) for (const t of tris) paint[t] = sl;
     }
     else if (o.k === "fill"){
-      for (const c of C.symmetryCopies([o.p], null, false, o.radial)){ const t0 = nearestTri(pc, c.pts[0]); if (t0 >= 0) C.paintFill(topo, paint, t0, o.slot === PAINT_LEAVE ? PAINT_LEAVE : S(o.slot), o.same ? -1 : (o.angle ?? 30), p.slot); }
+      for (const c of C.symmetryCopies([o.p], o.n || null, false, o.radial)){ const t0 = o.n ? C.nearestFace(pc.solid, topo, c.pts[0], c.facing, 8) : nearestTri(pc, c.pts[0]); if (t0 >= 0) C.paintFill(topo, paint, t0, o.slot === PAINT_LEAVE ? PAINT_LEAVE : S(o.slot), o.same ? -1 : (o.angle ?? 30), p.slot); }
     }
   }
   return paint;
+}
+/* ---- the parts of a model (Session 98) ----
+   C.meshParts groups the model into a tree of possible parts (an eye in a face in a head), from its shape alone. A painted part
+   is remembered by a spot on it and its share of the model's surface, not by triangles: at = [[x,y,z, nx,ny,nz, share, model part], …].
+   Everything is worked out on pc.canon, the mesh at normal detail before any cut (pc itself, mostly), then handed on to
+   the finer mesh and to the one cut along the paint's edges. Past partsHelperMin triangles the helper thread finds the
+   parts: until it has, partsOf gives null, the steps that need them wait, and the model is painted again when they are there. */
+let partsHelperMin = 120000, partJobsOut = 0, partsNow = false;
+const partCanon = pc => { const b = pc.base || pc, c = b.canon || (b.canon = { solid:b.solid, topo:b.topo, map:null }); if (!c.topo) c.topo = C.meshTopology(c.solid); return c; };
+function partsOf(pc){
+  const c = partCanon(pc); if (c.parts) return c.parts;
+  if (!partsNow && !c.onPage && c.topo.n >= partsHelperMin){
+    if (c.job) return null;
+    const q = c.topo; c.job = onHelper("parts", [{ pos:c.solid.pos, idx:c.solid.idx }, { n:q.n, total:q.total, cen:q.cen, nrm:q.nrm, area:q.area, nbr:q.nbr }]);
+    if (c.job){
+      partJobsOut++;
+      c.job.then(R => { c.parts = c.parts || R; }).catch(err => { c.tries = (c.tries || 0) + 1; if (!/replaced/.test(err.message) || c.tries > 3) c.onPage = true; })
+        .finally(() => { c.job = null; partJobsOut--; if (paintOps().some(opUsesParts)) repaint(true); paintDock(); });
+      return null;
+    }
+  }
+  return c.parts = C.meshParts(c.solid, c.topo);
+}
+const partKey = at => JSON.stringify(at), partLayerKey = o => "all:" + JSON.stringify([o.count, o.slots, o.turn || 0]);
+const keepFew = (map, k, v, max) => { map.set(k, v); if (map.size > max) map.delete(map.keys().next().value); return v; };
+// one remembered spot, found again: the part of the tree it means (-1: not on this piece of the model)
+function partNodeAt(p, c, a){
+  const i = modelParts.indexOf(p); if (a[7] !== i && modelParts[a[7]]) return -1;
+  if (!c.nodes) c.nodes = new Map(); const k = a.join(","); if (c.nodes.has(k)) return c.nodes.get(k);
+  const B = C.solidBounds(c.solid), t = C.nearestFace(c.solid, c.topo, a, a.slice(3, 6), 0.03 * Math.hypot(B.mx[0]-B.mn[0], B.mx[1]-B.mn[1], B.mx[2]-B.mn[2]));
+  return keepFew(c.nodes, k, t < 0 ? -1 : C.partNode(c.parts, t, a[6]), 2000);
+}
+// which triangles of a mesh lie in the parts remembered by at (null: not found yet)
+function partMask(p, pc, at){
+  const k = partKey(at); if (pc.masks && pc.masks.has(k)) return pc.masks.get(k);
+  if (pc.borders && pc.borders.has(k)) return keepFew(pc.masks, k, C.valuesInside(pc.solid, pc.borders.get(k)[0]), 200);     // cut along it: by the cut
+  const R = partsOf(pc); if (!R) return null;
+  const c = partCanon(pc); if (!c.masks) c.masks = new Map();
+  let m = c.masks.get(k);
+  if (!m){ m = new Uint8Array(c.topo.n); for (const a of at){ const i = partNodeAt(p, c, a); if (i >= 0) for (const t of C.partTris(R, c.topo, i)) m[t] = 1; } keepFew(c.masks, k, m, 200); }
+  return partOnto(pc, c, m, Uint8Array);
+}
+// an answer for each triangle of the canon mesh, for the triangles of pc
+function partOnto(pc, c, m, Kind){
+  const b = pc.base || pc, map = c.map, sb = pc.base ? pc.srcBase : null; if (!map && !sb) return m;
+  const n = pc.topo.n, out = new Kind(n); for (let t=0;t<n;t++){ const u = sb ? sb[t] : t; out[t] = m[map ? map[u] : u]; }
+  return out;
+}
+function partBorder(p, pc, at){
+  if (!pc.cutAt) pc.cutAt = new Map(); const k = partKey(at); if (pc.cutAt.has(k)) return pc.cutAt.get(k);
+  const m = partMask(p, pc, at); if (!m || !m.includes(1)) return null;
+  return keepFew(pc.cutAt, k, [C.labelValues(pc.solid, m, 1)], 200);
+}
+// the whole model in parts, each in its filament: which filament every triangle gets
+function partLayer(pc, o){
+  const k = partLayerKey(o); if (pc.masks && pc.masks.has(k)) return pc.masks.get(k);
+  if (pc.borders && pc.borders.has(k)){
+    // cut along the colours' borders: each triangle takes the colour it is furthest inside of
+    const f = pc.borders.get(k), I = pc.solid.idx, out = new Uint8Array(pc.topo.n);
+    for (let t=0;t<out.length;t++){ let b = 0, bv = Infinity; for (const q of f){ const v = q.v[I[3*t]] + q.v[I[3*t+1]] + q.v[I[3*t+2]]; if (v < bv){ bv = v; b = q.slot; } } out[t] = b; }
+    return keepFew(pc.masks, k, out, 200);
+  }
+  const R = partsOf(pc), slots = (o.slots || []).filter(paintSlotOk); if (!R || !slots.length) return null;
+  const c = partCanon(pc); if (!c.masks) c.masks = new Map(); let m = c.masks.get(k);
+  if (!m){
+    if (!c.split || c.split.count !== o.count) c.split = Object.assign(C.partSplit(R, c.topo, o.count), { count:o.count });
+    const turn = (o.turn || 0) % slots.length, col = C.partColours(R, c.topo, c.split, slots.slice(turn).concat(slots.slice(0, turn)));
+    m = new Uint8Array(c.topo.n); for (let t=0;t<m.length;t++) m[t] = col[c.split.parts[c.split.id[t]].group];
+    keepFew(c.masks, k, m, 200);
+  }
+  return partOnto(pc, c, m, Uint8Array);
+}
+function partLayerBorders(pc, o){
+  if (!pc.cutAt) pc.cutAt = new Map(); const k = partLayerKey(o); if (pc.cutAt.has(k)) return pc.cutAt.get(k);
+  const m = partLayer(pc, o); if (!m) return null;
+  return keepFew(pc.cutAt, k, [...new Set(m)].map(s => Object.assign(C.labelValues(pc.solid, m, s), { slot:s })), 200);
 }
 function nearestTri(pc, pt){
   if (!Array.isArray(pt)) return -1;
@@ -12277,14 +12419,18 @@ const SHARP_NOW_TRIS = 60000;                       // smaller models are cut at
 const picFieldCache = new WeakMap();
 function picFields(pic){ let f = picFieldCache.get(pic); if (!f){ f = C.pictureFields(pic); picFieldCache.set(pic, f); } return f; }
 function sharpKey(ops){
-  const list = ops.filter(o => o.k === "brush" || o.k === "picture" || o.k === "area");
+  const list = ops.filter(o => o.k === "brush" || o.k === "picture" || o.k === "area" || o.k === "part" || o.k === "parts");
   if (!list.length) return "";
-  return JSON.stringify(list.map(o => o.k === "brush" ? [o.pts, o.r, o.mirror, o.radial] : o.k === "area" ? [o.m, o.poly] : [o.item, (state.items[o.item] || {})._imgKey, o.dir, o.wrap, o.scale, o.dx, o.dy, o.turn, o.start, (state.items[o.item] || {}).skip])) + "|" + state.slots.map(s => s.hex).join(",");
+  return JSON.stringify(list.map(o => o.k === "brush" ? [o.pts, o.r, o.mirror, o.radial, o.in] : o.k === "part" ? [o.at] : o.k === "parts" ? [o.count, o.slots, o.turn] : o.k === "area" ? [o.m, o.poly] : [o.item, (state.items[o.item] || {})._imgKey, o.dir, o.wrap, o.scale, o.dx, o.dy, o.turn, o.start, (state.items[o.item] || {}).skip])) + "|" + state.slots.map(s => s.hex).join(",");
 }
-function sharpenPart(pc, ops, key, B){
-  const ed = C.meshEditor(pc.solid), cap = PAINT_MAX_TRIS * 1.15;
+function sharpenPart(p, pc, ops, key, B){
+  const ed = C.meshEditor(pc.solid), cap = PAINT_MAX_TRIS * 1.15, borders = new Map();
+  // a part's border: worked out on the mesh as smooth values at its corners, and cut along those (Session 98)
+  const cutParts = (k, make) => { if (borders.has(k)) return; const f = make(); if (!f) return; const own = f.map(q => ({ v:q.v, n:q.n, slot:q.slot })); own.forEach(q => ed.cutValues(q)); borders.set(k, own); };
   for (const o of ops){
     if (ed.tris() > cap) break;
+    if (o.k === "part" || (o.k === "brush" && o.in)) cutParts(partKey(o.at || o.in), () => partBorder(p, pc, o.at || o.in));
+    if (o.k === "parts") cutParts(partLayerKey(o), () => partLayerBorders(pc, o));
     if (o.k === "brush") for (const c of C.symmetryCopies(o.pts || [], o.facing || null, o.mirror, o.radial)){ const sf = C.strokeField(c.pts, o.r || 3); ed.cutField(sf.f, sf.box); }
     else if (o.k === "area" && Array.isArray(o.m) && Array.isArray(o.poly) && o.poly.length >= 3) ed.cutField(C.areaField(o.m, o.poly));
     else if (o.k === "picture"){
@@ -12295,22 +12441,24 @@ function sharpenPart(pc, ops, key, B){
       for (const k of F.labels) if (k !== -1) ed.cutField((x, y, z) => { const q = uv(x, y, z, pic); return F.at(k, q[0], q[1]); });
     }
   }
+  borders.forEach(own => own.forEach(q => ed.carry(q)));
   const solid = ed.solid(), srcBase = ed.source();
-  return { key, solid, topo:C.meshTopology(solid), src: pc.src ? Int32Array.from(srcBase, t => pc.src[t]) : srcBase, base:pc, srcBase, grid:null };
+  return { key, solid, topo:C.meshTopology(solid), src: pc.src ? Int32Array.from(srcBase, t => pc.src[t]) : srcBase, base:pc, srcBase, grid:null, borders, masks:new Map() };
 }
 let sharpTimer = 0, sharpNow = false;
 function scheduleSharpen(){
   clearTimeout(sharpTimer);
   sharpTimer = setTimeout(function go(){
     if (busy || stroke){ sharpTimer = setTimeout(go, 300); return; }
-    sharpTimer = 0; sharpNow = true; try { applyPaint(true); refreshScene(); runChecks(); } finally { sharpNow = false; }
+    sharpTimer = 0; sharpNow = true; try { applyPaint(true); refreshScene(); runChecks(); paintDock(); } finally { sharpNow = false; }
   }, 500);
 }
 // before a download: any cut still waiting is made now
 function flushSharpen(){
-  if (!sharpTimer) return;
+  const waiting = partJobsOut > 0 && paintOps().some(opUsesParts);      // parts the helper is still looking for: found here
+  if (!sharpTimer && !waiting) return;
   clearTimeout(sharpTimer); sharpTimer = 0;
-  sharpNow = true; try { applyPaint(true); } finally { sharpNow = false; }
+  sharpNow = true; partsNow = true; try { applyPaint(true); } finally { sharpNow = false; partsNow = false; }
 }
 // after a build (or when only the paint changed): refine and cut where needed, then replay the steps
 let paintRev = 0;
@@ -12338,19 +12486,27 @@ function applyPaint(repaintOnly){
       if (hit){ pc = hit; paintByContent.delete(ck); paintByContent.set(ck, hit); }
       else {
         const ed = C.meshEditor(p.solid0);
-        if (isFinite(L)) ed.refine(L, PAINT_MAX_TRIS);
-        if (targets.includes(p) && cuts.length) ed.cutMany(1, cuts);
+        // the model's parts are always found on the mesh at normal detail, before any cut (canon), so that a painted part stays
+        // the same part when the detail or the height bands change (Session 98); finer triangles know which of those they lie in
+        const E1 = partsEdge, cutting = targets.includes(p) && cuts.length > 0; let canon = null;
+        if (isFinite(L)){
+          if (L < E1 - 1e-6){ ed.refine(E1, PAINT_MAX_TRIS); canon = ed.solid(); ed.mark(); ed.refine(L, PAINT_MAX_TRIS); }
+          else { ed.refine(L, PAINT_MAX_TRIS); if (cutting){ canon = ed.solid(); ed.mark(); } }
+        }
+        if (cutting) ed.cutMany(1, cuts);
         const solid = ed.solid();
         pc = { key, solid, topo:C.meshTopology(solid), grid:null, src:ed.source() };
+        if (canon) pc.canon = { solid:canon, topo:null, map:ed.sinceMark() };
         if (ck){ paintByContent.set(ck, pc); while (paintByContent.size > PAINT_KEPT) paintByContent.delete(paintByContent.keys().next().value); }
       }
       paintCache.set(p.solid0, pc);
     }
     let use = pc;
-    const sk = state.paint.sharp !== false && targets.includes(p) ? sharpKey(ops) : "";
+    let sk = state.paint.sharp !== false && targets.includes(p) ? sharpKey(ops) : "";
+    if (sk && ops.some(opUsesParts) && !partsOf(pc)) sk += "|parts to come";      // cut again once the helper has found them
     if (sk){
       if (pc.sharp && pc.sharp.key === sk) use = pc.sharp;
-      else if (sharpNow || pc.topo.n < SHARP_NOW_TRIS){ pc.sharp = sharpenPart(pc, ops, sk, B); use = pc.sharp; }
+      else if (sharpNow || pc.topo.n < SHARP_NOW_TRIS){ pc.sharp = sharpenPart(p, pc, ops, sk, B); use = pc.sharp; }
       else { pc.sharp = null; scheduleSharpen(); }
     }
     if (p.solid !== use.solid) geomChanged = true;
@@ -12400,7 +12556,7 @@ let repaintTimer = 0;
 function repaint(now){
   clearTimeout(repaintTimer);
   const go = () => { if (busy){ repaintTimer = setTimeout(go, 120); return; }
-    applyPaint(true); refreshScene(); runChecks(); updatePaintSummary(); };
+    applyPaint(true); refreshScene(); runChecks(); updatePaintSummary(); paintDock(); };
   if (now) go(); else repaintTimer = setTimeout(go, 60);
 }
 function paintChanged(){ repaint(); pushHistory(); }
@@ -12419,9 +12575,10 @@ function paintControls(){
   controls.mouseButtons = on ? { LEFT:-1, MIDDLE:THREE.MOUSE.PAN, RIGHT:THREE.MOUSE.ROTATE } : { LEFT:THREE.MOUSE.ROTATE, MIDDLE:THREE.MOUSE.DOLLY, RIGHT:THREE.MOUSE.PAN };
   controls.touches = on ? { ONE:-1, TWO:THREE.TOUCH.DOLLY_PAN } : { ONE:THREE.TOUCH.ROTATE, TWO:THREE.TOUCH.DOLLY_PAN };
   renderer.domElement.style.cursor = on ? "crosshair" : paintHold ? "grab" : "";
-  if (!on){ brushRing.visible = false; brushPreview.visible = false; }
+  if (!on){ brushRing.visible = false; brushPreview.visible = false; partGlow.visible = false; partPick.hot = null; }
   const mv = $("#paintMove");
   if (mv){ mv.hidden = tab !== "paint"; mv.setAttribute("aria-pressed", String(tab === "paint" && (paintUI.tool === "view" || paintHold))); }
+  paintDock();
 }
 // the floating Move button: the view tool and back to the brush (or whatever was in hand), without the panel
 let paintBeforeMove = "brush";
@@ -12440,14 +12597,17 @@ function stopGlide(){
   controls.enableDamping = false; controls.update();                // drops what was left of the glide...
   camera.position.copy(p); controls.target.copy(t); controls.update(); controls.enableDamping = true;   // ...and stays put
 }
-const PAINT_ON_MODEL = new Set(["brush", "erase", "fill", "pick", "recolour"]);
+const PAINT_ON_MODEL = new Set(["brush", "erase", "fill", "pick", "recolour", "part"]);
+// tools that paint with a click, so that a drag can turn the view on the model as well (Session 98): Part, and Fill with a
+// finger (before, the first finger of a pinch filled something)
+const tapTool = e => paintUI.tool === "part" || (paintUI.tool === "fill" && (e.pointerType === "touch" || e.touchType != null || e.radiusX != null));
 view.addEventListener("pointerdown", e => {
   if (e.target !== renderer.domElement) return;
   if (e.pointerType === "touch") touchesDown.add(e.pointerId);
   if (!painting()) return;
   if (touchesDown.size > 1){ cancelStroke(); return; }
   if (e.button !== 0 || !PAINT_ON_MODEL.has(paintUI.tool)) { controls.mouseButtons.LEFT = -1; controls.touches.ONE = -1; return; }
-  const off = !paintHit(e);
+  const off = tapTool(e) || !paintHit(e);
   controls.mouseButtons.LEFT = off ? THREE.MOUSE.ROTATE : -1;
   controls.touches.ONE = off ? THREE.TOUCH.ROTATE : -1;
   if (!off) stopGlide();
@@ -12455,7 +12615,7 @@ view.addEventListener("pointerdown", e => {
 // touch events may come before the pointer events, so a touch decides it again from where the finger is
 view.addEventListener("touchstart", e => {
   if (e.target !== renderer.domElement || !painting() || e.touches.length !== 1) return;
-  const off = !PAINT_ON_MODEL.has(paintUI.tool) ? false : !paintHit(e.touches[0]);
+  const off = !PAINT_ON_MODEL.has(paintUI.tool) ? false : tapTool(e.touches[0]) || !paintHit(e.touches[0]);
   controls.touches.ONE = off ? THREE.TOUCH.ROTATE : -1;
   if (!off) stopGlide();
 }, { capture:true, passive:true });
@@ -12480,7 +12640,7 @@ function paintHit(e){
   const local = mesh.worldToLocal(hit.point.clone());
   const dir = ray.ray.direction.clone().transformDirection(inv);
   const wn = hit.face ? hit.face.normal.clone().transformDirection(mesh.matrixWorld) : new THREE.Vector3(0,1,0);
-  return { part:mesh.userData.part, p:[local.x, local.y, local.z], dir:[dir.x, dir.y, dir.z], world:hit.point.clone(), wn, face:hit.faceIndex };
+  return { part:mesh.userData.part, p:[local.x, local.y, local.z], dir:[dir.x, dir.y, dir.z], world:hit.point.clone(), wn, fn:hit.face ? hit.face.normal.clone() : new THREE.Vector3(0,1,0), face:hit.faceIndex };
 }
 // the filament a spot on the model prints in (its paint, or its part's own filament)
 function colourAt(h){
@@ -12508,31 +12668,222 @@ function paintRecolour(h){
 const brushPreview = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:0.55, depthWrite:false,
   polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2, side:THREE.DoubleSide }));
 brushPreview.renderOrder = 7; brushPreview.visible = false;
+// a softer light for what goes with it: the part the brush is kept inside, or the parts like the one just painted
+const partGlow = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color:0xffffff, transparent:true, opacity:0.42, depthWrite:false,
+  polygonOffset:true, polygonOffsetFactor:-1, polygonOffsetUnits:-1, side:THREE.DoubleSide }));
+partGlow.renderOrder = 6; partGlow.visible = false;
 let previewCount = 0;
 function previewTris(h){
   const p = h && modelParts[h.part];
   if (!p || !p.pc || !p.paint || !paintTargets().includes(p)) return null;
   if (!p.pc.grid) p.pc.grid = C.triangleGrid(p.pc.topo, Math.max(1, paintUI.r));
-  const set = new Set(), facing = paintUI.facing ? h.dir : null;
-  for (const c of C.symmetryCopies([h.p], facing, paintUI.mirror, paintUI.radial)) for (const t of C.brushTris(p.pc.topo, p.pc.grid, c.pts[0], paintUI.r, c.facing, paintUI.smart ? paintUI.edge : 0)) set.add(t);
+  const set = new Set(), facing = paintUI.facing ? h.dir : null, hot = paintUI.inside ? partHover(h) : null, keep = hot ? partMask(p, p.pc, partSpots(hot)) : null;
+  if (paintUI.inside && !keep) return null;
+  for (const c of C.symmetryCopies([h.p], facing, paintUI.mirror, paintUI.radial)) for (const t of C.brushTris(p.pc.topo, p.pc.grid, c.pts[0], paintUI.r, c.facing, paintUI.smart ? paintUI.edge : 0, keep)) set.add(t);
   return { part:p, tris:[...set] };
 }
-function showPreview(h){
-  if (h && !stroke && (paintUI.tool === "brush" || paintUI.tool === "erase") && !modelParts[h.part]?.pc && preparePaint()) return;   // shown from the next move
-  const r = !stroke && (paintUI.tool === "brush" || paintUI.tool === "erase") ? previewTris(h) : null;
-  previewCount = r ? r.tris.length : 0;
-  if (!r || !r.tris.length){ brushPreview.visible = false; return; }
-  const P = r.part.solid.pos, I = r.part.solid.idx, pos = new Float32Array(r.tris.length * 9);
-  r.tris.forEach((t, j) => { for (let k=0;k<3;k++){ const v = I[3*t+k]*3; pos[9*j+3*k] = P[v]; pos[9*j+3*k+1] = P[v+1]; pos[9*j+3*k+2] = P[v+2]; } });
-  brushPreview.geometry.dispose(); brushPreview.geometry = new THREE.BufferGeometry(); brushPreview.geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  // the brush colour moved a third of the way to white (or, for a light colour, to black): it shows even
-  // over paint of the same colour
-  const col = new THREE.Color(paintUI.tool === "erase" ? "#ffffff" : (state.slots[paintUI.slot] || {}).hex || "#ffffff"), light = 0.2126*col.r + 0.7152*col.g + 0.0722*col.b;
-  brushPreview.material.color.copy(col).lerp(new THREE.Color(light > 0.6 ? 0x000000 : 0xffffff), 0.35);
-  const mesh = modelGroup.children.find(m => m.userData.part === h.part);
-  if (mesh && brushPreview.parent !== mesh) mesh.add(brushPreview);
-  brushPreview.visible = !!mesh;
+// what a fill would take, before the click (Session 98)
+let fillSeen = null;
+function fillLit(h){
+  const p = h && modelParts[h.part]; if (!p || !p.pc || !p.paint || h.face == null || !paintTargets().includes(p)) return null;
+  const key = [paintRev, paintUI.fill, paintUI.angle, h.part].join("|");
+  if (!fillSeen || fillSeen.key !== key || !fillSeen.in[h.face]){
+    const tris = C.fillTris(p.pc.topo, p.paint, h.face, paintUI.fill === "same" ? -1 : paintUI.angle, p.slot), inn = new Uint8Array(p.pc.topo.n); for (const t of tris) inn[t] = 1;
+    fillSeen = { key, in:inn, tris, id:"fill" + (++litSeq) };
+  }
+  return { part:p, tris:fillSeen.tris, id:fillSeen.id };
 }
+let litSeq = 0;
+// triangles of a mesh lit up on model part i, in colour hex moved towards white or black so that it shows over the same colour
+function lightUp(m, i, r, hex, mix){
+  if (!r || !r.tris.length){ m.visible = false; return; }
+  const mesh = modelGroup.children.find(q => q.userData.part === i); if (!mesh){ m.visible = false; return; }
+  if (!r.id || m.userData.lit !== r.id){
+    const sol = r.solid || r.part.solid, P = sol.pos, I = sol.idx, pos = new Float32Array(r.tris.length * 9); let j = 0;
+    for (const t of r.tris) for (let k=0;k<3;k++){ const v = I[3*t+k]*3; pos[j++] = P[v]; pos[j++] = P[v+1]; pos[j++] = P[v+2]; }
+    m.geometry.dispose(); m.geometry = new THREE.BufferGeometry(); m.geometry.setAttribute("position", new THREE.BufferAttribute(pos, 3)); m.userData.lit = r.id || null;
+  }
+  const col = new THREE.Color(hex), light = 0.2126*col.r + 0.7152*col.g + 0.0722*col.b;
+  m.material.color.copy(col).lerp(new THREE.Color(light > 0.6 ? 0x000000 : 0xffffff), mix);
+  if (m.parent !== mesh) mesh.add(m);
+  m.visible = true;
+}
+const brushHex = () => paintUI.tool === "erase" || (paintUI.tool === "part" && paintUI.rubOut) ? "#ffffff" : (state.slots[paintUI.slot] || {}).hex || "#ffffff";
+function showPreview(h){
+  const tool = paintUI.tool, shows = ["brush","erase","fill","part"].includes(tool);
+  if (h && !stroke && shows && (!modelParts[h.part]?.pc || toolUsesParts()) && preparePaint()) return;   // shown from the next move
+  const r = stroke || !shows ? null : tool === "part" ? partInHand() ? null : partLit(partHover(h)) : tool === "fill" ? fillLit(h) : previewTris(h);
+  previewCount = r ? r.tris.length : 0;
+  lightUp(brushPreview, h && h.part, r, brushHex(), 0.35);
+  if (!stroke) showGlow(h);
+}
+
+/* ---- the Part tool (Session 98) ----
+   Point at the model and the part you probably mean lights up: an ear, an arm, a boot. − and + take the next smaller or
+   bigger part round the same spot (partStops), a click paints it, and the parts that match it (the other arm, both eyes)
+   are offered with one more click. Until the pointer moves on, − and + also change the part just painted. */
+const partPick = { hot:null, last:null, cost:null, timer:0 };
+// the part under the pointer: { part, i (which model part), c (its mesh), R (its tree), t, stops, at (which of the sizes), nodes }
+function partHover(h){
+  const p = h && modelParts[h.part]; if (!p || !p.pc || h.face == null || !paintTargets().includes(p)) return partPick.hot = null;
+  const R = partsOf(p.pc); if (!R) return partPick.hot = null;
+  const c = partCanon(p.pc), was = partPick.hot; let t = h.face; if (p.pc.base) t = p.pc.srcBase[t]; if (c.map) t = c.map[t];
+  if (!(t >= 0 && t < R.n)) return partPick.hot = null;
+  const syms = (paintUI.mirror ? 1 : 0) + "/" + paintUI.radial;
+  if (was && was.R === R && was.syms === syms && (was.t === t || (was.sized && C.partHas(R, was.stops[was.at].node, t)))) return was;   // still on it: the size picked stays
+  const stops = C.partStops(R, t);
+  return partPick.hot = partCopies({ part:p, i:h.part, c, R, t, stops, at:C.partGuess(R, stops), sized:false, syms });
+}
+// the part, and its copies when strokes are mirrored or repeated round the middle
+function partCopies(q){
+  const node = q.stops[q.at].node, T = q.c.topo, cen = [0,1,2].map(k => T.cen[3*q.t+k]), nrm = [0,1,2].map(k => T.nrm[3*q.t+k]);
+  q.spots = [[node, q.t]];
+  if (paintUI.mirror || paintUI.radial > 1){
+    const B = C.solidBounds(q.c.solid), far = 0.05 * Math.hypot(B.mx[0]-B.mn[0], B.mx[1]-B.mn[1], B.mx[2]-B.mn[2]);
+    C.symmetryCopies([cen], nrm, paintUI.mirror, paintUI.radial).slice(1).forEach(k => {
+      const t = C.nearestFace(q.c.solid, T, k.pts[0], k.facing, far); if (t < 0) return;
+      const n = C.partNode(q.R, t, q.R.A[node]/q.R.total); if (n >= 0 && !q.spots.some(z => z[0] === n)) q.spots.push([n, t]);
+    });
+  }
+  q.key = null; return q;
+}
+// as they are written in a paint step
+const partSpot = (q, node, t) => { const T = q.c.topo; return [...[0,1,2].map(k => +T.cen[3*t+k].toFixed(3)), ...[0,1,2].map(k => +T.nrm[3*t+k].toFixed(3)), +(q.R.A[node]/q.R.total).toPrecision(6), q.i]; };
+const partSpots = q => q.at_ && q.at_.key === q.spots.map(z => z[0]).join() ? q.at_.list : (q.at_ = { key:q.spots.map(z => z[0]).join(), list:q.spots.map(z => partSpot(q, z[0], z[1])) }).list;
+let partTree = 0; const partTreeId = R => R.id || (R.id = ++partTree);
+function partTrisOf(q, nodes){ const out = []; for (const n of nodes) for (const t of C.partTris(q.R, q.c.topo, n)) out.push(t); return out; }
+function partLit(q){ if (!q) return null; const nodes = q.spots.map(z => z[0]); return { part:q.part, solid:q.c.solid, tris:partTrisOf(q, nodes), id:"part" + partTreeId(q.R) + ":" + nodes.join() }; }
+// the softer light: the part the brush stays inside, or the ones like the part just painted
+function showGlow(h){
+  const L = partPick.last;
+  if (paintUI.tool === "part" && L && L.twins.length){ lightUp(partGlow, L.q.i, { part:L.q.part, solid:L.q.c.solid, tris:partTrisOf(L.q, L.twins), id:"twins" + partTreeId(L.q.R) + ":" + L.twins.join() }, brushHex(), 0.5); return; }
+  const inside = paintUI.inside && (paintUI.tool === "brush" || paintUI.tool === "erase");
+  if (inside && h && partPick.hot) lightUp(partGlow, h.part, partLit(partPick.hot), brushHex(), 0.6);
+  else partGlow.visible = false;
+}
+// is the part just painted still the one in hand (− and + change it)?
+function partLastOn(){ const L = partPick.last; if (L && (paintUI.tool !== "part" || !state.paint.ops.includes(L.op))) partPick.last = null; return partPick.last; }
+const partInHand = () => { const L = partLastOn(); return L && !L.moved ? L : null; };
+// the parts like this one that are not in this colour already
+function partLike(q, slot){
+  const own = q.spots.map(z => z[0]), out = C.partTwins(q.R, q.c.topo, own[0], 40).map(w => w.node).filter(n => !own.some(o => o === n || (q.R.lo[o] < q.R.hi[n] && q.R.lo[n] < q.R.hi[o])));
+  const p = q.part; if (!out.length || !p.paint || !p.pc) return out;
+  const mark = new Int16Array(q.R.n), all = new Float64Array(out.length + 1), done = new Float64Array(out.length + 1), T = p.pc.topo;
+  out.forEach((n, j) => { for (const t of C.partTris(q.R, q.c.topo, n)) mark[t] = j + 1; });
+  for (let t=0;t<T.n;t++){ let u = p.pc.base ? p.pc.srcBase[t] : t; if (q.c.map) u = q.c.map[u]; const j = mark[u]; if (!j) continue; all[j] += T.area[t]; if (p.paint[t] === slot) done[j] += T.area[t]; }
+  return out.filter((n, j) => !(done[j+1] > 0.9*all[j+1]));
+}
+function partPaint(h){
+  const q = partHover(h);
+  if (!q){ if (h && modelParts[h.part] && modelParts[h.part].pc && !partsOf(modelParts[h.part].pc)) notify("Still finding the parts of this model. Try again in a moment."); return false; }
+  if (state.paint.on === false) state.paint.on = true;
+  const slot = paintUI.rubOut ? PAINT_LEAVE : paintUI.slot, twins = partLike(q, slot), op = { k:"part", at:partSpots(q).slice(), slot };
+  if (paintUI.same){ twins.forEach(n => op.at.push(partSpot(q, n, C.partSpot(q.R, q.c.topo, n)))); twins.length = 0; }
+  state.paint.ops.push(op);
+  partPick.last = { op, q, twins }; repaint(true); pushHistory(); showGlow(h);
+  return true;
+}
+// smaller (−1) or bigger (+1): the part just painted, or the one lit up
+function partStep(d){
+  const L = partInHand(), q = L ? L.q : partPick.hot; if (!q) return false;
+  const at = clamp(q.at + d, 0, q.stops.length - 1); if (at === q.at) return false;
+  q.at = at; q.sized = true; partCopies(q);
+  if (L){
+    L.op.at = partSpots(q).slice(); L.twins = [];
+    repaint(true); L.twins = partLike(q, L.op.slot); pushHistory();
+  }
+  partPick.hot = q; if (!L) lightUp(brushPreview, q.i, partLit(q), brushHex(), 0.35); showGlow(null); partCostSoon(); paintDock();
+  return true;
+}
+// the matching parts too (the suggestion), or not
+function partTakeTwins(yes){
+  const L = partLastOn(); if (!L || !L.twins.length) return false;
+  const add = L.twins; L.twins = [];
+  if (yes){ add.forEach(n => L.op.at.push(partSpot(L.q, n, C.partSpot(L.q.R, L.q.c.topo, n)))); repaint(true); pushHistory(); }
+  showGlow(null); paintDock(); return true;
+}
+/* what a part would cost: the colour changes the print has now, and with the part under the pointer in the brush's colour (every layer
+   that gains a filament changes to it and back). Worked out when the pointer rests, on the model as it prints. */
+let costFrame = { key:"", pos:null };
+function partCost(q){
+  const P = state.printer; if (!(P.colors > 1) || !q || !q.part.paint || q.part.pc.topo.n > 500000) return null;
+  const h = P.layer || 0.2, p = q.part, slot = paintUI.rubOut ? p.slot : paintUI.slot, list = printedParts();
+  if (costFrame.key !== frameKey() + "|" + paintRev || costFrame.solid !== p.solid) costFrame = { key:frameKey() + "|" + paintRev, solid:p.solid, pos:printFrame(p, p.solid).pos, now:C.colourChanges(C.layerSlots(list, h)).changes };
+  const mark = new Uint8Array(q.R.n), paint = p.paint.slice(); for (const t of partTrisOf(q, q.spots.map(z => z[0]))) mark[t] = 1;
+  for (let t=0;t<paint.length;t++){ let u = p.pc.base ? p.pc.srcBase[t] : t; if (q.c.map) u = q.c.map[u]; if (mark[u]) paint[t] = slot; }
+  const then = C.colourChanges(C.layerSlots(list.map((x, i) => i === q.i ? { pos:costFrame.pos, idx:p.solid.idx, paint, slot:p.slot } : x), h)).changes;
+  return { more:then - costFrame.now, grams:(then - costFrame.now)*(P.purge ?? 0.4) };
+}
+function partCostSoon(){
+  clearTimeout(partPick.timer); partPick.cost = null;
+  partPick.timer = setTimeout(() => { if (paintUI.tool !== "part" || tab !== "paint" || busy || !partPick.hot || partInHand()) return; try { partPick.cost = partCost(partPick.hot); } catch (err){ partPick.cost = null; } paintDock(); }, 220);
+}
+
+/* the paint tools on the view itself (Session 98): the tools, the colours, smaller and bigger, what the Part tool suggests */
+let dockSig = "";
+const DOCK_TOOLS = [["part","✨","Part","Part: point at an arm, an ear or a boot and click (key P)"],["brush","🖌","Brush","Brush (key B)"],["fill","🪣","Fill","Fill (key F)"],["erase","⌫","Eraser","Eraser (key E)"]];
+function dockStep(){
+  const t = paintUI.tool;
+  if (t === "part"){ const L = partInHand(), q = L ? L.q : partPick.hot; return { label:q ? `Size ${q.at + 1} of ${q.stops.length}` : "Part size", less:"A smaller part (key −)", more:"A bigger part (key +)", off:!q, lo:!q || q.at === 0, hi:!q || q.at === q.stops.length - 1 }; }
+  if (t === "brush" || t === "erase") return { label:`${paintUI.r} mm`, less:"A smaller brush (key −)", more:"A bigger brush (key +)", lo:paintUI.r <= 0.5, hi:paintUI.r >= 30 };
+  if (t === "fill" && paintUI.fill === "smooth") return { label:`to ${paintUI.angle}° edges`, less:"Stop at softer edges: a smaller area (key −)", more:"Only stop at sharper edges: a bigger area (key +)", lo:paintUI.angle <= 5, hi:paintUI.angle >= 89 };
+  return null;
+}
+function toolStep(d){
+  const t = paintUI.tool;
+  if (t === "part") return partStep(d);
+  if (t === "fill"){ paintUI.angle = clamp(paintUI.angle + 5*d, 5, 89); fillSeen = null; brushPreview.visible = false; } else paintUI.r = clamp(paintUI.r + 0.5*d, 0.5, 30);
+  renderTab(); paintDock(); return true;
+}
+// take up a tool, from the panel, the dock or a key
+function pickTool(t){
+  if (t === "pick" || t === "recolour"){ if (paintUI.tool === "brush" || paintUI.tool === "fill") paintUI.lastTool = paintUI.tool; }
+  if (t !== paintUI.tool) partPick.last = null;
+  paintUI.tool = t; paintControls(); renderTab(); partsAhead();
+}
+// the parts found before they are asked for, once the panel has been drawn
+function partsAhead(){
+  if (!toolUsesParts() || !modelParts.length) return;
+  setTimeout(() => { if (!toolUsesParts() || busy) return; preparePaint(); paintTargets().forEach(p => { if (p.pc) partsOf(p.pc); }); paintDock(); }, 40);
+}
+function paintDock(){
+  const d = $("#paintDock"); if (!d) return;
+  const on = tab === "paint" && modelParts.length > 0, st = d.closest(".stage");
+  d.hidden = !on; st.classList.toggle("painting", on); if (!on){ dockSig = ""; return; }
+  const L = partLastOn(), step = dockStep(), hand = partInHand(), brushy = paintUI.tool === "brush" || paintUI.tool === "erase", twins = L ? L.twins.length : 0;
+  const wait = toolUsesParts() && paintTargets().some(p => p.pc && partCanon(p.pc).job), cost = paintUI.tool === "part" && !hand ? partPick.cost : null;
+  const say = wait ? "Finding the parts of this model…"
+    : twins ? `${twins === 1 ? "One more part" : `${twins} more parts`} like this`
+    : cost && Math.abs(cost.more) >= 1 ? (cost.more > 0 ? `Adds about ${cost.more.toLocaleString()} colour change${cost.more === 1 ? "" : "s"} (${Math.round(cost.grams)} g)` : `Saves about ${(-cost.more).toLocaleString()} colour change${cost.more === -1 ? "" : "s"}`)
+    : cost ? "No extra colour changes" : "";
+  const sig = JSON.stringify([paintUI.tool, paintUI.slot, state.slots.map(q => [q.hex, q.name]), step, paintUI.inside, say, twins > 0, paintUI.rubOut]);
+  if (sig === dockSig) return; dockSig = sig;
+  const had = d.contains(document.activeElement) ? document.activeElement.dataset.d : null;
+  const el = (tag, cls, k, text, title) => { const b = document.createElement(tag); if (cls) b.className = cls; if (k) b.dataset.d = k; if (text != null) b.textContent = text; if (title){ b.title = title; b.setAttribute("aria-label", title); } return b; };
+  const sayBox = d.querySelector(".pd-say"); sayBox.hidden = !say; sayBox.textContent = ""; sayBox.appendChild(el("span", "", "", say));
+  if (twins){
+    const y = el("button", "yes", "twins", twins === 1 ? "Paint it too" : "Paint them too"), n = el("button", "no", "notwins", "✕", "No, only this one (Esc)");
+    y.title = "Or press Enter"; y.onclick = () => partTakeTwins(true); n.onclick = () => partTakeTwins(false); sayBox.append(y, n);
+  }
+  const tools = d.querySelector(".pd-tools"); tools.textContent = "";
+  DOCK_TOOLS.forEach(([k, icon, name, title]) => { const b = el("button", "pd-tool", "t-" + k, null, title); b.append(el("span", "ic", "", icon), el("span", "tx", "", name)); b.setAttribute("aria-pressed", String(paintUI.tool === k)); b.onclick = () => pickTool(k); tools.appendChild(b); });
+  const cols = d.querySelector(".pd-colours"); cols.textContent = "";
+  state.slots.forEach((q, i) => { const b = el("button", "pd-sw", "c" + i, null, `${q.name} (key ${i + 1})`), w = el("span", "sw"); w.setAttribute("style", swatchStyle(i, q.hex)); b.appendChild(w);
+    b.setAttribute("aria-pressed", String(paintUI.slot === i && paintUI.tool !== "erase" && !(paintUI.tool === "part" && paintUI.rubOut)));
+    b.onclick = () => { paintUI.slot = i; if (paintUI.tool === "part") paintUI.rubOut = false; if (paintUI.tool === "erase" || paintUI.tool === "view") paintUI.tool = "brush"; paintControls(); renderTab(); }; cols.appendChild(b); });
+  const sb = d.querySelector(".pd-step"); sb.textContent = ""; sb.hidden = !step;
+  if (step){ const a = el("button", "", "less", "−", step.less), z = el("button", "", "more", "+", step.more); a.disabled = step.lo; z.disabled = step.hi; a.onclick = () => toolStep(-1); z.onclick = () => toolStep(1); sb.append(a, el("span", "", "", step.label), z); }
+  const ins = d.querySelector(".pd-inside"); ins.hidden = !brushy; ins.setAttribute("aria-pressed", String(paintUI.inside));
+  if (had){ const f = d.querySelector(`[data-d="${had}"]`); if (f && !f.disabled) f.focus({ preventScroll:true }); }
+  fitDock();
+}
+// one row when it fits: with little room only the tool in hand keeps its name, with less none does
+function fitDock(){
+  const d = $("#paintDock"), m = d && !d.hidden && d.querySelector(".pd-main"); if (!m) return;
+  d.classList.remove("tight", "tighter"); if (m.offsetHeight > 60) d.classList.add("tight"); if (m.offsetHeight > 60) d.classList.add("tighter");
+  d.closest(".stage").style.setProperty("--dock", (d.offsetHeight || 0) + "px");
+}
+$("#paintDock .pd-inside").onclick = () => { paintUI.inside = !paintUI.inside; partPick.hot = null; renderTab(); paintControls(); partsAhead(); };
 // the box or lasso being drawn, over the view
 const areaSvg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
 areaSvg.setAttribute("class", "areaSel"); areaSvg.setAttribute("aria-hidden", "true");
@@ -12559,7 +12910,7 @@ function paintArea(polyNdc, through, rubOut){
 }
 function showBrush(h){
   showPreview(h);
-  if (!h || ["fill","pick","recolour","area"].includes(paintUI.tool)){ brushRing.visible = false; return; }
+  if (!h || ["fill","pick","recolour","area","part"].includes(paintUI.tool)){ brushRing.visible = false; return; }
   const sc = modelScale();
   brushRing.visible = true; brushRing.position.copy(h.world).addScaledVector(h.wn, 0.05);
   brushRing.lookAt(h.world.clone().add(h.wn)); brushRing.scale.setScalar(paintUI.r*sc);
@@ -12567,45 +12918,102 @@ function showBrush(h){
 }
 function strokeAt(h){
   if (!stroke || !h) return;
-  const last = stroke.op.pts[stroke.op.pts.length-1];
-  if (last && Math.hypot(h.p[0]-last[0], h.p[1]-last[1], h.p[2]-last[2]) < paintUI.r*0.3) return;
-  if (stroke.op.pts.length >= 5000) return;
-  stroke.op.pts.push(h.p.map(v => +v.toFixed(3)));
-  const o = stroke.op, spots = C.symmetryCopies([h.p], o.facing, o.mirror, o.radial);
+  let o = stroke.op; const last = o.pts[o.pts.length-1], far = last ? Math.hypot(h.p[0]-last[0], h.p[1]-last[1], h.p[2]-last[2]) : 0;
+  // the pointer left the model and came back, or stepped from an arm to the body behind it: the brush was lifted. Before Session 98
+  // the stroke ran on in a straight line through the air, and painted whatever lay along it
+  if (last && (stroke.off || stroke.jump) && far > 1.2*o.r){ o = Object.assign({}, o, { pts:[] }); state.paint.ops.push(o); stroke.op = o; stroke.ops.push(o); }
+  else if (last && far < o.r*0.3) return;
+  stroke.off = stroke.jump = false;
+  if (o.pts.length >= 5000) return;
+  o.pts.push(h.p.map(v => +v.toFixed(3)));
+  const spots = C.symmetryCopies([h.p], o.facing, o.mirror, o.radial);
   paintTargets().forEach(p => {
     if (!p.pc || !p.paint) return;
     if (!p.pc.grid) p.pc.grid = C.triangleGrid(p.pc.topo, Math.max(1, paintUI.r));
-    const changed = [];
-    for (const c of spots) for (const t of C.brushTris(p.pc.topo, p.pc.grid, c.pts[0], o.r, c.facing, o.edge || 0))
+    const changed = [], keep = o.in ? partMask(p, p.pc, o.in) : null; if (o.in && !keep) return;
+    for (const c of spots) for (const t of C.brushTris(p.pc.topo, p.pc.grid, c.pts[0], o.r, c.facing, o.edge || 0, keep))
       if (p.paint[t] !== o.slot){ p.paint[t] = o.slot; changed.push(t); }
     if (changed.length) recolourTris(p, changed);
   });
 }
+/* A quick stroke (Session 98): the browser reports the pointer a few times in a hundredth of a second at best, so a fast hand left points far
+   apart, joined by straight lines through the model. Now every place the pointer reported counts (getCoalescedEvents), and between
+   two of them the model is looked up again halfway, and halfway again, until the points follow the surface. */
+const strokeGap = (a, b) => Math.hypot(a.p[0]-b.p[0], a.p[1]-b.p[1], a.p[2]-b.p[2]);
+function strokeBetween(a, b, depth){
+  const px = Math.hypot(b.x-a.x, b.y-a.y);
+  if (a.h && b.h && a.h.part === b.h.part && strokeGap(a.h, b.h) < stroke.op.r*0.5) return;
+  if (px < 3 || depth > 7){
+    if (a.h && b.h){                                    // side by side on the screen, far apart on the model: a step, not a slope
+      const d = camera.position.distanceTo(b.h.world), mm = 2*d*Math.tan((camera.fov || 45)*Math.PI/360)/Math.max(1, renderer.domElement.clientHeight)/modelScale();
+      if (strokeGap(a.h, b.h) > Math.max(2.5*stroke.op.r, 8*Math.max(1, px)*mm)) stroke.jump = true;
+    } else if (a.h && !b.h) stroke.off = true;
+    return;
+  }
+  const m = { x:(a.x+b.x)/2, y:(a.y+b.y)/2 }; m.h = paintHit({ clientX:m.x, clientY:m.y });
+  strokeBetween(a, m, depth+1); if (m.h) strokeAt(m.h); else stroke.off = true;
+  strokeBetween(m, b, depth+1);
+}
+function strokeTo(x, y, h){
+  const b = { x, y, h:h === undefined ? paintHit({ clientX:x, clientY:y }) : h };
+  if (stroke.at) strokeBetween(stroke.at, b, 0);
+  if (b.h) strokeAt(b.h); else stroke.off = true;
+  stroke.at = b;
+}
+let strokeEnd = null;                                 // where the last stroke ended, for a straight line from there (Shift)
+// painting starts: the last change is its own step to undo, and the button last clicked lets go of the keyboard (it kept Space and Enter
+// to itself: Space pressed the tool button again instead of moving the view)
+function paintBegins(){ settleHistory(); const a = document.activeElement; if (a && a.matches && a.matches("button,summary,a")) a.blur(); }
+// a click with the Part tool (or a finger's tap with Fill): painted when let go, unless the view was turned
+let tapDown = null;
+function tapPaint(e){
+  const h = paintHit(e); if (!h) return; paintBegins();
+  if (paintUI.tool === "part"){ if (preparePaint() || !modelParts[h.part]?.pc) return partPaint(paintHit(e)); partPaint(h); }
+  else if (paintUI.tool === "fill") paintFillAt(h);
+}
+function paintFillAt(h){
+  if (state.paint.on === false) state.paint.on = true;
+  const n = [h.fn.x, h.fn.y, h.fn.z].map(v => +v.toFixed(3));
+  state.paint.ops.push(Object.assign({ k:"fill", p:h.p.map(v => +v.toFixed(3)), n, slot:paintUI.slot, same:paintUI.fill === "same", angle:paintUI.angle }, paintUI.radial > 1 ? { radial:paintUI.radial } : {}));
+  repaint(true); pushHistory();
+}
 renderer.domElement.addEventListener("pointerdown", e => {
-  if (!painting() || e.button !== 0 || touchesDown.size > 1) return;
+  if (!painting() || e.button !== 0) return;
+  if (touchesDown.size > 1){ tapDown = null; return; }
+  if (tapTool(e)){ tapDown = { id:e.pointerId, x:e.clientX, y:e.clientY }; return; }
   const h = paintHit(e); if (!h) return;
-  e.preventDefault();
+  e.preventDefault(); paintBegins();
   if (paintUI.tool === "pick"){ paintPick(h); return; }
   if (paintUI.tool === "area") return;                  // handled below: it may start off the model
   if (paintUI.tool === "recolour"){ paintRecolour(h); return; }
   if (state.paint.on === false){ state.paint.on = true; }
+  if (paintUI.tool === "fill"){ paintFillAt(h); return; }
   const radial = paintUI.radial > 1 ? { radial:paintUI.radial } : {};
-  if (paintUI.tool === "fill"){
-    state.paint.ops.push(Object.assign({ k:"fill", p:h.p.map(v => +v.toFixed(3)), slot:paintUI.slot, same:paintUI.fill === "same", angle:paintUI.angle }, radial));
-    repaint(true); pushHistory(); return;
-  }
   const facing = paintUI.facing ? h.dir.map(v => +v.toFixed(4)) : null;
+  // kept inside the part it starts on: that part has to be known first
+  let inn = {};
+  if (paintUI.inside){
+    const fresh = preparePaint(), q = partHover(fresh ? paintHit(e) : h);
+    if (!q){ notify("Still finding the parts of this model. Try again in a moment, or switch off Stay inside the part."); return; }
+    inn = { in:partSpots(q).slice() };
+  }
   const op = Object.assign({ k:"brush", slot:paintUI.tool === "erase" ? PAINT_LEAVE : paintUI.slot, r:paintUI.r, facing, pts:[], mirror:paintUI.mirror === true },
-    radial, paintUI.smart ? { edge:paintUI.edge } : {});
+    radial, paintUI.smart ? { edge:paintUI.edge } : {}, inn);
   state.paint.ops.push(op);
   // the first stroke on a model: split it into triangles small enough to paint, then start
   if (!modelParts.some(p => p.pc) || !isFinite(paintInfo.edge)){ applyPaint(true); refreshScene(); }
-  stroke = { op, t0:performance.now(), id:e.pointerId };
+  stroke = { op, ops:[op], t0:performance.now(), id:e.pointerId, at:null, off:false, jump:false };
   try { renderer.domElement.setPointerCapture(e.pointerId); } catch(err){}
-  strokeAt(paintHit(e) || h); showBrush(h);
+  // Shift: a straight line on the screen from where the last stroke ended
+  if (e.shiftKey && strokeEnd && modelGroup.children.some(m => m.userData.part === strokeEnd.part)){
+    const m = modelGroup.children.find(q => q.userData.part === strokeEnd.part), v = m.localToWorld(new THREE.Vector3(...strokeEnd.p)).project(camera), r = renderer.domElement.getBoundingClientRect();
+    if (v.z < 1 && Math.abs(v.x) <= 1 && Math.abs(v.y) <= 1){ const x = r.left + (v.x+1)/2*r.width, y = r.top + (1-v.y)/2*r.height; strokeTo(x, y); }
+  }
+  strokeTo(e.clientX, e.clientY, paintHit(e) || h); showBrush(h);
 });
 renderer.domElement.addEventListener("pointermove", e => {
   if (!painting()) return;
+  if (tapDown && e.pointerId === tapDown.id && Math.hypot(e.clientX-tapDown.x, e.clientY-tapDown.y) > 6){ tapDown = null; brushPreview.visible = false; partPick.hot = null; }
   if (stroke && stroke.id != null && e.pointerId !== stroke.id) return;           // only the finger that started it paints
   if (areaDraw){
     const [x, y] = areaPoints(e);
@@ -12613,9 +13021,18 @@ renderer.domElement.addEventListener("pointermove", e => {
     else { const l = areaDraw.pts[areaDraw.pts.length - 1]; if (Math.hypot(x - l[0], y - l[1]) > 4 && areaDraw.pts.length < 2000) areaDraw.pts.push([x, y]); }
     areaPath(); return;
   }
-  const h = paintHit(e); showBrush(h);
-  if (stroke && h) strokeAt(h);
+  if (e.buttons && !stroke && paintUI.tool === "part") return;                      // turning the view
+  const h = paintHit(e);
+  if (paintUI.tool === "part"){
+    // over the part just painted it stays in hand (and shows its paint); anywhere else the next part lights up
+    const L = partLastOn(), hot0 = partPick.hot;
+    if (L && h){ const q = partHover(h); L.moved = !!q && q !== L.q && !(q.R === L.q.R && L.q.spots.some(z => C.partHas(q.R, z[0], q.t))); if (!L.moved) partPick.hot = L.q; else if (!L.twins.length) partPick.last = null; }
+    showBrush(h); if (partPick.hot !== hot0){ partCostSoon(); paintDock(); }
+  } else showBrush(h);
+  if (stroke){ const list = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const q of list.length > 1 ? list.slice(0, -1) : []) strokeTo(q.clientX, q.clientY); strokeTo(e.clientX, e.clientY, h); }
 });
+renderer.domElement.addEventListener("pointerup", e => { const t = tapDown; tapDown = null; if (t && t.id === e.pointerId && painting() && touchesDown.size <= 1) tapPaint(e); });
+renderer.domElement.addEventListener("pointercancel", () => { tapDown = null; });
 // the area tool: press, drag a box or a loop, let go
 renderer.domElement.addEventListener("pointerdown", e => {
   if (!painting() || e.button !== 0 || paintUI.tool !== "area") return;
@@ -12700,21 +13117,23 @@ renderer.domElement.addEventListener("pointercancel", () => { if (boxDrag) boxDr
 // still only a few dabs long, is taken back as if never made; a longer one is kept as far as it got
 function cancelStroke(){
   if (!stroke) return;
-  const op = stroke.op, young = performance.now() - stroke.t0 < 500 || op.pts.length <= 4;
+  const ops = stroke.ops, n = ops.reduce((a, o) => a + o.pts.length, 0), young = performance.now() - stroke.t0 < 500 || n <= 4;
   try { renderer.domElement.releasePointerCapture(stroke.id); } catch(err){}
   stroke = null;
-  if (young || !op.pts.length){ const i = state.paint.ops.indexOf(op); if (i >= 0) state.paint.ops.splice(i, 1); if (op.pts.length) repaint(true); return; }
+  if (young || !n){ state.paint.ops = state.paint.ops.filter(o => !ops.includes(o)); if (n) repaint(true); return; }
   repaint(); pushHistory();
 }
 const endStroke = () => {
   if (!stroke) return;
-  const op = stroke.op; stroke = null;
-  if (!op.pts.length){ const i = state.paint.ops.indexOf(op); if (i >= 0) state.paint.ops.splice(i, 1); return; }
+  const s0 = stroke; stroke = null;
+  state.paint.ops = state.paint.ops.filter(o => !s0.ops.includes(o) || o.pts.length);
+  if (!s0.ops.some(o => o.pts.length)) return;
+  if (s0.at && s0.at.h) strokeEnd = { part:s0.at.h.part, p:s0.at.h.p.slice() };
   repaint(); pushHistory();
 };
 renderer.domElement.addEventListener("pointerup", endStroke);
 renderer.domElement.addEventListener("pointercancel", endStroke);
-renderer.domElement.addEventListener("pointerleave", () => { brushRing.visible = false; brushPreview.visible = false; });
+renderer.domElement.addEventListener("pointerleave", () => { brushRing.visible = false; brushPreview.visible = false; if (!(partLastOn() && partPick.last.twins.length)) partGlow.visible = false; });
 
 // where an error happened, from the first line of its stack that names a function: " (in buildItem)"
 function errWhere(err){
@@ -12929,12 +13348,15 @@ function partOffset(p, i){
   if (viewOpts.explode) return [0, i*viewOpts.explode*0.35, 0];
   return [0,0,0];
 }
+// an object shown put together, though its parts are printed apart
+const shownTogether = () => ["flower", "birdhouse", "fume"].includes(state.base.type) && (state.base[state.base.type] || {}).show !== "plates";
 function refreshScene(){
   while (modelGroup.children.length) modelGroup.children.pop();
   const box = new THREE.Box3();
-  const lampView = state.base.type === "flower" && flowerInfo && state.base.flower.show !== "plates" && !viewOpts.layout && modelParts.length;
-  const houseView = state.base.type === "birdhouse" && birdInfo && state.base.birdhouse.show !== "plates" && !viewOpts.layout && modelParts.length;
-  const fumeShow = state.base.type === "fume" && fumeInfo && state.base.fume.show !== "plates" && !viewOpts.layout && modelParts.length;
+  const painting = tab === "paint";            // the lamp, the bird house or the extractor put together is a picture: painting needs the parts themselves (Session 98)
+  const lampView = state.base.type === "flower" && flowerInfo && state.base.flower.show !== "plates" && !painting && !viewOpts.layout && modelParts.length;
+  const houseView = state.base.type === "birdhouse" && birdInfo && state.base.birdhouse.show !== "plates" && !painting && !viewOpts.layout && modelParts.length;
+  const fumeShow = state.base.type === "fume" && fumeInfo && state.base.fume.show !== "plates" && !painting && !viewOpts.layout && modelParts.length;
   if (lampView || houseView || fumeShow) (lampView ? flowerSceneMeshes() : houseView ? birdSceneMeshes() : fumeSceneMeshes()).forEach(m => { m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); modelGroup.add(m); });
   else modelParts.forEach((p,i)=>{
     const mesh = new THREE.Mesh(p.geom, p.paint ? paintMat() : slotMat(p.slot));
@@ -13033,19 +13455,20 @@ function printShift(){
   return c.t;
 }
 // every part in the print frame, one solid each (colours not merged yet)
+// a part's solid where and how it prints: turned, scaled, on the bed
+function printFrame(p, solid){
+  const sc = modelScale(), R = state.model.orient, M = modelMatrix(), t = printShift(), off = p.layout || [0,0,0];
+  if (!R){ const s = C.transformSolid(solid, sc, off[0]*sc, off[1]*sc + t[1], off[2]*sc); return state.model.mirror ? C.mirrorSolid(s) : s; }
+  return C.affineSolid(solid, M, [M[0]*off[0]+M[1]*off[1]+M[2]*off[2]+t[0], M[3]*off[0]+M[4]*off[1]+M[5]*off[2]+t[1], M[6]*off[0]+M[7]*off[1]+M[8]*off[2]+t[2]]);
+}
 function printedParts(){
   // the paint too (Session 30): a repaint that keeps the mesh (a band's colour, a second stroke, the colours from a
   // photo) left the export, the colour changes and the swap list with the paint from before
   const c = cacheOf.printed, key = frameKey() + "|" + paintRev;
   if (c.key === key) return c.list;
-  const sc = modelScale(), R = state.model.orient, M = modelMatrix(), t = printShift();
   c.list = modelParts.map(p => {
-    const off = p.layout || [0,0,0];
     // nothing painted (the model only split, ready for the brush): the original model, not the split one
-    const bare = !p.paint || p.paint.every(v => v === PAINT_LEAVE), solid = bare && p.solid0 ? p.solid0 : p.solid;
-    let s;
-    if (!R){ s = C.transformSolid(solid, sc, off[0]*sc, off[1]*sc + t[1], off[2]*sc); if (state.model.mirror) s = C.mirrorSolid(s); }
-    else s = C.affineSolid(solid, M, [M[0]*off[0]+M[1]*off[1]+M[2]*off[2]+t[0], M[3]*off[0]+M[4]*off[1]+M[5]*off[2]+t[1], M[6]*off[0]+M[7]*off[1]+M[8]*off[2]+t[2]]);
+    const bare = !p.paint || p.paint.every(v => v === PAINT_LEAVE), solid = bare && p.solid0 ? p.solid0 : p.solid, s = printFrame(p, solid);
     return { name:p.name, slot:p.slot, pos:s.pos, idx:s.idx, paint:bare ? null : p.paint, plate:p.plate };
   });
   c.key = key;
@@ -13717,7 +14140,7 @@ function freshStyles(doc){
   } catch (e) { return 0; }
 }
 freshStyles(document);
-$("#tabs").querySelectorAll("button").forEach(b=>b.onclick = ()=>{ tab = b.dataset.k; if (tab !== "paint" && !paintOps().length) paintPrepared = false; renderTab(); });
+$("#tabs").querySelectorAll("button").forEach(b=>b.onclick = ()=>{ const was = tab; tab = b.dataset.k; if ((was === "paint") !== (tab === "paint") && shownTogether()){ userMoved = false; refreshScene(); } if (tab !== "paint" && !paintOps().length) paintPrepared = false; partPick.last = partPick.hot = null; renderTab(); });
 // arrow keys walk the tabs and the page icons, like any list of tabs
 function arrowNav(box, sel, vertical){
   box.addEventListener("keydown", e => {
@@ -13768,7 +14191,7 @@ const SECTION_HELP = [
   [/picture on the back/i, "The picture prints in the back's first layers, flat on the bed: it comes out crisp and needs no support."],
   [/^paint$/i, "Pick a colour below, then use Auto colour or the brush. Every change can be undone with ↶ at the top (Ctrl+Z)."],
   [/auto colou?r/i, "Automatic painting follows the model: change its size or shape and the paint is worked out again."],
-  [/brush and fill/i, "Drag on the model to paint; drag beside it, right-drag or hold Space to turn the view; the middle button slides it, the wheel zooms. On a touch screen one finger paints on the model and turns the view beside it, two fingers zoom and slide, and ✋ Move frees the view."],
+  [/brush and fill/i, "✨ Part lights up the part you point at and paints it with a click. With the brush, drag on the model to paint; drag beside it, right-drag or hold Space to turn the view; the middle button slides it, the wheel zooms. On a touch screen one finger paints on the model and turns the view beside it, two fingers zoom and slide, and ✋ Move frees the view."],
   [/paint list/i, "Everything you painted, in order. Remove a step or move it up or down."],
   [/paint detail/i, "Finer detail lets the brush follow small shapes, but makes the files bigger."],
   [/^feet$/i, "Shallow pockets under the floor hold stick-on rubber feet in place. They print as small bridges, which every printer manages."],
@@ -18325,6 +18748,7 @@ function removeSlot(i){
 const PAINT_METHODS = [
   ["model","The model's own colours","For a model that comes with colours, like one from an AI model maker (a GLB, or an OBJ with its colours or pictures): its colours, in your filaments."],
   ["photo","From a photo of the model","Got a coloured photo of this model? Drop it here: it is lined up with the model and its colours go on, the hidden sides too."],
+  ["parts","Parts of the model","Finds the arms, the ears, the boots from the shape alone and gives each its own colour, matching parts the same one. Then click any part to change it."],
   ["height","Height bands","Bands of colour from the bottom up, like layers of a cake. The edges are cut straight into the model."],
   ["gradient","Colour fade","Two filaments fade into each other up the model, one layer at a time: sunsets, oceans, flames."],
   ["stripes","Stripes","A colour that repeats every few millimetres up the model, like a candy cane."],
@@ -18337,7 +18761,7 @@ const PAINT_METHODS = [
   ["swap","Swap a colour","Every part of the model in one colour changes to another. Quick recolouring after painting."]
 ];
 const PAINT_OP_NAME = { height:"Height bands", gradient:"Colour fade", swap:"Swap a colour", stripes:"Stripes", dir:"Tops and sides", shells:"Separate pieces", regions:"Smooth areas",
-  picture:"Picture", noise:"Random blobs", brush:"Brush stroke", fill:"Fill", photo:"From a photo", area:"Box or lasso", curve:"Edges and hollows", model:"The model's own colours", photoarea:"Clicked on a photo" };
+  picture:"Picture", noise:"Random blobs", brush:"Brush stroke", fill:"Fill", photo:"From a photo", area:"Box or lasso", curve:"Edges and hollows", model:"The model's own colours", photoarea:"Clicked on a photo", part:"A part", parts:"Parts of the model" };
 function slotChoices(withKeep){ return [...(withKeep ? [["255","Keep as it is"]] : []), ...state.slots.map((s,i)=>[String(i), `${i+1}. ${s.name}`])]; }
 function paintModelHeight(){ const B = modelBoundsOf(modelParts); return isFinite(B.mx[1]) ? Math.max(1, B.mx[1] - Math.min(0, B.mn[1])) : 50; }
 function newPaintOp(k){
@@ -18350,6 +18774,7 @@ function newPaintOp(k){
   if (k === "dir") return { k, up:Math.min(1, state.slots.length-1), side:0, down:PAINT_LEAVE, angle:30 };
   if (k === "shells") return { k, slots:state.slots.map((_,i)=>i) };
   if (k === "regions") return { k, angle:30, slots:state.slots.map((_,i)=>i) };
+  if (k === "parts") return { k, count:12, slots:state.slots.map((_,i)=>i), turn:0 };
   if (k === "picture") return { k, item:Math.max(0, state.active), dir:"front", scale:100, dx:0, dy:0, facing:true };
   if (k === "noise") return { k, slots:sl, scale:12, seed:1 };
   if (k === "curve") return { k, edges:Math.min(1, state.slots.length-1), hollows:state.slots.length > 2 ? 2 : PAINT_LEAVE, flat:PAINT_LEAVE, radius:4, band:1 };
@@ -18362,7 +18787,9 @@ function paintOpText(o){
   if (o.k === "gradient") return `${nm(o.a)} to ${nm(o.b)}, ${o.from} to ${o.to} mm`;
   if (o.k === "swap") return `${nm(o.from)} becomes ${nm(o.to)}`;
   if (o.k === "dir") return `tops ${nm(o.up)}, sides ${nm(o.side)}, undersides ${nm(o.down)}`;
-  if (o.k === "brush") return `${o.slot === PAINT_LEAVE ? "eraser" : nm(o.slot)}, ${o.r} mm, ${o.pts.length} points${o.mirror ? ", mirrored" : ""}${o.radial > 1 ? `, ${o.radial} times round` : ""}${o.edge ? ", stops at sharp edges" : ""}`;
+  if (o.k === "brush") return `${o.slot === PAINT_LEAVE ? "eraser" : nm(o.slot)}, ${o.r} mm, ${o.pts.length} points${o.mirror ? ", mirrored" : ""}${o.radial > 1 ? `, ${o.radial} times round` : ""}${o.edge ? ", stops at sharp edges" : ""}${o.in ? ", inside its part" : ""}`;
+  if (o.k === "part") return `${o.slot === PAINT_LEAVE ? "rubbed out" : nm(o.slot)}${o.at.length > 1 ? `, ${o.at.length} parts` : ""}`;
+  if (o.k === "parts") return `about ${o.count} parts in ${[...new Set(o.slots)].map(nm).join(", ")}`;
   if (o.k === "fill") return `${o.slot === PAINT_LEAVE ? "eraser" : nm(o.slot)}, ${o.same ? "same colour" : "smooth area"}${o.radial > 1 ? `, ${o.radial} times round` : ""}`;
   if (o.k === "area") return `${o.slot === PAINT_LEAVE ? "rubbed out" : nm(o.slot)}, ${o.poly.length === 4 ? "a box" : "a lasso"}${o.through ? ", right through" : ", the side seen"}`;
   if (o.k === "photoarea"){ const v = photoViewOf(o.asset); return `${o.slot === PAINT_LEAVE ? "rubbed out" : nm(o.slot)}, ${o.name ? o.name + ", " : ""}${o.through ? "right through" : "the side seen"}${v ? ", on " + v.name : ", its photo is gone"}`; }
@@ -18372,6 +18799,17 @@ function paintOpText(o){
   if (o.k === "model") return `${o.pal.length} colours from the model: ${[...new Set(o.slots.filter(s => s !== PAINT_LEAVE))].map(nm).join(", ")}`;
   return (o.slots||[]).map(nm).join(", ");
 }
+// the colour changes the print has now, and what the last step added (Session 98)
+const costSteps = new Map();                        // colour changes by what they were counted for: this model, printed so, with these steps
+function paintCostText(){
+  const L = lastChecks.layers, ops = paintOps(), text = v => { let h = 7, k = 11; for (let i = 0; i < v.length; i++){ h = Math.imul(h ^ v.charCodeAt(i), 16777619); k = Math.imul(k + v.charCodeAt(i), 40503) ^ (k >>> 7); } return h + "." + k; };
+  if (!L) return "";
+  const on = text(modelParts.map(p => p.solid0 || p.solid).map(q => solidSig(q) || q.idx.length).join() + JSON.stringify([modelScale(), state.model, state.printer, state.paint.detail]));
+  const key = o => on + "|" + o.length + "|" + text(JSON.stringify(o)), now = key(ops); costSteps.delete(now); costSteps.set(now, L.changes);
+  if (costSteps.size > 200) costSteps.delete(costSteps.keys().next().value);
+  const was = costSteps.get(key(ops.slice(0, -1))), d = was == null ? 0 : L.changes - was;
+  return `<div class="sub">About <b>${L.changes.toLocaleString()} colour change${L.changes === 1 ? "" : "s"}</b>: ${Math.round(L.grams).toLocaleString()} g flushed and ${fmtTime(L.seconds)} of changing${Math.abs(d) >= 1 ? ` (the last step ${d > 0 ? "added" : "saved"} ${Math.abs(d).toLocaleString()})` : ""}.</div>`;
+}
 function updatePaintSummary(){
   updatePhotoInfo();
   const el = document.getElementById("paintSummary"); if (!el) return;
@@ -18379,7 +18817,7 @@ function updatePaintSummary(){
   if (!paintOps().length){ el.innerHTML = "Nothing painted yet."; return; }
   el.innerHTML = Object.entries(paintInfo.area).sort((a,b)=>b[1]-a[1]).map(([s,a]) =>
     `<span class="pchip"><span class="sw" style="${swatchStyle(+s, (state.slots[s]||{}).hex||"#888")}"></span>${esc((state.slots[s]||{}).name||"")} ${Math.round(100*a/(tot||1))}%</span>`).join("") +
-    `<div class="sub">${paintInfo.tris.toLocaleString()} triangles${isFinite(paintInfo.edge) && paintInfo.edge ? `, none longer than ${paintInfo.edge.toFixed(1)} mm` : ""}${paintInfo.capped ? ". The model is big, so the detail was lowered to keep the file small." : "."}</div>`;
+    `<div class="sub">${paintInfo.tris.toLocaleString()} triangles${isFinite(paintInfo.edge) && paintInfo.edge ? `, none longer than ${paintInfo.edge.toFixed(1)} mm` : ""}${paintInfo.capped ? ". The model is big, so the detail was lowered to keep the file small." : "."}</div>` + paintCostText();
 }
 function paletteRow(parent){
   const row = document.createElement("div"); row.className = "palette"; row.setAttribute("role","radiogroup"); row.setAttribute("aria-label","Colour to paint with");
@@ -18462,6 +18900,12 @@ function paintOpFields(parent, o){
     slotChecks(parent, o);
     if (o.k === "regions") numField(parent,{ label:"Split at edges sharper than (°)", min:5, max:89, step:1, get:()=>o.angle, set:v=>o.angle=v, onChange:ch,
       sub:()=>"Lower finds more areas; higher only splits at hard corners." });
+  } else if (o.k === "parts"){
+    note(parent, "Colours to use:");
+    slotChecks(parent, o);
+    numField(parent,{ label:"About how many parts", min:2, max:60, step:1, def:12, get:()=>o.count, set:v=>o.count=Math.round(v), onChange:ch, sub:()=>"More finds smaller ones: hands, then fingers. Matching parts count one by one." });
+    buttonRow(parent, [["Move the colours round", ()=>{ o.turn = ((o.turn || 0) + 1) % Math.max(1, o.slots.length); ch(); }], ["✨ Now colour part by part", () => pickTool("part")]]);
+    note(parent, "Parts are found from the shape: where the surface folds inwards, or a limb gets narrow. A smooth face without folds stays one part.");
   } else if (o.k === "noise"){
     note(parent, "Colours to use:");
     slotChecks(parent, o);
@@ -18823,6 +19267,7 @@ function photoCard(c){
   checkField(c, "Follow the model's shape", () => o.shape !== false, x => { o.shape = x; photoRepaint(); renderKeepFocus(); });
   note(c, o.shape !== false ? "Colour edges settle into the model's own folds and seams, and stray specks go. What the photos cannot see takes the colour on the other side of the same part (the back of a leg from its front), or the nearest one."
     : "Off: each part takes the colour its photo pixels show, and what the photos cannot see takes the nearest colour.");
+  if (o.shape !== false && o.fill) checkField(c, "Guess the hidden sides part by part (the back of the hair is hair)", () => o.parts === true, x => { o.parts = x; photoRepaint(); });
   if (o.shape === false) checkField(c, "Smooth ragged edges between colours", () => o.smooth, x => { o.smooth = x; photoRepaint(); });
   if ((state.paint.detail || "auto") !== "fine") note(c, "Small details such as eyes need small triangles: set <b>Paint detail</b> (the last page) to Fine to follow them more closely.");
   const seen = document.createElement("p"); seen.className = "hint"; seen.id = "photoSeen"; seen.setAttribute("aria-live", "polite"); c.appendChild(seen);
@@ -18896,21 +19341,26 @@ function tabPaint(p){
   else buttonRow(c2, [[`Paint it: ${m[1].toLowerCase()}`, ()=>{ const o = newPaintOp(paintUI.method); if (o){ ops.push(o); renderTab(); paintChanged(); } }]]);
 
   p.insertAdjacentHTML("beforeend", `<h2>Brush and fill</h2>`);
-  segField(p, [["view","✋ Turn view"],["brush","🖌 Brush"],["fill","🪣 Fill"],["erase","⌫ Eraser"],["pick","💧 Pick colour"],["recolour","🔁 Recolour"],["area","⬚ Box or lasso"]], () => paintUI.tool,
-    v => { if (v === "pick" || v === "recolour"){ if (paintUI.tool === "brush" || paintUI.tool === "fill") paintUI.lastTool = paintUI.tool; } paintUI.tool = v; paintControls(); renderTab(); }, "tools");
-  note(p, paintUI.tool === "view" ? "Drag to turn the view. Pick the brush, fill or eraser to paint."
-    : paintUI.tool === "fill" ? "Click the model to fill an area. Drag beside the model (or right-drag, or hold Space) to turn the view."
+  segField(p, [["view","✋ Turn view"],["part","✨ Part"],["brush","🖌 Brush"],["fill","🪣 Fill"],["erase","⌫ Eraser"],["pick","💧 Pick colour"],["recolour","🔁 Recolour"],["area","⬚ Box or lasso"]], () => paintUI.tool, pickTool, "tools");
+  note(p, paintUI.tool === "view" ? "Drag to turn the view. Pick a tool to paint."
+    : paintUI.tool === "part" ? "Point at the model: the part you probably mean lights up, and a click paints it. <kbd>−</kbd> and <kbd>+</kbd> take a smaller or bigger part, before the click or just after it. Dragging turns the view."
+    : paintUI.tool === "fill" ? "Point to see what a click would fill. Drag beside the model (or right-drag, or hold Space) to turn the view."
     : paintUI.tool === "pick" ? "Click the model to take its colour for the brush (key I)."
     : paintUI.tool === "recolour" ? "Click a colour on the model: all of it changes to the brush colour below (key R). Undo brings it back."
     : paintUI.tool === "area" ? "Drag a box, or draw a loop, over the model: everything inside is painted (key A). Right-drag or hold Space to turn the view."
-    : "Drag on the model to paint. Drag beside it, right-drag or hold Space to turn the view; the middle button slides it, the wheel zooms. [ and ] change the brush size.");
+    : "Drag on the model to paint; hold Shift and click for a straight line from where you stopped. Drag beside it, right-drag or hold Space to turn the view; the middle button slides it, the wheel zooms. − and + change the brush size.");
+  if (shownTogether()) note(p, "Here the parts are laid out as they print, so that each can be painted. The other tabs show them put together, in their filaments but without the paint; the files have it.");
   paletteRow(p);
   if (paintUI.tool === "area"){
     segField(p, [["box","▭ Box"],["lasso","◌ Lasso"]], () => paintUI.area, v => { paintUI.area = v; renderTab(); }, "two");
     checkField(p, "Paint right through (the far side too)", () => paintUI.through, v => { paintUI.through = v; });
     checkField(p, "Rub out instead (back to the part's own colour)", () => paintUI.rubOut, v => { paintUI.rubOut = v; });
   }
-  numField(p,{ label:"Brush size (mm)", min:0.5, max:30, step:0.5, get:()=>paintUI.r, set:v=>paintUI.r=v, onChange:()=>{} });
+  if (paintUI.tool === "part"){
+    checkField(p, "Paint the matching parts too (the other arm, both eyes)", () => paintUI.same, v => { paintUI.same = v; });
+    checkField(p, "Rub out instead (back to the part's own colour)", () => paintUI.rubOut, v => { paintUI.rubOut = v; paintDock(); });
+  } else checkField(p, "Stay inside the part: the brush paints only the part it starts on", () => paintUI.inside, v => { paintUI.inside = v; partPick.hot = null; paintControls(); renderTab(); partsAhead(); });
+  numField(p,{ label:"Brush size (mm)", min:0.5, max:30, step:0.5, get:()=>paintUI.r, set:v=>paintUI.r=v, onChange:()=>paintDock() });
   checkField(p, "Only paint the side facing me", () => paintUI.facing, v => { paintUI.facing = v; });
   checkField(p, "Mirror my strokes to the other side (left and right)", () => paintUI.mirror, v => { paintUI.mirror = v; });
   numField(p,{ label:"Repeat round the middle (times)", min:1, max:12, step:1, def:1, get:()=>paintUI.radial, set:v=>paintUI.radial=Math.round(v), onChange:()=>{},
@@ -18920,8 +19370,7 @@ function tabPaint(p){
     sub:()=>"The brush paints only the surface it starts on, up to edges this sharp: the rim of a face, a fold, a groove." });
   segField(p, [["smooth","Fill a smooth area"],["same","Fill the same colour"]], () => paintUI.fill, v => { paintUI.fill = v; renderTab(); }, "two");
   if (paintUI.fill === "smooth") numField(p,{ label:"Stop at edges sharper than (°)", min:5, max:89, step:1, get:()=>paintUI.angle, set:v=>paintUI.angle=v, onChange:()=>{} });
-  buttonRow(p, [["Undo the last stroke", ()=>{ const i = state.paint.ops.map(o=>o.k).lastIndexOf("brush"), j = state.paint.ops.map(o=>o.k).lastIndexOf("fill");
-    const k = Math.max(i, j); if (k >= 0){ state.paint.ops.splice(k, 1); paintChanged(); renderTab(); } }]]);
+  buttonRow(p, [["Undo the last stroke", ()=>{ const ks = state.paint.ops.map(o=>o.k), k = Math.max(ks.lastIndexOf("brush"), ks.lastIndexOf("fill"), ks.lastIndexOf("part")); if (k >= 0){ state.paint.ops.splice(k, 1); paintChanged(); renderTab(); } }]]);
 
   p.insertAdjacentHTML("beforeend", `<h2>Paint list</h2>`);
   if (!ops.length) p.insertAdjacentHTML("beforeend", `<div class="card empty">No paint yet. Use Auto colour, or the brush.</div>`);
@@ -18964,16 +19413,19 @@ function tabPaint(p){
     : "Off: the brush and pictures colour whole triangles, so their edges are as jagged as the paint detail. Height bands and stripes are still cut exactly.");
   requestAnimationFrame(updatePaintSummary);
 }
-// keys on the Paint tab: 1 to 8 pick a colour, [ and ] change the brush, B F E V pick a tool
+// keys on the Paint tab: 1 to 8 pick a colour, − and + (or [ and ]) the size, P B F E V I R A pick a tool, S keeps the brush inside a part,
+// Enter and Escape answer the Part tool's suggestion. AltGr counts as no modifier: [ and ] need it on a Swedish or German keyboard
+const PAINT_KEYS = { p:"part", b:"brush", f:"fill", e:"erase", v:"view", i:"pick", r:"recolour", a:"area" };
 window.addEventListener("keydown", e => {
-  if (tab !== "paint" || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (tab !== "paint" || e.metaKey || ((e.ctrlKey || e.altKey) && !(e.getModifierState && e.getModifierState("AltGraph")))) return;
   const t = e.target; if (t && (t.matches("input,textarea,select") || t.isContentEditable)) return;
-  if (/^[1-8]$/.test(e.key) && +e.key <= state.slots.length){ paintUI.slot = +e.key - 1; if (paintUI.tool === "erase" || paintUI.tool === "view") paintUI.tool = "brush"; paintControls(); renderTab(); e.preventDefault(); }
-  else if (e.key === "[" || e.key === "]"){ paintUI.r = clamp(paintUI.r + (e.key === "]" ? 0.5 : -0.5), 0.5, 30); renderTab(); e.preventDefault(); }
-  else if ({ b:"brush", f:"fill", e:"erase", v:"view", i:"pick", r:"recolour", a:"area" }[e.key.toLowerCase()]){
-    const t = { b:"brush", f:"fill", e:"erase", v:"view", i:"pick", r:"recolour", a:"area" }[e.key.toLowerCase()];
-    if ((t === "pick" || t === "recolour") && (paintUI.tool === "brush" || paintUI.tool === "fill")) paintUI.lastTool = paintUI.tool;
-    paintUI.tool = t; paintControls(); renderTab(); e.preventDefault(); }
+  const k = e.key.toLowerCase(), less = e.key === "[" || e.key === "-" || e.key === "−", more = e.key === "]" || e.key === "+" || e.key === "=";
+  if (/^[1-8]$/.test(e.key) && +e.key <= state.slots.length){ paintUI.slot = +e.key - 1; if (paintUI.tool === "part") paintUI.rubOut = false; if (paintUI.tool === "erase" || paintUI.tool === "view") paintUI.tool = "brush"; paintControls(); renderTab(); e.preventDefault(); }
+  else if (less || more){ toolStep(more ? 1 : -1); e.preventDefault(); }
+  else if (e.key === "Enter" && !(t && t.matches && t.matches("button,a,summary"))){ if (partTakeTwins(true)) e.preventDefault(); }
+  else if (e.key === "Escape"){ if (partTakeTwins(false)) e.preventDefault(); }
+  else if (k === "s" && (paintUI.tool === "brush" || paintUI.tool === "erase")){ $("#paintDock .pd-inside").click(); e.preventDefault(); }
+  else if (PAINT_KEYS[k]){ pickTool(PAINT_KEYS[k]); e.preventDefault(); }
 });
 
 function tabExport(p){
@@ -19623,7 +20075,10 @@ function cleanPaint(P0){
   const slotOrKeep = v => v === PAINT_LEAVE ? PAINT_LEAVE : slot(v, true);
   const slots = (a, max) => (Array.isArray(a) ? a : []).slice(0, max || 8).map(slotOrKeep);
   const v3 = a => Array.isArray(a) && a.length === 3 && a.every(x => typeof x === "number" && isFinite(x)) ? a.map(x => Math.min(1e4, Math.max(-1e4, x))) : null;
-  let budget = 100000;
+  let budget = 100000, spotsLeft = 4000;
+  // spots that remember parts of the model: where, which way it faces, its share of the surface, which piece of the model
+  const spots = a => { const out = (Array.isArray(a) ? a : []).slice(0, Math.min(200, spotsLeft)).filter(q => Array.isArray(q) && v3(q.slice(0, 3)) && v3(q.slice(3, 6)) && typeof q[6] === "number" && q[6] > 0)
+    .map(q => [...v3(q.slice(0, 3)), ...v3(q.slice(3, 6)).map(x => Math.min(1, Math.max(-1, x))), Math.min(1, Math.max(1e-7, q[6])), Math.round(num(q[7], 0, 200, 0))]); spotsLeft -= out.length; return out; };
   const cleanOp = o => {
     switch (o.k){
       case "height": { const sl = slots(o.slots, 8); if (sl.length < 2) return null;
@@ -19643,7 +20098,10 @@ function cleanPaint(P0){
       case "brush": { const pts = (Array.isArray(o.pts) ? o.pts : []).slice(0, Math.min(5000, budget)).map(v3).filter(Boolean); budget -= pts.length;
         const radial = Math.round(num(o.radial, 1, 12, 1)), edge = num(o.edge, 0, 89, 0);
         return pts.length ? Object.assign({ k:"brush", slot:slotOrKeep(o.slot), r:num(o.r, 0.2, 50, 3), facing:v3(o.facing), pts, mirror:o.mirror === true },
-          radial > 1 ? { radial } : {}, edge > 0 ? { edge } : {}) : null; }
+          radial > 1 ? { radial } : {}, edge > 0 ? { edge } : {}, Array.isArray(o.in) ? { in:spots(o.in) } : {}) : null; }
+      case "part": { const at = spots(o.at); return at.length ? { k:"part", at, slot:slotOrKeep(o.slot) } : null; }
+      case "parts": { const sl = slots(o.slots).filter(v => v !== PAINT_LEAVE);
+        return sl.length ? { k:"parts", count:Math.round(num(o.count, 2, 60, 12)), slots:sl, turn:Math.round(num(o.turn, 0, 7, 0)) } : null; }
       case "area": {
         const m = Array.isArray(o.m) && o.m.length === 16 && o.m.every(x => typeof x === "number" && isFinite(x)) ? o.m.map(x => Math.min(1e6, Math.max(-1e6, x))) : null;
         const poly = (Array.isArray(o.poly) ? o.poly : []).slice(0, 2000).filter(q => Array.isArray(q) && q.length === 2 && q.every(x => typeof x === "number" && isFinite(x))).map(q => q.map(x => Math.min(10, Math.max(-10, x))));
@@ -19653,7 +20111,7 @@ function cleanPaint(P0){
         const asset = typeof o.asset === "string" && /^[\w-]{1,40}$/.test(o.asset) ? o.asset : "";
         return w && h && rle && asset ? { k:"photoarea", asset, w, h, rle, slot:slotOrKeep(o.slot), through:o.through === true } : null; }
       case "fill": { const pt = v3(o.p), radial = Math.round(num(o.radial, 1, 12, 1));
-        return pt ? Object.assign({ k:"fill", p:pt, slot:slotOrKeep(o.slot), same:o.same === true, angle:num(o.angle, 1, 89, 30) }, radial > 1 ? { radial } : {}) : null; }
+        return pt ? Object.assign({ k:"fill", p:pt, slot:slotOrKeep(o.slot), same:o.same === true, angle:num(o.angle, 1, 89, 30) }, radial > 1 ? { radial } : {}, v3(o.n) ? { n:v3(o.n) } : {}) : null; }
       case "model": {
         const fin = x => typeof x === "number" && isFinite(x);
         const pal = (Array.isArray(o.pal) ? o.pal : []).filter(c => c && typeof c === "object").slice(0, 8).map(c => {
@@ -19688,7 +20146,7 @@ function cleanPaint(P0){
         });
         const sl = slots(o.slots, 8).slice(0, pal.length); while (sl.length < pal.length) sl.push(PAINT_LEAVE);
         return { k:"photo", views, pal, slots:sl, colours:Math.round(num(o.colours, 2, MAX_SLOTS, 4)), use:one(o.use, ["photo","mine"]),
-          fill:o.fill !== false, speck:num(o.speck, 0, 50, 1), smooth:o.smooth !== false, shape:o.shape !== false, shade:o.shade === true };
+          fill:o.fill !== false, speck:num(o.speck, 0, 50, 1), smooth:o.smooth !== false, shape:o.shape !== false, shade:o.shade === true, parts:o.parts === true };
       }
       default: return null;
     }
@@ -20583,7 +21041,7 @@ window.MakerForge = {
   floatingGroups,
   get trustedTypes(){ return { on:TT.on, stripped:TT.stripped.slice() }; },
   get rev(){ return buildRev; },
-  get busy(){ return busy || queued || rebuildPending || exampleBusy > 0 || photoJobsOut > 0 || photoFitting > 0 || photoBusy > 0; },
+  get busy(){ return busy || queued || rebuildPending || exampleBusy > 0 || photoJobsOut > 0 || partJobsOut > 0 || photoFitting > 0 || photoBusy > 0; },
   thumb: modelThumb,
   art: { cutout: aiCutout, uncut: aiUncut, hasBackground: pictureHasBackground, wraps: wrapsRound },
   ai: { state:AI, ask:aiAsk, fromWords:aiFromWords, cleanPlan:aiCleanPlan, iconToRecipe:aiIconToRecipe, iconSchema:AI_ICON_SCHEMA, boxSchema:AI_BOX_SCHEMA },
@@ -20612,7 +21070,9 @@ window.MakerForge = {
   // one solid per colour (Session 68), for the tests
   join: { list: joinList, run: runJoin, fresh: joinFresh, key: joinKey, can: joinCan, exportParts: exportPartsJoined, get info(){ return joinInfo; }, thread: joiner, zip: (parts, title, why) => buildZip(parts, title, why) },
   cut: { hooks: cutHooks, state: cutState, load: cutLoad, info: () => ({ blocked:cutBlocked, flat:flatInfo, drop:cutDrop, preps:cutPreps.length }) },
-  paint: { ui: paintUI, repaint: () => repaint(true), changed: paintChanged, get info(){ return paintInfo; }, flushSharpen, get sharpPending(){ return !!sharpTimer; }, importModel: importModelFile, buildZip, swapText: colourChangesText,
+  paint: { ui: paintUI, repaint: () => repaint(true),
+    part: { pick:partPick, hover:partHover, paint:partPaint, step:partStep, twins:partTakeTwins, cost:partCost, of:i => partsOf(modelParts[i].pc), spots:partSpots, tool:pickTool, dock:paintDock,
+      get helperMin(){ return partsHelperMin; }, set helperMin(n){ partsHelperMin = n; }, get jobs(){ return partJobsOut; } }, changed: paintChanged, get info(){ return paintInfo; }, flushSharpen, get sharpPending(){ return !!sharpTimer; }, importModel: importModelFile, buildZip, swapText: colourChangesText,
     hit: paintHit, pick: paintPick, recolour: paintRecolour, colourAt, area: paintArea, previewTris, prepare: preparePaint, get previewCount(){ return previewCount; }, cleanPrinter, showLayerCut, get prefs(){ return prefs; }, applyPrefs, findDefault, cleanPaint, opText: paintOpText,
     photo: { ai: { hooks: aiHooks, find: aiFindFigures, config: AI_FIGURE, state: aiState, sha256: sha256Hex, get: aiGet, mapOf: aiMapOf },
       sam: { hooks: samHooks, select: samSelect, state: samState, get click(){ return photoClick; }, add: photoClickAdd, tris: photoAreaTris },

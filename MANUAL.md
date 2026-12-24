@@ -666,6 +666,7 @@ GLB files are measured in metres; the app turns them into millimetres. A model t
 
 **Auto colour** paints the model for you, and follows it when its size or shape changes:
 
+- **Parts of the model** (new in 0.73): finds the arms, the ears, the boots from the shape alone and gives each a colour, matching parts the same one. **About how many parts** finds more or fewer, **Move the colours round** hands them out differently, and a click with **✨ Part** changes any single one.
 - **Height bands**: colours stacked in layers.
 - **Colour fade**: one filament fading into another, layer by layer.
 - **Stripes**, **tops and sides**, **separate pieces**, **smooth areas** split at sharp edges.
@@ -678,7 +679,7 @@ GLB files are measured in metres; the app turns them into millimetres. A model t
 
 **Photos taken close up.** A phone held near a small figure makes the parts nearest it look bigger: the head of a figure photographed from above, or the front of its base. When a photo is lined up, the app also works out how close the camera was and allows for it; the photo card says what it found ("taken from about 1.7 times the model's height away"). If it guessed wrong, choose **How close was the camera?**: **Far away or zoomed in**, **Arm's length** or **Close up**, or **Work it out** again.
 
-**Following the model's shape.** With **Follow the model's shape** (under **Finishing**, on for new photos) the colours are worked out for the whole model at once rather than one little triangle at a time. Edges between colours settle into the model's own folds and seams (a hem, the top of a sock, the line round a boot), ragged edges and stray specks go, and the parts no photo sees take the colour on the other side of the same part: the back of a leg from its front, the back of a sleeve from its front. On a big model this takes a few seconds, while you carry on.
+**Following the model's shape.** With **Follow the model's shape** (under **Finishing**, on for new photos) the colours are worked out for the whole model at once rather than one little triangle at a time. Edges between colours settle into the model's own folds and seams (a hem, the top of a sock, the line round a boot), ragged edges and stray specks go, and the parts no photo sees take the colour on the other side of the same part: the back of a leg from its front, the back of a sleeve from its front. **Guess the hidden sides part by part** (on for new photos, new in 0.73) goes further: it finds the model's parts first, so the back of the hair is hair and not a bit of the collar. On a big model this takes a few seconds, while you carry on.
 
 ![A test figure coloured from one front photo, seen from behind: before, a patchwork; now, a red shirt, white shorts and skin legs, close to its real colours](docs/images/photo-shape.jpg)
 
@@ -692,12 +693,25 @@ GLB files are measured in metres; the app turns them into millimetres. A model t
 
 **Fixing the figure by hand.** On the photo card, **Figure it found** darkens everything the app takes for background. If it took in some background, or missed a part of the figure, choose what dragging on the photo does: **Take away** paints background out, **Add to the figure** paints a missed part in. Start with a big brush away from the figure, then use a small one near its edges. The colours use your fixes straight away; press **Line it up again** to line the photo up with them too. **Undo the last fix** and **Clear my fixes** take them off, and **Move the photo** goes back to dragging the photo into place. The fixes are saved with the project.
 
+**Paint part by part with ✨ Part** (new in 0.73). Choose **✨ Part** below the model (or press P) and point: the part you probably mean lights up in your colour. Click to paint it.
+
+- **Not quite the right size?** **−** and **+** take a smaller or bigger part: the hand, the arm, the whole upper body. They work before the click, and just after it on the part you painted.
+- **Its twin is suggested.** Paint one arm and the other lights up: **Paint it too**, or Enter. ✕ or Escape says no. **Paint the matching parts too** in the panel does it every time.
+- **What it costs.** Rest on a part for a moment and the view says how many colour changes it would add to the print, and how much filament they flush.
+- **Rub out instead** in the panel takes a part's paint off again.
+- Dragging turns the view, so you never have to change tools.
+
+Parts are found from the shape: where the surface folds inwards, or a limb gets narrow. A smooth face without folds stays one part; use the brush there, or **✨ Click to colour** on a photo.
+
+![A figure being painted part by part: the body, hair, legs and one arm are done, and the other arm is suggested](docs/images/paint-parts.jpg)
+
 **Brush and fill** paint by hand:
 
 | Tool | Key | What it does |
 | --- | --- | --- |
+| Part | P | Paints the part you point at. |
 | Brush | B | Paints where you drag. It lights up what it will paint before you press. |
-| Fill | F | Fills one smooth area. |
+| Fill | F | Fills one smooth area. It lights up first. |
 | Eraser | E | Takes paint off. |
 | Pick colour | I | Takes a colour from the model. |
 | Recolour | R | Changes every part of one colour into another. |
@@ -706,9 +720,13 @@ GLB files are measured in metres; the app turns them into millimetres. A model t
 
 **Moving while you paint** (new in 0.43): you don't need to switch tools. Drag **beside the model** to turn it, **right-drag** to turn it too, **hold Space** and drag anywhere, drag with the **middle button** to slide it, and **scroll** to zoom. On a touch screen, one finger beside the model turns it and two fingers zoom and slide; a stroke you started just before putting the second finger down is taken back. The view stops gliding the moment you start painting, so a stroke made straight after turning lands where you put it.
 
-Keys **1** to **8** pick a filament, **[** and **]** make the brush smaller or bigger. **Mirror** paints both sides at once, **Repeat round the middle** copies each stroke 2 to 12 times round the model, and the **smart brush** stops at sharp edges.
+**Stay inside the part** (🔒 below the model, or S, new in 0.73) keeps the brush and the eraser on the part they start on: colour a hand with a big brush and the sleeve stays clean. **A straight line:** hold **Shift** and click, and the brush draws one from where your last stroke stopped.
 
-**Paint list** shows every step in order; a later step paints over an earlier one. **◉** hides a step for now: it is left out of the model and the print until you press **◌** to show it again, and the Export tab reminds you. **✎** gives a step a name, such as "Eyes" or "Hair"; press Enter to keep it or Escape to leave it as it was. **Layers and colour changes** counts how many times the printer swaps colour, how much filament that flushes away and how long it takes, and can cut the model open at any layer. **Paint detail** decides how finely the model is split: finer follows small shapes better but makes bigger files. **Sharp edges** (on unless you turn it off) cuts each brush stroke, eraser stroke and painted picture into the model, so a colour ends exactly where you painted it rather than at the nearest triangle: a round dab prints round and a picture's colour edges run where the picture's do, even with coarse detail. A big model is cut a moment after you stop painting, and always before a download; until then it shows the triangles painted as before.
+The tools, your colours and the sizes are **below the model** while the Paint tab is open. The bird house, the flower lamp and the fume extractor are shown with their parts laid out here, so that each can be painted; the other tabs show them put together, without the paint.
+
+Keys **1** to **8** pick a filament, **−** and **+** (or **[** and **]**) make the brush smaller or bigger. **Mirror** paints both sides at once, **Repeat round the middle** copies each stroke 2 to 12 times round the model, and the **smart brush** stops at sharp edges.
+
+**Paint list** shows every step in order; a later step paints over an earlier one. **◉** hides a step for now: it is left out of the model and the print until you press **◌** to show it again, and the Export tab reminds you. **✎** gives a step a name, such as "Eyes" or "Hair"; press Enter to keep it or Escape to leave it as it was. Under the list you see how many colour changes the print has now, and what the last step added. **Layers and colour changes** counts how many times the printer swaps colour, how much filament that flushes away and how long it takes, and can cut the model open at any layer. **Paint detail** decides how finely the model is split: finer follows small shapes better but makes bigger files. **Sharp edges** (on unless you turn it off) cuts each brush stroke, eraser stroke and painted picture into the model, so a colour ends exactly where you painted it rather than at the nearest triangle: a round dab prints round and a picture's colour edges run where the picture's do, even with coarse detail. A big model is cut a moment after you stop painting, and always before a download; until then it shows the triangles painted as before.
 
 ![The same strokes on coarse triangles: jagged on the left, smooth with Sharp edges on the right](docs/images/paint-sharp.jpg)
 
@@ -815,8 +833,11 @@ The **🔊** button reads the open page aloud. Everything can be reached from th
 | Delete | Remove the selected picture (Art tab) |
 | Arrow keys | Nudge the selected picture 0.5 mm (Art tab); with Shift, 2 mm |
 | 1 to 8 | Pick a filament (Paint tab) |
-| [ and ] | Smaller or bigger brush (Paint tab) |
-| B F E I R A V | Brush, fill, eraser, pick colour, recolour, box or lasso, move the view (Paint tab) |
+| − and +, or [ and ] | Smaller or bigger brush, or part (Paint tab) |
+| Enter, Escape | Paint the suggested part too, or not (Paint tab) |
+| S | Stay inside the part (Paint tab) |
+| Shift and click | A straight line from the last stroke (Paint tab) |
+| P B F E I R A V | Part, brush, fill, eraser, pick colour, recolour, box or lasso, move the view (Paint tab) |
 | Escape | Close a window |
 
 On a Mac, use Cmd instead of Ctrl.

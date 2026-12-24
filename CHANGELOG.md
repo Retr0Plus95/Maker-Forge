@@ -3,6 +3,47 @@
 Every release of Maker Forge, newest first. The [README](README.md) describes the app as it is now, and the
 [user manual](MANUAL.md) explains how to use it. Developer notes for each release are in [HANDOFF.md](HANDOFF.md).
 
+## 0.73.0
+
+The painter sees what you mean.
+
+**New**
+- **✨ Part, a new paint tool.** Point at the model and the part you probably mean lights up: an arm, an ear, the hair, the front of a
+  name plate. Click, and it is painted, with a smooth edge where the part ends. **−** and **+** take a smaller or bigger part, before the
+  click or just after it.
+- **It suggests the next one.** Paint one arm and the other lights up: **Paint it too** (or Enter).
+- **It tells you what a click will cost.** Rest on a part and the view says how many colour changes it would add, and how much filament
+  they flush. Below the paint list you see the same for the step you just made.
+- **Parts of the model**, a new way of Auto colour: finds the parts from the shape alone and gives each a colour, matching parts the
+  same one. Change any of them with a click.
+- **🔒 Stay inside the part** (key S): the brush and the eraser stay on the part they started on, so a big brush can't touch the next one.
+- **The paint tools are on the view**: tools, colours and sizes below the model, also on a phone, where the model now gets more of the
+  screen while you paint.
+- **Fill shows what it will fill** before you click.
+- **Straight lines**: hold Shift and click to paint a line from where your last stroke stopped.
+- **From one photo, the hidden sides are worked out part by part**: on our test figures the back came out 96% right, up from 84%.
+  (On for new photos. Projects you already have keep their look; tick it on the photo card.)
+- **Keys**: P for Part, S for Stay inside, − and + for the size.
+
+**Better**
+- **Sharper paint edges.** A stroke's edge now runs within 0.002 mm of where you painted, on average (0.011 before), and the worst
+  spot, at a sharp corner, is half as far off.
+- **Much lighter painted models.** Long thin triangles (a cylinder's sides, a rounded edge) are split properly. A plain 70 mm cylinder
+  took 900,000 triangles to paint and now takes 143,000: it opens in about a second instead of five, and makes smaller files. Colours from
+  a photo are read better on such models too.
+
+**Fixed**
+- **The bird house, the flower lamp and the fume extractor could not be painted by hand**: the brush, fill and eraser did nothing. The
+  Paint tab now lays their parts out as they print.
+- Small bare nicks along the edge of long straight strokes.
+- A fast stroke left gaps, and one that left the model and came back painted a straight line across it.
+- Fill near an edge could fill the face round the corner.
+- On a touch screen, starting to pinch could fill or paint.
+- The **[** and **]** keys did nothing on a Swedish or German keyboard, where they need AltGr.
+- Two quick clicks with a paint tool were undone as one.
+- Undo pressed right after a change (within half a second) took back the change before it too, and Redo could not bring yours back.
+- After clicking a tool button, Space pressed the button again instead of moving the view.
+
 ## 0.72.0
 
 Your work is not lost any more.

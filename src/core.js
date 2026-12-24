@@ -3108,6 +3108,9 @@
   function meshEditor(solid) {
     const P = Array.from(solid.pos), T = Array.from(solid.idx), E = new Map();
     const S = Array.from({ length: T.length / 3 }, (_, t) => t);    // the original triangle each one came from
+    let S2 = null;                                                   // and the one it came from since mark() (Session 98)
+    let fresh = null;                                                // the triangles split since swapDiagonals last looked, while refining
+    const nv0 = P.length / 3, born = [];                             // each corner added: the two it lies between and how far along (Session 98)
     const key = (a, b) => a < b ? a * EB + b : b * EB + a;
     const pack = (t0, t1) => (t0 + 1) + (t1 >= 0 ? (t1 + 1) * EB : 0);
     const note = (k, t) => {                             // one or two triangles per edge; more is non-manifold (-1)
@@ -3127,7 +3130,9 @@
       if (e === undefined || e < 0) return -1;
       const ts = [e % EB - 1, Math.floor(e / EB) - 1];
       if (ts[0] === ts[1]) return -1;
-      const m = P.length / 3; P.push(x, y, z); E.delete(k);
+      const m = P.length / 3, ab = Math.sqrt(d2(a, b));
+      born.push(a, b, ab > 0 ? Math.min(1, Math.hypot(x - P[3 * a], y - P[3 * a + 1], z - P[3 * a + 2]) / ab) : 0);
+      P.push(x, y, z); E.delete(k);
       const am = [], mb = [];
       for (const t of ts) {
         if (t < 0) continue;
@@ -3135,7 +3140,7 @@
         for (let r = 0; r < 3 && !((u === a && v === b) || (u === b && v === a)); r++) { const q = u; u = v; v = w; w = q; }
         const t2 = T.length / 3;
         T[3 * t] = u; T[3 * t + 1] = m; T[3 * t + 2] = w;
-        T.push(m, v, w); S.push(S[t]);
+        T.push(m, v, w); S.push(S[t]); if (S2) S2.push(S2[t]); if (fresh) fresh.push(t, t2);
         swap(key(v, w), t, t2);
         E.set(key(m, w), pack(t, t2));
         (u === a ? am : mb).push(t); (v === a ? am : mb).push(t2);
@@ -3168,12 +3173,39 @@
       for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (let k = k0; k <= k1; k++) { const L = eIdx.get(eCellKey(i, j, k)); if (L) for (const e of L) out.add(e); }
       return [...out];
     }
+    // swap the diagonals that make needles, among the triangles just split and whatever touches them: only inside one original
+    // triangle (and one marked one), which is flat, so the surface stays exactly what it was
+    function swapDiagonals() {
+      const todo = []; for (const t of fresh) for (let e = 0; e < 3; e++) todo.push(T[3 * t + e], T[3 * t + (e + 1) % 3]);
+      fresh.length = 0;
+      let guard = 8 * todo.length + 1000;
+      while (todo.length && guard-- > 0) {
+        const y = todo.pop(), x = todo.pop(), k = key(x, y), e = E.get(k); if (e === undefined || e < EB) continue;
+        const t = e % EB - 1, q = Math.floor(e / EB) - 1; if (t < 0 || t === q || S[t] !== S[q] || (S2 && S2[t] !== S2[q])) continue;
+        let a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2];                                   // t = a b c, with the shared edge a b
+        for (let r = 0; r < 3 && !((a === x && b === y) || (a === y && b === x)); r++) { const w = a; a = b; b = c; c = w; }
+        const q0 = T[3 * q], q1 = T[3 * q + 1], d = q0 !== a && q0 !== b ? q0 : q1 !== a && q1 !== b ? q1 : T[3 * q + 2]; if (d === a || d === b || d === c) continue;
+        // the angles at c and d add up to more than 180°: the other diagonal makes the better two triangles
+        const cx = P[3 * c], cy = P[3 * c + 1], cz = P[3 * c + 2], dx = P[3 * d], dy = P[3 * d + 1], dz = P[3 * d + 2], ax = P[3 * a], ay = P[3 * a + 1], az = P[3 * a + 2], bx = P[3 * b], by = P[3 * b + 1], bz = P[3 * b + 2];
+        const ux = ax - cx, uy = ay - cy, uz = az - cz, vx = bx - cx, vy = by - cy, vz = bz - cz, wx = ax - dx, wy = ay - dy, wz = az - dz, zx = bx - dx, zy = by - dy, zz = bz - dz;
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, mx = zy * wz - zz * wy, my = zz * wx - zx * wz, mz = zx * wy - zy * wx;
+        const sc = Math.sqrt(nx * nx + ny * ny + nz * nz), sd = Math.sqrt(mx * mx + my * my + mz * mz), cc = ux * vx + uy * vy + uz * vz, cd = wx * zx + wy * zy + wz * zz;
+        if (sc * cd + sd * cc >= -1e-9 * (Math.abs(cc) + sc) * (Math.abs(cd) + sd) || E.has(key(c, d))) continue;
+        // both new ones (a d c, d b c) must face the way the old ones did, with some area
+        const Nx = nx + mx, Ny = ny + my, Nz = nz + mz, lim = 1e-6 * (Nx * Nx + Ny * Ny + Nz * Nz), ex = cx - dx, ey = cy - dy, ez = cz - dz;
+        if ((ey * wz - ez * wy) * Nx + (ez * wx - ex * wz) * Ny + (ex * wy - ey * wx) * Nz <= lim || (zy * ez - zz * ey) * Nx + (zz * ex - zx * ez) * Ny + (zx * ey - zy * ex) * Nz <= lim) continue;
+        T[3 * t] = a; T[3 * t + 1] = d; T[3 * t + 2] = c; T[3 * q] = d; T[3 * q + 1] = b; T[3 * q + 2] = c;
+        E.delete(k); E.set(key(c, d), pack(t, q)); swap(key(b, c), t, q); swap(key(a, d), q, t); if (eIdx) eAdd(key(c, d));
+        todo.push(a, d, d, b, b, c, c, a);
+      }
+    }
+    const nearEnd = l => Math.min(0.05, 0.03 / (l || 1));            // how close to an edge's end a crossing is left alone
     function d2(a, b) { const dx = P[3 * a] - P[3 * b], dy = P[3 * a + 1] - P[3 * b + 1], dz = P[3 * a + 2] - P[3 * b + 2]; return dx * dx + dy * dy + dz * dz; }
     return {
       // cut the surface where fn(x, y, z) crosses 0 (Session 41: paint edges that follow a brush stroke or a
       // picture's colours instead of the triangles). Only edges in box ([x0, y0, z0, x1, y1, z1], optional)
-      // are looked at. Each crossing is found on its edge by a few halvings (the field need not be straight);
-      // one that falls within 5% of an end is left, so no sliver is made. Returns how many edges were split.
+      // are looked at. Each crossing is found on its edge (the field need not be straight); one that falls
+      // within 5% of an end, and 0.03 mm, is left, so no sliver is made. Returns how many edges were split.
       cutField(fn, box) {
         const val = new Map(), at = v => { let f = val.get(v); if (f === undefined) { f = +fn(P[3 * v], P[3 * v + 1], P[3 * v + 2]); if (!isFinite(f)) f = 1e9; val.set(v, f); } return f; };
         const todo = [];
@@ -3182,37 +3214,93 @@
           const a = Math.floor(k / EB), b = k % EB, fa = at(a), fb = at(b);
           if ((fa < 0 && fb > 0) || (fa > 0 && fb < 0)) todo.push(a, b);
         }
-        let n = 0;
-        for (let i = 0; i < todo.length; i += 2) {
-          const a = todo[i], b = todo[i + 1]; if (!E.has(key(a, b))) continue;
-          const fa = at(a), fb = at(b), A = [P[3 * a], P[3 * a + 1], P[3 * a + 2]], B = [P[3 * b], P[3 * b + 1], P[3 * b + 2]];
-          let lo = 0, hi = 1, flo = fa, t = fa / (fa - fb);
-          for (let it = 0; it < 6; it++) {                   // false position, kept inside the bracket
+        // the outline's pieces: an edge between two corners that lie on it, and how fast the field changes there (its units are not always mm)
+        let n = 0, pieces = [], slope = new Map();
+        const across = (a, b) => { const e = E.get(key(a, b)), r = []; if (e > 0) for (const t of [e % EB - 1, Math.floor(e / EB) - 1]) if (t >= 0) for (let q = 0; q < 3; q++) { const w = T[3 * t + q]; if (w !== a && w !== b) r.push(w); } return r; };
+        const cross = (a, b) => {
+          if (!E.has(key(a, b))) return;
+          const fa = at(a), fb = at(b), A = [P[3 * a], P[3 * a + 1], P[3 * a + 2]], B = [P[3 * b], P[3 * b + 1], P[3 * b + 2]], len = Math.sqrt(d2(a, b));
+          // false position, kept inside the bracket; an end that stays put twice counts half (Illinois), so a bent field is found as
+          // exactly as a straight one (Session 98; halving after the first guess left up to 0.03 mm)
+          let lo = 0, hi = 1, fl = fa, fh = fb, side = 0, t = fa / (fa - fb); const tiny = 1e-5 * Math.min(1, Math.abs(fa - fb));
+          for (let it = 0; it < 10; it++) {
             const f = +fn(A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
-            if (!isFinite(f) || Math.abs(f) < 1e-6) break;
-            if ((f < 0) === (flo < 0)) { lo = t; flo = f; } else hi = t;
-            t = (lo + hi) / 2;
+            if (!isFinite(f) || Math.abs(f) < tiny) break;
+            if ((f < 0) === (fa < 0)) { lo = t; fl = f; if (side === 1) fh /= 2; side = 1; } else { hi = t; fh = f; if (side === -1) fl /= 2; side = -1; }
+            t = lo + (hi - lo) * fl / (fl - fh);
           }
-          if (t < 0.05 || t > 0.95) continue;
-          const m = split(a, b, A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
-          if (m >= 0) { val.set(m, 0); n++; }
+          const near = nearEnd(len); if (!(t >= near && t <= 1 - near)) return;
+          const w = across(a, b), m = split(a, b, A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t);
+          if (m >= 0) { val.set(m, 0); slope.set(m, Math.min(1e6, Math.abs(fa - fb) / (len || 1))); n++; for (const o of w) if (slope.has(o)) pieces.push(m, o); }
+        };
+        for (let i = 0; i < todo.length; i += 2) cross(todo[i], todo[i + 1]);
+        // where the outline bends between two of its corners (a tight curve, a corner of a picture's colour) its middle is off:
+        // over 0.03 mm, a corner is put in the middle and the outline found again through the two halves (Session 98)
+        for (let round = 0; round < 3 && pieces.length; round++) {
+          const list = pieces; pieces = [];
+          for (let i = 0; i < list.length; i += 2) {
+            const a = list[i], b = list[i + 1]; if (!E.has(key(a, b)) || d2(a, b) < 0.01) continue;
+            const x = (P[3 * a] + P[3 * b]) / 2, y = (P[3 * a + 1] + P[3 * b + 1]) / 2, z = (P[3 * a + 2] + P[3 * b + 2]) / 2, f = +fn(x, y, z);
+            if (!isFinite(f) || Math.abs(f) <= 0.03 * Math.max(slope.get(a), slope.get(b))) continue;
+            const w = across(a, b), m = split(a, b, x, y, z); if (m < 0) continue; val.set(m, f); n++;
+            for (const o of w) if ((at(o) < 0 && f > 0) || (at(o) > 0 && f < 0)) cross(m, o);
+          }
         }
         return n;
       },
-      // bisect the longest edge of every triangle longer than maxEdge, until none is (or maxTris)
+      // values kept at the corners (Session 98: labelValues makes them): field = { v: Int16Array, n: how many corners it knows }.
+      // carry(field) works out the corners added since; cutValues(field) cuts the surface where they cross 0 (straight along
+      // each edge, so a border worked out on the mesh itself comes out smooth). A crossing nearly at an end is left, as in cutField
+      carry(f) {
+        const N = P.length / 3; if (f.v.length < N) { const v = new Int16Array(Math.ceil(N * 1.1) + 64); v.set(f.v.subarray(0, f.n)); f.v = v; }
+        for (; f.n < N; f.n++) { const j = 3 * (f.n - nv0), t = born[j + 2]; f.v[f.n] = Math.round(f.v[born[j]] * (1 - t) + f.v[born[j + 1]] * t); }
+        return f;
+      },
+      cutValues(f) {
+        this.carry(f);
+        const todo = [], v = f.v; let n = 0;
+        for (let i = 0; i < T.length; i += 3) {
+          const x = v[T[i]], y = v[T[i + 1]], z = v[T[i + 2]]; if ((x >= 0 && y >= 0 && z >= 0) || (x <= 0 && y <= 0 && z <= 0)) continue;
+          if (x * y < 0) todo.push(T[i], T[i + 1]); if (y * z < 0) todo.push(T[i + 1], T[i + 2]); if (z * x < 0) todo.push(T[i + 2], T[i]);
+        }
+        for (let i = 0; i < todo.length; i += 2) {
+          const a = todo[i], b = todo[i + 1], va = f.v[a], t = va / (va - f.v[b]), near = nearEnd(Math.sqrt(d2(a, b)));
+          if (t < near || t > 1 - near || !E.has(key(a, b))) continue;         // (the edge's other triangle listed it too)
+          const m = split(a, b, P[3 * a] + (P[3 * b] - P[3 * a]) * t, P[3 * a + 1] + (P[3 * b + 1] - P[3 * a + 1]) * t, P[3 * a + 2] + (P[3 * b + 2] - P[3 * a + 2]) * t);
+          if (m >= 0) { this.carry(f); f.v[m] = 0; n++; }
+        }
+        return n;
+      },
+      // bisect the longest edge of every triangle longer than maxEdge, until none is (or maxTris). The longest edges of the whole
+      // mesh go first, and after each round the diagonals that make needles are swapped (Session 98): halving a long thin strip made
+      // three of it, again and again, so a plain 70 mm cylinder took 900,000 triangles and was still not done
       refine(maxEdge, maxTris) {
         const L2 = maxEdge * maxEdge * 1.0404;          // 2% slack: edges already at the limit (say after a 3mf round trip) stay
-        for (let pass = 0; pass < 64; pass++) {
-          let n = 0; const nT = T.length / 3;
-          for (let t = 0; t < nT; t++) {
-            const a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2], ab = d2(a, b), bc = d2(b, c), ca = d2(c, a);
-            let u = a, v = b, l = ab; if (bc > l) { u = b; v = c; l = bc; } if (ca > l) { u = c; v = a; l = ca; }
-            if (l <= L2) continue;
-            if (split(u, v, (P[3 * u] + P[3 * v]) / 2, (P[3 * u + 1] + P[3 * v + 1]) / 2, (P[3 * u + 2] + P[3 * v + 2]) / 2) >= 0) n++;
-            if (T.length / 3 >= maxTris) return false;
+        let lim = 0; for (let i = 0; i < T.length; i += 3) lim = Math.max(lim, d2(T[i], T[i + 1]), d2(T[i + 1], T[i + 2]), d2(T[i + 2], T[i]));
+        if (lim <= L2) return true;
+        fresh = [];
+        for (let last = false; !last;) {
+          lim = Math.max(L2, lim / 2); last = lim === L2;
+          // first only the edges between two original triangles, so that a strip is cut straight across;
+          // then what is too long inside them, a round behind (in a strip those edges are all but as long as its sides)
+          for (let pass = 0, inside = false; pass < 128; pass++) {
+            let n = 0; const nT = T.length / 3, top = inside && !last ? 2.01 * lim : lim;
+            for (let t = 0; t < nT; t++) {
+              const a = T[3 * t], b = T[3 * t + 1], c = T[3 * t + 2], ab = d2(a, b), bc = d2(b, c), ca = d2(c, a); if (ab <= top && bc <= top && ca <= top) continue;
+              let u = a, v = b, l = ab; if (bc > l) { u = b; v = c; l = bc; } if (ca > l) { u = c; v = a; l = ca; }
+              if (!inside) {
+                l = lim; u = -1;
+                for (let r = 0; r < 3; r++) { const x = T[3 * t + r], y = T[3 * t + (r + 1) % 3], g = r === 0 ? ab : r === 1 ? bc : ca; if (g <= l) continue;
+                  const e = E.get(key(x, y)), o = e >= EB ? (e % EB - 1 === t ? Math.floor(e / EB) - 1 : e % EB - 1) : -1; if (o >= 0 && S[o] === S[t]) continue; l = g; u = x; v = y; }
+                if (u < 0) continue;
+              }
+              if (split(u, v, (P[3 * u] + P[3 * v]) / 2, (P[3 * u + 1] + P[3 * v + 1]) / 2, (P[3 * u + 2] + P[3 * v + 2]) / 2) >= 0) n++;
+              if (T.length / 3 >= maxTris) { fresh = null; return false; }
+            }
+            if (n) swapDiagonals(); if (!n) { if (inside) break; inside = true; }
           }
-          if (!n) break;
         }
+        fresh = null;
         return true;
       },
       // cut the surface along the plane coordinate[axis] = h; points within eps of it are moved onto it
@@ -3264,7 +3352,8 @@
       },
       tris: () => T.length / 3,
       solid: () => ({ pos: new Float32Array(P), idx: new Uint32Array(T) }),
-      source: () => Int32Array.from(S)
+      source: () => Int32Array.from(S),
+      mark: () => { S2 = Array.from({ length: T.length / 3 }, (_, t) => t); }, sinceMark: () => S2 ? Int32Array.from(S2) : null
     };
   }
   // per triangle: centre, unit normal, area, and the neighbour across each edge (-1: none or non-manifold)
@@ -3561,8 +3650,8 @@
   // the triangles one dab of the brush covers: within r of p, facing the viewer when `facing` (the view
   // direction) is given; with edge (degrees) only those joined to the one nearest p without crossing an
   // edge sharper than that (the "smart" brush: it stops at the rim of a face, a fold, an eye socket)
-  function brushTris(topo, grid, p, r, facing, edge) {
-    const ok = t => !facing || topo.nrm[3 * t] * facing[0] + topo.nrm[3 * t + 1] * facing[1] + topo.nrm[3 * t + 2] * facing[2] <= 0.05, out = [];
+  function brushTris(topo, grid, p, r, facing, edge, keep) {
+    const ok = t => keep && !keep[t] ? false : !facing || topo.nrm[3 * t] * facing[0] + topo.nrm[3 * t + 1] * facing[1] + topo.nrm[3 * t + 2] * facing[2] <= 0.05, out = [];
     if (!(edge > 0)) { grid.near(p[0], p[1], p[2], r, t => { if (ok(t)) out.push(t); }); return out; }
     const inR = new Set(); let t0 = -1, bd = Infinity;
     grid.near(p[0], p[1], p[2], r, t => {
@@ -3619,14 +3708,15 @@
   // the brush, exactly (Session 41): every triangle whose middle is inside the stroke's shape (strokeField),
   // facing the camera when `facing` is given; with `edge`, only those reached from under the stroke without
   // crossing a fold sharper than edge degrees. Long jumps between points are filled in, not left as gaps.
-  function strokeTris(topo, grid, sf, facing, edge) {
-    const ok = t => !facing || topo.nrm[3 * t] * facing[0] + topo.nrm[3 * t + 1] * facing[1] + topo.nrm[3 * t + 2] * facing[2] <= 0.05;
+  function strokeTris(topo, grid, sf, facing, edge, keep) {
+    const ok = t => keep && !keep[t] ? false : !facing || topo.nrm[3 * t] * facing[0] + topo.nrm[3 * t + 1] * facing[1] + topo.nrm[3 * t + 2] * facing[2] <= 0.05;
     const R = sf.r, inside = new Set(), seeds = [], P = sf.pts;
     const probe = (q, rad) => grid.near(q[0], q[1], q[2], rad, t => { if (!inside.has(t) && ok(t) && sf.f(topo.cen[3 * t], topo.cen[3 * t + 1], topo.cen[3 * t + 2]) <= 0) inside.add(t); });
+    // the places looked round are up to R apart: halfway between two, the stroke's edge is 1.12 R from both (Session 98: 1.05 left nicks there)
     for (let i = 0; i < P.length; i++) {
-      probe(P[i], R * 1.05);
+      probe(P[i], R * 1.15);
       if (i) { const a = P[i - 1], b = P[i], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.ceil(L / R);
-        for (let k = 1; k < n; k++) probe([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, a[2] + (b[2] - a[2]) * k / n], R * 1.05); }
+        for (let k = 1; k < n; k++) probe([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, a[2] + (b[2] - a[2]) * k / n], R * 1.15); }
     }
     if (!(edge > 0)) return [...inside];
     for (const q of P) { let t0 = -1, bd = Infinity; grid.near(q[0], q[1], q[2], R, t => { if (!inside.has(t)) return; const d = (topo.cen[3 * t] - q[0]) ** 2 + (topo.cen[3 * t + 1] - q[1]) ** 2 + (topo.cen[3 * t + 2] - q[2]) ** 2; if (d < bd) { bd = d; t0 = t; } }); if (t0 >= 0) seeds.push(t0); }
@@ -3640,8 +3730,8 @@
     }
     return out;
   }
-  function paintStroke(topo, grid, paint, pts, r, slot, facing, edge) {
-    let n = 0; for (const t of strokeTris(topo, grid, strokeField(pts, r), facing, edge)) if (paint[t] !== slot) { paint[t] = slot; n++; }
+  function paintStroke(topo, grid, paint, pts, r, slot, facing, edge, keep) {
+    let n = 0; for (const t of strokeTris(topo, grid, strokeField(pts, r), facing, edge, keep)) if (paint[t] !== slot) { paint[t] = slot; n++; }
     return n;
   }
   // where a point lands on a picture projected straight through the model ("front", "back", "left", "right",
@@ -3796,7 +3886,12 @@
   // fill: from triangle t0 across edges that bend less than `angle` ("smooth") or, with angle < 0,
   // across neighbours that have the same colour as t0 ("same colour")
   function paintFill(topo, paint, t0, slot, angle, base) {
-    if (t0 < 0 || t0 >= topo.n) return 0;
+    const hit = fillTris(topo, paint, t0, angle, base); for (const t of hit) paint[t] = slot;
+    return hit.length;
+  }
+  // the triangles a fill from t0 would take (also shown before the click, Session 98)
+  function fillTris(topo, paint, t0, angle, base) {
+    if (t0 < 0 || t0 >= topo.n) return [];
     const same = angle < 0, lim = Math.cos(Math.max(0, angle) * Math.PI / 180), col = t => paint[t] === LEAVE ? base : paint[t], c0 = col(t0);
     const seen = new Uint8Array(topo.n), stack = [t0], hit = []; seen[t0] = 1;
     while (stack.length) {
@@ -3807,8 +3902,7 @@
         if (ok) { seen[u] = 1; stack.push(u); }
       }
     }
-    for (const t of hit) paint[t] = slot;
-    return hit.length;
+    return hit;
   }
   // a picture projected straight through the model (like a slide projector): pix[j*w+i] is a
   // filament index or -1; box = [u0, v0, u1, v1] is where the picture lands, in the axes of `dir`
@@ -3901,6 +3995,313 @@
       cls[t] = m > lim ? 1 : m < -lim ? -1 : 0;
     }
     return cls;
+  }
+  // ---- the parts of a model (Session 98) ----
+  // An arm, a boot, an ear: what a person would paint in one colour, found from the shape alone. A part ends where the
+  // skin folds inwards (the crease round an arm where it meets the body), at a hard edge, or where the model narrows.
+  // The model is grouped into small patches that cross no fold, and the patches are joined two by two, the pair with
+  // the least between them first, until one is left: a tree in which every branch is a possible part, small (an eye)
+  // inside big (a head). A click then climbs the tree from its triangle and stops at the branches whose own border is
+  // stronger than any seam inside them (partStops): those are the sizes worth offering, about six of them.
+  // Returns plain arrays (the helper thread can make it): leaf (each triangle's patch), up and kids (the tree; nodes 0..nl-1
+  // are the patches), A (area), H (what joining it cost), BL, BS and BO (its border's length, length times strength, and how much of it runs along no fold at all), Q (its sum of
+  // positions and of their products, for its size and shape), S and L (each triangle edge's strength 0..1 and length),
+  // tri, lo and hi (node i's triangles are tri[lo[i]..hi[i])), w (the width a fold is looked for over, mm), total.
+  function meshParts(solid, topo) {
+    const n = topo.n, P = solid.pos, I = solid.idx, nbr = topo.nbr, cen = topo.cen, D = Math.PI / 180;
+    const step = (x, a, b) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+    const B = solidBounds(solid), diag = Math.hypot(B.mx[0] - B.mn[0], B.mx[1] - B.mn[1], B.mx[2] - B.mn[2]) || 1;
+    const e = Math.sqrt(2.31 * topo.total / Math.max(1, n)) || 1, w = Math.max(1.5 * e, 0.01 * diag);
+    // the faces' directions smoothed over about w, so a fold spread over several triangles reads as one
+    let N = Float32Array.from(topo.nrm), M = new Float32Array(3 * n);
+    for (let pass = Math.max(1, Math.min(40, Math.round(3 * (w / 2 / e) ** 2))); pass > 0; pass--) {
+      for (let t = 0; t < n; t++) {
+        let a = topo.area[t], x = N[3 * t] * a, y = N[3 * t + 1] * a, z = N[3 * t + 2] * a;
+        for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u < 0) continue; a = topo.area[u]; x += N[3 * u] * a; y += N[3 * u + 1] * a; z += N[3 * u + 2] * a; }
+        const l = Math.sqrt(x * x + y * y + z * z) || 1; M[3 * t] = x / l; M[3 * t + 1] = y / l; M[3 * t + 2] = z / l;
+      }
+      const q = N; N = M; M = q;
+    }
+    // each edge: how much it looks like the end of a part. A fold inwards counts from the slightest bend to 50° over w; a hard
+    // edge outwards (45° to 75° between the two triangles themselves) up to 0.4
+    const S = new Float32Array(3 * n), L = new Float32Array(3 * n), R0 = topo.nrm;
+    for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) {
+      const u = nbr[3 * t + k]; if (u < 0) continue;
+      const a = 3 * I[3 * t + k], b = 3 * I[3 * t + (k + 1) % 3]; L[3 * t + k] = Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]);
+      const x = cen[3 * u] - cen[3 * t], y = cen[3 * u + 1] - cen[3 * t + 1], z = cen[3 * u + 2] - cen[3 * t + 2];
+      const q = (x * (N[3 * u] - N[3 * t]) + y * (N[3 * u + 1] - N[3 * t + 1]) + z * (N[3 * u + 2] - N[3 * t + 2])) / (x * x + y * y + z * z || 1e-12) * w;
+      const dot = Math.max(-1, Math.min(1, R0[3 * t] * R0[3 * u] + R0[3 * t + 1] * R0[3 * u + 1] + R0[3 * t + 2] * R0[3 * u + 2]));
+      S[3 * t + k] = Math.max(q < 0 ? step(-q, -2 * D, 50 * D) : 0, dot < 0.7072 ? 0.4 * step(Math.acos(dot), 45 * D, 75 * D) : 0);
+    }
+    // the patches: triangles joined over their weakest edges first, up to 2 w² where there is no fold at all, then whatever is
+    // still smaller than w²/2 into the neighbour it has least against
+    const par = new Int32Array(n), ar = Float64Array.from(topo.area); for (let t = 0; t < n; t++) par[t] = t;
+    const find = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+    const cnt = new Int32Array(257), bin = a => Math.min(255, Math.floor(S[a] * 256));
+    for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) if (nbr[3 * t + k] > t) cnt[bin(3 * t + k) + 1]++;
+    for (let i = 0; i < 256; i++) cnt[i + 1] += cnt[i];
+    const ord = new Int32Array(cnt[256]), at = Int32Array.from(cnt);
+    for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) if (nbr[3 * t + k] > t) ord[at[bin(3 * t + k)]++] = 3 * t + k;
+    for (let pass = 0; pass < 2; pass++) for (const a of ord) {
+      const p = find(Math.floor(a / 3)), q = find(nbr[a]); if (p === q) continue;
+      if (pass ? Math.min(ar[p], ar[q]) < 0.5 * w * w : S[a] < 0.05 && ar[p] + ar[q] < 2 * w * w) { par[q] = p; ar[p] += ar[q]; }
+    }
+    const leaf = new Int32Array(n), num = new Int32Array(n).fill(-1); let nl = 0;
+    for (let t = 0; t < n; t++) { const r = find(t); if (num[r] < 0) num[r] = nl++; leaf[t] = num[r]; }
+    // the patches as a graph, then joined two by two
+    const m2 = 2 * nl, A = new Float64Array(m2), H = new Float64Array(m2), BL = new Float64Array(m2), BS = new Float64Array(m2), BO = new Float64Array(m2), Q = new Float64Array(9 * m2), up = new Int32Array(m2).fill(-1), kids = new Int32Array(2 * m2).fill(-1);
+    const adj = Array.from({ length: nl }, () => new Map());
+    for (let t = 0; t < n; t++) {
+      const p = leaf[t], a = topo.area[t], x = cen[3 * t], y = cen[3 * t + 1], z = cen[3 * t + 2], q = 9 * p;
+      A[p] += a; Q[q] += a * x; Q[q + 1] += a * y; Q[q + 2] += a * z; Q[q + 3] += a * x * x; Q[q + 4] += a * y * y; Q[q + 5] += a * z * z; Q[q + 6] += a * x * y; Q[q + 7] += a * x * z; Q[q + 8] += a * y * z;
+      for (let k = 0; k < 3; k++) {
+        const u = nbr[3 * t + k]; if (u < 0 || leaf[u] === p) continue;
+        const l = L[3 * t + k], s = l * S[3 * t + k]; let v = adj[p].get(leaf[u]); if (!v) adj[p].set(leaf[u], v = [0, 0, 0]);
+        const o = S[3 * t + k] < 0.1 ? l : 0; v[0] += l; v[1] += s; v[2] += o; BL[p] += l; BS[p] += s; BO[p] += o;
+      }
+    }
+    const total = topo.total || 1, cost = (p, q, v) => { const a = Math.min(A[p], A[q]); return v[0] > 0 ? (v[1] / v[0] + 0.05) * Math.sqrt(a) / v[0] * Math.pow(a / total, 0.1) : 0; };
+    const hc = [], hp = [], hq = [];                       // a heap of pairs, the cheapest first
+    const push = (c, p, q) => { let i = hc.length; hc.push(c); hp.push(p); hq.push(q); while (i > 0) { const j = (i - 1) >> 1; if (hc[j] <= c) break; hc[i] = hc[j]; hp[i] = hp[j]; hq[i] = hq[j]; i = j; } hc[i] = c; hp[i] = p; hq[i] = q; };
+    const pop = () => {
+      const r = [hc[0], hp[0], hq[0]], c = hc.pop(), p = hp.pop(), q = hq.pop(), N1 = hc.length;
+      if (N1) { let i = 0; for (;;) { let j = 2 * i + 1; if (j >= N1) break; if (j + 1 < N1 && hc[j + 1] < hc[j]) j++; if (hc[j] >= c) break; hc[i] = hc[j]; hp[i] = hp[j]; hq[i] = hq[j]; i = j; } hc[i] = c; hp[i] = p; hq[i] = q; }
+      return r;
+    };
+    for (let p = 0; p < nl; p++) adj[p].forEach((v, q) => { if (q > p) push(cost(p, q, v), p, q); });
+    let nn = nl;
+    while (hc.length) {
+      const [c, p, q] = pop(); if (up[p] >= 0 || up[q] >= 0) continue;    // one of them has joined another since: that pair is on the heap too
+      const r = nn++, v0 = adj[p].get(q);
+      up[p] = up[q] = r; kids[2 * r] = p; kids[2 * r + 1] = q; A[r] = A[p] + A[q]; H[r] = Math.max(c, H[p], H[q]);
+      BL[r] = Math.max(0, BL[p] + BL[q] - 2 * v0[0]); BS[r] = Math.max(0, BS[p] + BS[q] - 2 * v0[1]); BO[r] = Math.max(0, BO[p] + BO[q] - 2 * v0[2]);
+      for (let k = 0; k < 9; k++) Q[9 * r + k] = Q[9 * p + k] + Q[9 * q + k];
+      let a = adj[p], b = adj[q]; if (a.size < b.size) { a = adj[q]; b = adj[p]; }
+      a.delete(p); a.delete(q);
+      b.forEach((v, x) => { if (x === p || x === q) return; const y = a.get(x); if (y) { y[0] += v[0]; y[1] += v[1]; y[2] += v[2]; } else a.set(x, [v[0], v[1], v[2]]); });
+      adj[p] = adj[q] = null; adj[r] = a;
+      a.forEach((v, x) => { const z = adj[x]; z.delete(p); z.delete(q); z.set(r, [v[0], v[1], v[2]]); push(cost(r, x, v), r, x); });
+    }
+    // the triangles in the tree's order, so that every node is one run of them
+    const lo = new Int32Array(nn), hi = new Int32Array(nn), size = new Int32Array(nn), tri = new Int32Array(n);
+    for (let t = 0; t < n; t++) size[leaf[t]]++;
+    for (let r = nl; r < nn; r++) size[r] = size[kids[2 * r]] + size[kids[2 * r + 1]];
+    let c0 = 0;
+    for (let r = nn - 1; r >= 0; r--) { if (up[r] < 0) { lo[r] = c0; c0 += size[r]; } hi[r] = lo[r] + size[r]; if (r >= nl) { lo[kids[2 * r]] = lo[r]; lo[kids[2 * r + 1]] = lo[r] + size[kids[2 * r]]; } }
+    const fill = lo.slice(0, nl); for (let t = 0; t < n; t++) tri[fill[leaf[t]]++] = t;
+    return { n, nl, nn, leaf, up: up.slice(0, nn), kids: kids.slice(0, 2 * nn), A: A.slice(0, nn), H: H.slice(0, nn), BL: BL.slice(0, nn), BS: BS.slice(0, nn), BO: BO.slice(0, nn), Q: Q.slice(0, 9 * nn), S, L, tri, lo, hi, w, e, total };
+  }
+  // how much a node looks like a part: how strongly it is closed off (its border's strength, and how short that border is for
+  // its size), against the strongest seam inside it that divides it into two pieces of any size
+  const partInner = new WeakMap(), partClosed = (R, i) => R.BL[i] > 1e-6 ? (R.BS[i] / R.BL[i] + 0.05) * Math.pow(Math.sqrt(Math.max(0, Math.min(R.A[i], R.total - R.A[i]))) / R.BL[i], 0.7) : 2;
+  function partScore(R, i) {
+    let inn = partInner.get(R); if (!inn) partInner.set(R, inn = new Float64Array(R.nn).fill(-1));
+    const { A, BL, BS, kids } = R, own = partClosed(R, i);
+    if (inn[i] < 0) {
+      let m = 0; const lim = 0.12 * A[i], st = [i];
+      while (st.length) {
+        const r = st.pop(), p = kids[2 * r], q = kids[2 * r + 1]; if (p < 0) continue;
+        const b = Math.min(A[p], A[q]);
+        if (b >= lim) { const l = (BL[p] + BL[q] - BL[r]) / 2, s = (BS[p] + BS[q] - BS[r]) / 2; if (l > 1e-9) m = Math.max(m, s / l * Math.pow(Math.sqrt(b) / l, 0.7)); }
+        if (A[p] >= 2 * lim) st.push(p); if (A[q] >= 2 * lim) st.push(q);
+      }
+      inn[i] = m;
+    }
+    return own / (inn[i] + 0.05);
+  }
+  // the sizes of part worth offering at triangle t, smallest first: [{ node, area, score }]. Nodes that differ by a few
+  // triangles are one size (the best of them); there is always at least one
+  function partStops(R, t) {
+    const c = []; for (let i = R.leaf[t]; i >= 0; i = R.up[i]) c.push(i);
+    const all = [];
+    for (let j = 0; j < c.length;) {
+      let k = j, b = j, bs = partScore(R, c[j]);
+      while (k + 1 < c.length && R.A[c[k + 1]] <= R.A[c[k]] * 1.15 && R.A[c[k + 1]] <= R.A[c[j]] * 1.3) { k++; const s = partScore(R, c[k]); if (s >= bs) { bs = s; b = k; } }
+      all.push({ node: c[b], area: R.A[c[b]], score: bs }); j = k + 1;
+    }
+    const good = all.filter(s => s.score >= 1 && s.area >= 3 * R.w * R.w);
+    return good.length ? good : [all[all.length - 1]];
+  }
+  // which of those sizes was probably meant: the one that looks most like a part and has a fold along all of its border
+  // (half a chest has none across the middle), smaller ones first when it is close. The whole model has no border to judge:
+  // it is the guess only when nothing on it looks like a part (a ball), not for the front of a name plate.
+  // (Leaning towards the size picked last was tried: it guessed right less often, 45 to 57% against 60%)
+  function partGuess(R, stops) {
+    let b = 0, bv = -Infinity;
+    stops.forEach((s, i) => { const j = s.node, v = 0.5 * Math.log(s.area > 0.97 * R.total ? 1.2 : Math.min(6, s.score)) - 0.3 * Math.log(s.area / R.total) - 2 * (R.BL[j] > 0 ? R.BO[j] / R.BL[j] : 0); if (v > bv + 1e-9) { bv = v; b = i; } });
+    return b;
+  }
+  // the node at triangle t whose share of the model's area is nearest to share: how a painted part is found again when the
+  // mesh has changed (finer, or built again)
+  function partNode(R, t, share) {
+    let b = -1, bd = Infinity;
+    for (let i = R.leaf[t]; i >= 0; i = R.up[i]) { const d = Math.abs(Math.log(R.A[i] / R.total / Math.max(1e-9, share))); if (d < bd) { bd = d; b = i; } }
+    return b;
+  }
+  // a triangle to remember a node by: near its middle, and one of the bigger ones there
+  function partSpot(R, topo, i) {
+    const c = partShape(R, i).c, size = Math.sqrt(R.A[i]) || 1; let b = R.tri[R.lo[i]], bv = Infinity;
+    for (let j = R.lo[i]; j < R.hi[i]; j++) { const t = R.tri[j], v = Math.hypot(topo.cen[3 * t] - c[0], topo.cen[3 * t + 1] - c[1], topo.cen[3 * t + 2] - c[2]) / size - 0.1 * Math.min(1, Math.sqrt(topo.area[t]) / R.e); if (v < bv) { bv = v; b = t; } }
+    return b;
+  }
+  const partHas = (R, i, t) => { for (let j = R.leaf[t]; j >= 0 && j <= i; j = R.up[j]) if (j === i) return true; return false; };
+  // a node's triangles, its border settled into the fold it runs along: the cheapest line within a band round the border the
+  // patches gave (short is cheap, and along a fold cheaper still), not straying from it for nothing. Quick enough
+  // for every move of the mouse; the last few are kept
+  const partKept = new WeakMap();
+  function partTris(R, topo, i) {
+    let kept = partKept.get(R); if (!kept) partKept.set(R, kept = new Map());
+    const was = kept.get(i); if (was) return was;
+    const T = R.tri.subarray(R.lo[i], R.hi[i]), nbr = topo.nbr, cen = topo.cen, n = R.n;
+    if (!kept.mark) { kept.mark = new Uint8Array(n); kept.dist = new Float32Array(n).fill(-1); kept.id = new Int32Array(n); }
+    const { mark, dist, id } = kept, band = [];
+    for (const t of T) mark[t] = 1;
+    for (const t of T) for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u < 0 || mark[u]) continue; if (dist[t] < 0) { dist[t] = 0; band.push(t); } if (dist[u] < 0) { dist[u] = 0; band.push(u); } }
+    let out = T;
+    if (band.length) {
+      const bw = Math.min(2.5 * R.w, 0.25 * Math.sqrt(Math.min(R.A[i], Math.max(1e-9, R.total - R.A[i])))) || 1e-6;
+      for (let h = 0; h < band.length; h++) { const t = band[h]; for (let k = 0; k < 3; k++) {
+        const u = nbr[3 * t + k]; if (u < 0 || dist[u] >= 0) continue;
+        const d = dist[t] + Math.hypot(cen[3 * u] - cen[3 * t], cen[3 * u + 1] - cen[3 * t + 1], cen[3 * u + 2] - cen[3 * t + 2]); if (d <= bw) { dist[u] = d; band.push(u); } } }
+      const m = band.length, first = new Int32Array(m + 1), head = new Int32Array(3 * m).fill(-1), rev = new Int32Array(3 * m).fill(-1), cap = new Float64Array(3 * m), tr = new Float64Array(m);
+      for (let j = 0; j <= m; j++) first[j] = 3 * j;
+      for (let j = 0; j < m; j++) id[band[j]] = j;
+      const SC = 256 / R.e, BIG = 1e9, pull = SC * 0.15 / R.w / bw, inBand = u => dist[u] >= 0;
+      for (let j = 0; j < m; j++) {
+        const t = band[j], side = mark[t] ? -1 : 1; let pin = 0; tr[j] = side * Math.min(1e6, Math.round(pull * topo.area[t] * dist[t]));
+        for (let k = 0; k < 3; k++) {
+          const u = nbr[3 * t + k]; if (u < 0) continue;
+          if (!inBand(u)) { pin = side; continue; }                          // the band's own rims stay on their side
+          for (let f = 0; f < 3; f++) if (nbr[3 * u + f] === t) { head[3 * j + k] = id[u]; rev[3 * j + k] = 3 * id[u] + f; break; }
+          cap[3 * j + k] = Math.max(1, Math.min(1e6, Math.round(SC * R.L[3 * t + k] * (Math.exp(-4 * R.S[3 * t + k]) + 0.02))));
+        }
+        if (pin) tr[j] = pin * BIG;
+      }
+      const inside = graphCut(m, first, head, rev, cap, tr), list = [];
+      for (const t of T) if (dist[t] < 0) list.push(t);
+      for (let j = 0; j < m; j++) if (inside[j]) list.push(band[j]);
+      if (list.length) out = Int32Array.from(list);
+      for (const t of band) dist[t] = -1;
+    }
+    for (const t of T) mark[t] = 0;
+    kept.set(i, out); if (kept.size > 80) kept.delete(kept.keys().next().value);
+    return out;
+  }
+  // a part's size and shape in a few numbers: its area, its three spreads, its border and how far it bulges
+  function partShape(R, i) {
+    const a = R.A[i] || 1e-9, q = k => R.Q[9 * i + k] / a, x = q(0), y = q(1), z = q(2);
+    const xx = q(3) - x * x, yy = q(4) - y * y, zz = q(5) - z * z, xy = q(6) - x * y, xz = q(7) - x * z, yz = q(8) - y * z;
+    // the spreads: roots of the 3 x 3 matrix, largest first
+    const p1 = xy * xy + xz * xz + yz * yz, tr = (xx + yy + zz) / 3, p2 = (xx - tr) ** 2 + (yy - tr) ** 2 + (zz - tr) ** 2 + 2 * p1, p = Math.sqrt(Math.max(p2, 1e-18) / 6);
+    const bx = (xx - tr) / p, by = (yy - tr) / p, bz = (zz - tr) / p, r = (bx * (by * bz - yz * yz / p / p) - xy / p * (xy / p * bz - yz / p * xz / p) + xz / p * (xy / p * yz / p - by * xz / p)) / 2;
+    const f = Math.acos(Math.max(-1, Math.min(1, r))) / 3, l0 = tr + 2 * p * Math.cos(f), l2 = tr + 2 * p * Math.cos(f + 2 * Math.PI / 3), l1 = 3 * tr - l0 - l2;
+    return { c: [x, y, z], s: [l0, l1, l2].map(v => Math.sqrt(Math.max(0, v))), area: a, border: R.BL[i], fold: R.BL[i] > 0 ? R.BS[i] / R.BL[i] : 0 };
+  }
+  // how far a part's surface lies from its middle, as ten shares (the same for a part, its mirror image and a turned copy)
+  function partReach(R, topo, i, sh) {
+    const h = new Float64Array(10), far = 2.2 * Math.hypot(...sh.s) || 1;
+    for (let j = R.lo[i]; j < R.hi[i]; j++) { const t = R.tri[j]; h[Math.min(9, Math.floor(10 * Math.hypot(topo.cen[3 * t] - sh.c[0], topo.cen[3 * t + 1] - sh.c[1], topo.cen[3 * t + 2] - sh.c[2]) / far))] += topo.area[t] / sh.area; }
+    return h;
+  }
+  // the parts that match node i: the other arm, the other eye, every button or petal. Same size, same shape, about the same
+  // border; the closest matches first, none overlapping it or each other
+  function partTwins(R, topo, i, max) {
+    const me = partShape(R, i), big = Math.hypot(...me.s) || 1e-9, cand = []; let mine = null;
+    for (let j = 0; j < R.nn; j++) {
+      const a = R.A[j] / me.area; if (!(a > 0.8 && a < 1.25) || j === i) continue;
+      if (R.lo[j] < R.hi[i] && R.lo[i] < R.hi[j]) continue;              // inside it, or it inside this one
+      const b = partShape(R, j);
+      const ds = Math.max(...b.s.map((v, k) => Math.abs(v - me.s[k]))) / big, dl = Math.abs(b.border - me.border) / Math.max(1e-9, me.border, 0.5 * Math.sqrt(me.area)), df = Math.abs(b.fold - me.fold);
+      if (ds > 0.12 || dl > 0.45 || df > 0.35 || b.fold < 0.55 * me.fold) continue;
+      if (partScore(R, j) < 1.2) continue;
+      if (!mine) mine = partReach(R, topo, i, me);
+      const h = partReach(R, topo, j, b); let dh = 0; for (let k = 0; k < 10; k++) dh += Math.abs(h[k] - mine[k]) / 2;
+      const d = ds + 0.25 * dl + 0.3 * df + 0.5 * dh + 0.3 * Math.abs(Math.log(a)); if (d < 0.23) cand.push({ node: j, d });
+    }
+    const out = [];
+    for (const c of cand.sort((p, q) => p.d - q.d)) { if (out.length >= (max || 40) || (out.length && c.d > 2 * out[0].d + 0.06)) break;   // much less alike than the best one: something else
+      if (!out.some(o => R.lo[o.node] < R.hi[c.node] && R.lo[c.node] < R.hi[o.node])) out.push(c); }
+    return out;
+  }
+  // the whole model in about `count` parts: the nodes that look most like parts, the bigger ones first when it is close, each
+  // laid over the ones it is inside (a nose on a head); matching parts are in one group. Returns { id: each triangle's part
+  // (0: what is left, the body), parts: [{ node, area, group }] }
+  function partSplit(R, topo, count) {
+    const want = Math.max(1, Math.min(120, Math.round(count) || 1) - 1), list = [], pick = [];
+    for (let i = 0; i < R.nn; i++) {
+      if (R.A[i] < 3 * R.w * R.w || (R.up[i] >= 0 && R.A[i] > 0.5 * R.total)) continue;
+      const s = R.up[i] < 0 ? 20 : partScore(R, i); if (s >= 1) list.push([Math.log(partClosed(R, i)) + 0.3 * Math.log(Math.min(3, s)) + 0.3 * Math.log(R.A[i] / R.total), i]);
+    }
+    list.sort((a, b) => b[0] - a[0]);
+    const over = (a, b) => R.lo[a] < R.hi[b] && R.lo[b] < R.hi[a];
+    // a node almost the same as one already picked, or that leaves only a sliver of one, is not another part
+    const ok = i => R.A[i] < 0.97 * R.total && pick.every(p => !over(p, i) || Math.min(R.A[p], R.A[i]) < 0.8 * Math.max(R.A[p], R.A[i]));
+    for (const [, i] of list) { if (pick.length >= want) break; if (!pick.includes(i) && ok(i)) { pick.push(i); for (const w of partTwins(R, topo, i, 12)) if (!pick.includes(w.node) && ok(w.node)) pick.push(w.node); } }
+    pick.sort((a, b) => R.A[b] - R.A[a]);
+    const id = new Int16Array(R.n), parts = [{ node: -1, area: 0, group: 0 }]; let groups = 1;
+    pick.forEach((i, k) => { for (const t of partTris(R, topo, i)) id[t] = k + 1; parts.push({ node: i, area: 0, group: -1 }); });
+    for (let t = 0; t < R.n; t++) parts[id[t]].area += topo.area[t];
+    pick.forEach((i, k) => { if (parts[k + 1].group >= 0) return; const g = parts[k + 1].group = groups++; for (const w of partTwins(R, topo, i, 40)) { const j = pick.indexOf(w.node); if (j >= 0 && parts[j + 1].group < 0) parts[j + 1].group = g; } });
+    return { id, parts, groups };
+  }
+  // a colour for each group: a different one from every neighbour's where there are enough, the biggest first
+  function partColours(R, topo, sp, slots) {
+    const G = sp.groups, near = Array.from({ length: G }, () => new Map()), area = new Float64Array(G), col = new Int32Array(G).fill(-1), use = new Float64Array(slots.length);
+    for (let t = 0; t < R.n; t++) { const a = sp.parts[sp.id[t]].group; area[a] += topo.area[t]; for (let k = 0; k < 3; k++) { const u = topo.nbr[3 * t + k]; if (u < 0) continue; const b = sp.parts[sp.id[u]].group; if (b !== a) near[a].set(b, (near[a].get(b) || 0) + R.L[3 * t + k]); } }
+    [...area.keys()].sort((a, b) => b - a ? area[b] - area[a] : 0).forEach(g => {
+      let best = 0, bv = Infinity;
+      slots.forEach((s, j) => { let v = 0; near[g].forEach((l, h) => { if (col[h] === j) v += l; }); v = v * 1e6 + use[j]; if (v < bv) { bv = v; best = j; } });
+      col[g] = best; use[best] += area[g];
+    });
+    return Array.from(col, j => slots[j]);
+  }
+  // the triangle a point lies on (or nearest to, within max mm), by the distance to the triangle itself, not to its middle;
+  // of two as near, the one facing the way n does. -1: none that near
+  function nearestFace(solid, topo, p, n, max) {
+    const P = solid.pos, I = solid.idx, [x, y, z] = p; let best = -1, bd = max == null ? Infinity : max * max, bn = -2;
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    for (let t = 0; t < topo.n; t++) {
+      const a = 3 * I[3 * t], b = 3 * I[3 * t + 1], c = 3 * I[3 * t + 2], lim = Math.sqrt(bd) + 1e-3;
+      let u = P[a], v = P[b], w = P[c]; if ((u > x + lim && v > x + lim && w > x + lim) || (u < x - lim && v < x - lim && w < x - lim)) continue;
+      u = P[a + 1]; v = P[b + 1]; w = P[c + 1]; if ((u > y + lim && v > y + lim && w > y + lim) || (u < y - lim && v < y - lim && w < y - lim)) continue;
+      u = P[a + 2]; v = P[b + 2]; w = P[c + 2]; if ((u > z + lim && v > z + lim && w > z + lim) || (u < z - lim && v < z - lim && w < z - lim)) continue;
+      // the closest point of the triangle: inside it, on an edge, or a corner
+      const A = [P[a], P[a + 1], P[a + 2]], ab = [P[b] - A[0], P[b + 1] - A[1], P[b + 2] - A[2]], ac = [P[c] - A[0], P[c + 1] - A[1], P[c + 2] - A[2]], ap = [x - A[0], y - A[1], z - A[2]];
+      const d1 = dot(ab, ap), d2 = dot(ac, ap), d3 = d1 - dot(ab, ab), d4 = d2 - dot(ab, ac), d5 = d1 - dot(ab, ac), d6 = d2 - dot(ac, ac);
+      const vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4; let s = 0, r = 0;
+      if (d1 <= 0 && d2 <= 0) ; else if (d3 >= 0 && d4 <= d3) s = 1; else if (vc <= 0 && d1 >= 0 && d3 <= 0) s = d1 / (d1 - d3); else if (d6 >= 0 && d5 <= d6) r = 1;
+      else if (vb <= 0 && d2 >= 0 && d6 <= 0) r = d2 / (d2 - d6); else if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { r = (d4 - d3) / (d4 - d3 + d5 - d6); s = 1 - r; }
+      else { const q = 1 / (va + vb + vc || 1e-30); s = vb * q; r = vc * q; }
+      const e = (ap[0] - ab[0] * s - ac[0] * r) ** 2 + (ap[1] - ab[1] * s - ac[1] * r) ** 2 + (ap[2] - ab[2] * s - ac[2] * r) ** 2;
+      const f = n ? topo.nrm[3 * t] * n[0] + topo.nrm[3 * t + 1] * n[1] + topo.nrm[3 * t + 2] * n[2] : 0;
+      if (e < bd - 1e-8 || (e <= bd + 1e-8 && f > bn)) { bd = Math.min(bd, e); bn = f; best = t; }
+    }
+    return best;
+  }
+  // Labels on triangles (which part, which colour) as values at the corners, so their borders can be cut smooth instead of
+  // following the triangles: for label k, -1 where a corner has only k round it, 1 where it has none (as whole numbers, 16384
+  // for 1: a painted figure keeps one such list per part), evened out over a few rings of corners near the border. k: one label, or a function telling whether a label counts
+  function labelValues(solid, lab, k, rounds) {
+    const I = solid.idx, nv = solid.pos.length / 3, n = I.length / 3, inn = typeof k === "function" ? k : l => l === k, v = new Float32Array(nv).fill(1), a = new Float32Array(nv), b = new Float32Array(nv);
+    for (let t = 0; t < n; t++) { const y = inn(lab[t]) ? 1 : 0; for (let j = 0; j < 3; j++) { a[I[3 * t + j]] += y; b[I[3 * t + j]]++; } }
+    let near = new Uint8Array(nv); const edge = [];
+    for (let i = 0; i < nv; i++) { v[i] = b[i] ? 1 - 2 * a[i] / b[i] : 1; if (a[i] > 0 && a[i] < b[i]) near[i] = 1; }
+    rounds = rounds == null ? 3 : rounds;
+    for (let r = 0; r < rounds; r++) { const add = []; for (let t = 0; t < n; t++) { const x = I[3 * t], y = I[3 * t + 1], z = I[3 * t + 2]; if ((near[x] || near[y] || near[z]) && !(near[x] && near[y] && near[z])) add.push(x, y, z); } for (const x of add) near[x] = 1; }
+    for (let t = 0; t < n; t++) if (near[I[3 * t]] || near[I[3 * t + 1]] || near[I[3 * t + 2]]) edge.push(t);
+    for (let r = 0; r < rounds; r++) {
+      a.fill(0); b.fill(0);
+      for (const t of edge) for (let j = 0; j < 3; j++) { const x = I[3 * t + j], y = I[3 * t + (j + 1) % 3]; a[x] += v[y]; b[x]++; a[y] += v[x]; b[y]++; }
+      for (let i = 0; i < nv; i++) if (near[i] && b[i]) v[i] = 0.4 * v[i] + 0.6 * a[i] / b[i];
+    }
+    const out = new Int16Array(nv); for (let i = 0; i < nv; i++) out[i] = Math.round(16384 * v[i]);
+    return { v: out, n: nv };
+  }
+  // which triangles of a mesh lie inside a border cut by cutValues
+  function valuesInside(solid, f) {
+    const I = solid.idx, n = I.length / 3, out = new Uint8Array(n), v = f.v;
+    for (let t = 0; t < n; t++) if (v[I[3 * t]] + v[I[3 * t + 1]] + v[I[3 * t + 2]] < 0) out[t] = 1;
+    return out;
   }
   // ---- colours layer by layer (Session 18) ----
   // which filaments each layer uses: parts [{ pos, idx, paint, slot }] standing on y = 0 (Y up), layer height
@@ -5370,6 +5771,20 @@
     for (let t = 0; t < n; t++) { const c = lab[t]; if (c >= 0 && o.slots[c] != null && o.slots[c] !== LEAVE) { paint[t] = o.slots[c]; painted++; } }
     return { seen, painted, n };
   }
+  // what no photo sees, from the part it belongs to (Session 98): climb from each patch to the smallest part the photos show a fair
+  // share of; where one colour is most of what is seen there, the rest of the part is pulled towards that colour (the back
+  // of the hair is hair, though the face is nearer), the more so the more of the part agrees
+  function partLabels(R, topo, votes, lab, thr, D, K, pull) {
+    const seen = new Float64Array(R.nn * K), any = new Float64Array(R.nn), took = new Int32Array(R.nl).fill(-1), sure = new Float32Array(R.nl), LOOK = 0.05, SURE = 0.8;
+    for (let t = 0; t < R.n; t++) if (lab[t] >= 0) { seen[R.leaf[t] * K + lab[t]] += topo.area[t]; any[R.leaf[t]] += topo.area[t]; }
+    for (let i = 0; i < R.nn; i++) { const u = R.up[i]; if (u < 0) continue; any[u] += any[i]; for (let c = 0; c < K; c++) seen[u * K + c] += seen[i * K + c]; }
+    for (let p = 0; p < R.nl; p++) for (let i = p; i >= 0; i = R.up[i]) {
+      if (any[i] < LOOK * R.A[i] || R.A[i] < 3 * R.w * R.w || partScore(R, i) < 1.5) continue;
+      let b = 0; for (let c = 1; c < K; c++) if (seen[i * K + c] > seen[i * K + b]) b = c;
+      const s = seen[i * K + b] / any[i]; if (s > SURE) { took[p] = b; sure[p] = (s - SURE) / (1 - SURE); } break;
+    }
+    for (let t = 0; t < R.n; t++) { const p = R.leaf[t], b = took[p]; if (lab[t] >= 0 || b < 0) continue; const v = Math.min(1e8, Math.round(pull * sure[p] * topo.area[t])); for (let c = 0; c < K; c++) if (c !== b) D[t * K + c] += v; }
+  }
   // the colours, following the model's shape (v0.30): lab comes in with each seen triangle's own colour (-1
   // where no photo sees it) and leaves with every triangle's. What each colour costs a triangle:
   //   seen: how many of its photo pixels say otherwise (in mm², so that every photo counts alike);
@@ -5422,6 +5837,7 @@
         for (let c = 0; c < K; c++) D[t * K + c] = c === N2.l1[t] ? 0 : whole(SC * mu * A * (c === N2.l2[t] && dd >= 0 ? dd : 1));
       }
     }
+    if (o.parts) partLabels(o.parts, topo, votes, lab, thr, D, K, SC * 8 * bmm / far);
     const G = meshGraph(topo), W = new Int32Array(3 * n);
     for (let t = 0; t < n; t++) for (let e = 0; e < 3; e++) {
       const a = 3 * t + e, u = G.head[a]; if (u < 0) continue;
@@ -8689,7 +9105,7 @@
     seededRandom, jigsawGrid, jigsawCut, jigsawEdge, jigsawPiece, jigsawSVG, jigsawCutLines, ringField, ringDistance, outlineBand, strokeText,
     gridAround, heightSheet,
     meshEditor, meshTopology, paintCode, paintDecode, triangleGrid, paintHeights, stripeCuts, paintStripes, paintDirection, gradientCuts, gradientLayers, paintGradient, paintSwap, meshShells, paintShells,
-    meshRegions, paintRegions, paintNoise, paintPictureWrap, paintCurvature, curvatureClasses, layerSlots, pauseColours, colourChanges, paintBrush, brushTris, strokeField, strokeTris, paintStroke, areaField, pictureUV, pictureWrapUV, pictureFields, symmetryCopies, areaTris, paintFill, paintPicture, parseOBJ, parse3MFModel,
+    meshRegions, paintRegions, paintNoise, paintPictureWrap, paintCurvature, curvatureClasses, meshParts, partClosed, partScore, partStops, partGuess, partHas, partNode, partSpot, partTris, partShape, partTwins, partSplit, partColours, labelValues, valuesInside, nearestFace, layerSlots, pauseColours, colourChanges, paintBrush, brushTris, strokeField, strokeTris, paintStroke, areaField, pictureUV, pictureWrapUV, pictureFields, symmetryCopies, areaTris, paintFill, fillTris, paintPicture, parseOBJ, parse3MFModel,
     PHOTO_CAMS, PHOTO_ANGLES, photoCam, photoXY, photoRef, photoUV, PHOTO_K_MAX, srgbToLab, photoMask, photoModelMask, photoView, photoPalette, photoClasses, photoRaster, photoFit, photoFitCloseness, photoFitFull, photoFitClosenessSteps, photoFitFullSteps, paintFromPhotos, photoBend, photoBendApply, graphCut, cheapestLabels, photoLight, photoUnshade, photoLitBy, photoTriNormals, meshBVH, bvhRaycast,
     samInput, samPrompt, samMask, maskRLE, maskFromRLE, photoMaskTris,
     photoNetInput, photoNetOutput, photoMaskFromMap, keepFigure, cutoutWithMap, edgeOpacity, pictureBackground, cutoutByColour, plateColour, cutoutCombine, photoFixMap, photoFixMask,

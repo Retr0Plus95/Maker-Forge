@@ -58,6 +58,22 @@ const figureKit = () => { globalThis.earcut = globalThis.earcut || require("earc
   const shot = async (page, file, clip) => { await quiet(page); await page.waitForTimeout(200); await page.screenshot({ path: file, type: "jpeg", quality: 84, clip }); console.log("  " + path.relative(__dirname, file)); };
 
   const scenes = {
+    // Session 98: the Part tool on the test figure (one arm painted, the other suggested), then the whole model by its parts
+    async parts() {
+      const { PC } = figureKit(), f = require("./tools-paint-figure.js")(PC).figure(0.8), s = f.solid, n = s.idx.length / 3, d = Buffer.alloc(84 + 50 * n), file = path.join(TMP, "figure.stl"); d.writeUInt32LE(n, 80);
+      for (let t = 0, o = 84; t < n; t++, o += 2) { o += 12; for (let k = 0; k < 3; k++, o += 12) { const i = 3 * s.idx[3 * t + k]; d.writeFloatLE(s.pos[i], o); d.writeFloatLE(-s.pos[i + 2], o + 4); d.writeFloatLE(s.pos[i + 1], o + 8); } } fs.writeFileSync(file, d);
+      const { ctx, page } = await open(); await page.setInputFiles("#stlInput", file); await page.waitForFunction(() => MakerForge.state.base.type === "stl" && !MakerForge.busy, null, { timeout: 60000 }); await idle(page);
+      await page.evaluate(() => { ["#f0c3a0", "#c8372d", "#27406b", "#5b3a24"].forEach((h, i) => { MakerForge.state.slots[i].hex = h; }); ["Skin", "Red", "Navy", "Brown"].forEach((n, i) => { MakerForge.state.slots[i].name = n; }); MakerForge.rebuild(false); }); await idle(page);
+      await tab(page, "paint"); await railPage(page, "Brush and fill"); if (await page.$('#vDim[aria-pressed="true"]')) await page.click("#vDim"); await page.click('#paintDock [data-d="t-part"]'); await idle(page);
+      const lo = [1e9, 1e9, 1e9]; for (let i = 0; i < s.pos.length; i++) lo[i % 3] = Math.min(lo[i % 3], s.pos[i]);
+      const T = PC.meshTopology(s), cls = f.truth(T), front = name => { const p = f.names.indexOf(name); let b = -1; const c = [0, 0, 0]; let a = 0; for (let t = 0; t < T.n; t++) if (cls[t] === p) { a += T.area[t]; for (let k = 0; k < 3; k++) c[k] += T.cen[3 * t + k] * T.area[t]; } return c.map((v, k) => v / a - lo[k]); };
+      const at = p => page.evaluate(p => { const s = MakerForge.parts[0].solid, lo = [1e9, 1e9, 1e9]; for (let i = 0; i < s.pos.length; i++) lo[i % 3] = Math.min(lo[i % 3], s.pos[i]); const v = MakerForge.camera.position.clone(); v.set(p[0] + lo[0], p[1] + lo[1], p[2] + lo[2]).project(MakerForge.camera); const r = document.querySelector("#view canvas").getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }, front(p));
+      for (const [key, name, twins] of [["2", "body"], ["4", "hair"], ["3", "left leg", true], ["2", "left arm"]]) { await page.keyboard.press(key); const [x, y] = await at(name); await page.mouse.move(x - 3, y); await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.up(); await idle(page); if (twins) { await page.keyboard.press("Enter"); await idle(page); } }
+      await shot(page, path.join(IMAGES, "paint-parts.jpg"));
+      await page.evaluate(() => { MakerForge.state.paint.ops = [{ k: "parts", count: 12, slots: [0, 1, 2, 3], turn: 0 }]; MakerForge.paint.repaint(); }); await railPage(page, "Auto colour"); await idle(page);
+      await page.evaluate(() => { const b = [...document.querySelectorAll("#panel .method")].find(b => /^Parts of the model/.test(b.textContent)); if (b) b.click(); }); await idle(page);
+      await shot(page, path.join(IMAGES, "paint-parts-auto.jpg")); await ctx.close();
+    },
     // the whole app on the Make tab, the iron-on patch example
     async overview() { const { ctx, page } = await open(); await preset(page, "Iron-on patch"); await shot(page, path.join(MANUAL, "overview.jpg")); await ctx.close(); },
     // the Start from sidebar with its pictures, and the app on the phone case

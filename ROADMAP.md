@@ -96,7 +96,9 @@ Each gets: a plan view, a catalogue with pictures, recipes, a fit test, Fix what
 - **0.78 Mechanisms** (moved in Sessions 90 and 91): what the parts library leaves: gear trains worked out from a ratio, latches, a parts kit maker.
 - **0.79 Organisers** (moved in Sessions 90 and 97): Gridfinity-style bins and baseplates, drawer dividers, tool holders traced from a photo of the tool.
 - **0.82 Phone, tablet and controller cases and stands** (moved in Sessions 90 and 97), with a far larger device list and a "measure mine" wizard.
-- **0.73 Jigsaws, games and toys** (moved in Sessions 81 and 90): tile games, dice, tokens, board-game inserts worked out from the box's size.
+- **0.73 The painter sees what you mean** (done in 0.73.0, the owner's request, Session 98): the Part tool, suggestions, what a click costs, Parts of the model,
+  the brush that stays inside a part, the tools on the view, sharper edges, far fewer triangles, hidden sides of a photo by parts.
+- **0.83 Jigsaws, games and toys** (moved in Sessions 81, 90 and 98): tile games, dice, tokens, board-game inserts worked out from the box's size.
 - **0.74 Home and garden** (moved in Session 90): hooks, brackets worked out from the load, planters with drainage, cable clips, wall plates.
 - **0.76 Wearables and gifts** (moved in Session 90): badges, medals, keychains in sets, ornaments, cookie cutters and stamps as kits.
 - **0.77 Lithophanes and lamps** (moved in Sessions 89 and 90): lamp bases with the electronics box built in, colour lithophanes (CMYW), night lights.
@@ -109,6 +111,8 @@ Each gets: a plan view, a catalogue with pictures, recipes, a fit test, Fix what
 - DIN, 19-inch rack, VESA and Eurorack panels as starting points.
 
 ### 0.75 Painter and colour, complete
+- What 0.73 left: a steadying brush (a line smoothed as you draw), the paint on the put-together view of the bird house, lamp and extractor,
+  parts told apart by colour as well as shape on a model that has its own colours, names for the parts found.
 - Paint on shaped boxes and every generator; colour by height, by part, by picture, by AI ("make it look like oak").
 - Filament library with real swatches and translucency; a preview of how thin colours show through.
 - Fewer swaps: the app reorders colours and suggests where a colour change by layer does the job of an AMS.

@@ -33,8 +33,8 @@ function coreTests(C) {
     want[cut ? "cut" : "plain"] = { off: edgeOff(C, so, topo, set, f.f), closed: m.open === 0 && near(m.volume, 3200, 1e-3), n, tris: topo.n };
   }
   check(want.cut.closed && want.cut.n > 50, "cut along the stroke's edge, the plate stays closed and keeps its volume", `${want.cut.n} edges split, ${want.cut.tris - want.plain.tris} more triangles`);
-  check(want.cut.off.avg < 0.03 && want.plain.off.avg > 0.15, "the paint's edge follows the stroke: on average 0.03 mm or less from it, against the triangles' 0.2 mm",
-    `${want.cut.off.avg.toFixed(3)} against ${want.plain.off.avg.toFixed(3)} mm (worst ${want.cut.off.worst.toFixed(2)} and ${want.plain.off.worst.toFixed(2)})`);
+  check(want.cut.off.avg < 0.006 && want.cut.off.worst < 0.3 && want.plain.off.avg > 0.15, "the paint's edge follows the stroke: on average 0.006 mm or less from it, 0.3 mm at the sharp corner (0.42 before Session 98: nicks between the places looked round), against the triangles' 0.2 mm",
+    `${want.cut.off.avg.toFixed(4)} against ${want.plain.off.avg.toFixed(3)} mm (worst ${want.cut.off.worst.toFixed(2)} and ${want.plain.off.worst.toFixed(2)})`);
   // a single dab is a disc: its area on the top face against π r²
   {
     const ed = C.meshEditor(S); ed.refine(2.5, 1e6); const f = C.strokeField([[0, 2, 0]], 6); ed.cutField(f.f, f.box);
@@ -82,6 +82,15 @@ function coreTests(C) {
   check(F.labels.join() === "-1,1,2,3" && F.which(0.1, 0.1) === 1 && F.which(0.9, 0.1) === 2 && F.which(0.5, 0.5) === 3 && F.which(1.3, 0.5) === -1, "each colour (and off the picture) has a shape", F.labels.join());
   const box = [-16, -14, 16, 18];                     // front: u = x, v = y; the picture 32 × 32 mm on the plate's front face... on its top (dir "top")
   const tall = C.extrudePolysAt([{ outer: [[-20, -2], [20, -2], [20, 2], [-20, 2]], holes: [] }], -20, 20);   // a wall 40 wide, 40 high, 4 thick: front face at z = 2
+  // the same picture put down beside the triangles' own lines: its edge is as straight there (where three colours meet it can be 0.3 mm off, before Session 98 and after)
+  { let worst = 0, sum = 0, n = 0, corner = 0;
+    for (const [dx, dy] of [[0.1, 0.17], [0.31, 0], [0.45, 0.17], [0.6, 0.17]]) {
+      const ed = C.meshEditor(tall); ed.refine(1.5, 1e6); const b = [box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy], uv = C.pictureUV("front", b);
+      for (const k of F.labels) if (k !== -1) ed.cutField((x, y, z) => { const q = uv(x, y, z); return F.at(k, q[0], q[1]); });
+      const so = ed.solid(), topo = C.meshTopology(so), paint = new Uint8Array(topo.n).fill(255); C.paintPicture(topo, paint, pic, "front", b, true, F);
+      for (let t = 0; t < topo.n; t++) for (let e = 0; e < 3; e++) { const u = topo.nbr[3 * t + e]; if (u < 0 || paint[t] + paint[u] !== 3 || paint[t] * paint[u] !== 2 || topo.nrm[3 * t + 2] < 0.9) continue;
+        for (const v of [so.idx[3 * t + e], so.idx[3 * t + (e + 1) % 3]]) { const x = Math.abs(so.pos[3 * v] - dx), y = so.pos[3 * v + 1] - dy; if (Math.abs(y - 2) > 8.8 && y > -13.2 && y < 17.2) { worst = Math.max(worst, x); sum += x; n++; } else corner = Math.max(corner, x); } } }
+    check(sum / n < 0.005 && worst < 0.05 && corner < 0.5, "put down off the triangles' lines, the edge between two colours is as straight", `${(sum / n).toFixed(4)} mm off on average, ${worst.toFixed(3)} at worst; ${corner.toFixed(2)} where three colours meet`); }
   let offPlain = [0, 0];
   for (const cut of [false, true]) {
     const ed = C.meshEditor(tall); ed.refine(1.5, 1e6);
@@ -99,12 +108,12 @@ function coreTests(C) {
       const u = topo.nbr[3 * t + e]; if (u < 0 || paint[u] === paint[t] || paint[u] === 255 || paint[t] === 255 || topo.nrm[3 * t + 2] < 0.9) continue;
       for (const v of [I[3 * t + e], I[3 * t + (e + 1) % 3]]) {
         const x = P[3 * v], yy = P[3 * v + 1];
-        if (paint[t] === 3 || paint[u] === 3) { ring[0] += Math.abs(Math.hypot(x, yy - 2) - 8); ring[1]++; } else { line[0] += Math.abs(x); line[1]++; }
+        if (paint[t] === 3 || paint[u] === 3) { ring[0] += Math.abs(Math.hypot(x, yy - 2) - 8); ring[1]++; } else if (Math.abs(yy - 2) > 8.8 && yy > -13.2 && yy < 17.2) { line[0] += Math.abs(x); line[1]++; }   // (not within a pixel of the disc or the picture's own edge: no triangle has a corner where three colours meet)
       }
     }
     const offL = line[0] / line[1], offR = ring[0] / ring[1];
     if (cut) {
-      check(offL < 0.02 && offL < offPlain[0] / 5, "the straight edge between the halves: on average under 0.02 mm off", `${offL.toFixed(3)} against ${offPlain[0].toFixed(3)} mm on the triangles`);
+      check(offL < 0.005 && offL < offPlain[0] / 5, "the straight edge between the halves: on average under 0.005 mm off", `${offL.toFixed(4)} against ${offPlain[0].toFixed(3)} mm on the triangles`);
       check(offR < 0.2 && offR < offPlain[1] * 0.6, "the circle: within a quarter pixel on average, and closer than the triangles", `${offR.toFixed(3)} against ${offPlain[1].toFixed(3)} mm`);
     } else offPlain = [offL, offR];
     const err = Math.max(Math.abs(area[3] - disc) / disc, Math.abs(area[1] - half) / half, Math.abs(area[2] - half) / half);

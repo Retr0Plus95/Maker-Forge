@@ -113,9 +113,9 @@ const VISITS = [
     await V.reload(p); check((await V.now(p)).names[0] === "newer, from the old copy" && await p.evaluate(() => MakerForge.work.info.recent.some(r => r.name === "Earlier work")), "an older one never takes its place");
   }],
   ["a full browser", async (V, check) => {
-    // room for one photo, not for four; set before the first save (the browser remembers for a while how much room there was)
+    // room for one photo (1.9 MB), not for two: with room for two, the second was sometimes saved before it was full; set before the first save (the browser remembers for a while how much room there was)
     const room = async (p, n) => { const c = await V.ctx.newCDPSession(p); await c.send("Storage.overrideQuotaForOrigin", n ? { origin:AT.slice(0, -1), quotaSize:n } : { origin:AT.slice(0, -1) }); };
-    const p = await V.page(); await room(p, 5e6); await V.board(p); await V.photo(p, "one", 1); await V.saved(p); const before = await V.now(p);
+    const p = await V.page(); await room(p, 3.5e6); await V.board(p); await V.photo(p, "one", 1); await V.saved(p); const before = await V.now(p);
     check(!(await V.warn(p)).shown, "one photo fits");
     for (let i = 2; i <= 4; i++) await V.photo(p, "photo" + i, i);
     await p.waitForFunction(() => MakerForge.work.info.trouble, null, { timeout:15000 });
@@ -134,7 +134,7 @@ const VISITS = [
     check(ph.left >= 0 && ph.right <= ph.w && ph.wide <= ph.w && ph.bar <= ph.w, "it fits on a phone, with nothing to scroll sideways", JSON.stringify(ph));
     let asked = 0; p.on("dialog", x => { asked++; x.accept(); });
     await p.close({ runBeforeUnload:true }); await new Promise(r => setTimeout(r, 1200)); check(asked === 1, "the browser asks before the page closes");
-    const q = await V.page(); await room(q, 5e6); check((await V.now(q)).all === before.all, "what was saved before it filled up is whole");
+    const q = await V.page(); await room(q, 3.5e6); check((await V.now(q)).all === before.all, "what was saved before it filled up is whole");
     for (let i = 2; i <= 4; i++){ if (i === 2) await V.tab(q, "art"); await V.photo(q, "photo" + i, i); }
     await q.waitForFunction(() => MakerForge.work.info.trouble, null, { timeout:15000 });
     await V.saved(q); await room(q, 0);                          // every photo tried, and only then room again

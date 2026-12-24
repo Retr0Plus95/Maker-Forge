@@ -82,6 +82,28 @@ const figureKit = () => { globalThis.earcut = globalThis.earcut || require("earc
       await shot(page, path.join(MANUAL, "start-sidebar.jpg"), { x: box.x, y: box.y, width: box.width, height: Math.min(box.height, 1000 - box.y) });
       await shot(page, path.join(IMAGES, "phone-case-example.jpg")); await ctx.close();
     },
+    // Session 99: things from the home and storage libraries, side by side on a plain ground
+    async home() {
+      const { ctx, page } = await open(1300, 760);
+      const lay = (list, file, cam) => page.evaluate(([list, cam]) => {
+        const C = window.MakerForge.core, scene = new THREE.Scene(); scene.background = new THREE.Color(0xe9eef3);
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x8f99a8, 0.95)); const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(-0.6, 1.2, 0.7); scene.add(sun);
+        const box = new THREE.Box3(), put = (sol, col, at, turn) => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(sol.pos), 3)); g.setIndex([...sol.idx]);
+          const flat = g.toNonIndexed(); flat.computeVertexNormals(); const m = new THREE.Mesh(flat, new THREE.MeshStandardMaterial({ color:new THREE.Color(col).convertSRGBToLinear(), roughness:0.7, side:THREE.DoubleSide }));
+          m.rotation.set(...(turn || [0, 0, 0])); m.updateMatrixWorld(); const b = new THREE.Box3().setFromObject(m); m.position.set(at[0], at[1] - b.min.y, at[2]); scene.add(m); m.updateMatrixWorld(); box.expandByObject(m); };
+        for (const q of list) { const r = C[q.lib].make(q.set).printed; const p = r[q.part || 0]; put(p.solid, q.col, q.at, q.turn); if (p.letters) put(p.letters, q.ink, [q.at[0], q.at[1] + (q.lift || 0), q.at[2]], q.turn); }
+        const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length(), view = new THREE.PerspectiveCamera(26, 1300 / 560, 1, 5000);
+        view.position.set(c.x + cam[0] * size, c.y + cam[1] * size, c.z + cam[2] * size); view.lookAt(c);
+        const R = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true }); R.setPixelRatio(1); R.setSize(1300, 560); R.outputEncoding = THREE.sRGBEncoding; R.render(scene, view); return R.domElement.toDataURL("image/jpeg", 0.86);
+      }, [list, cam]).then(u => { fs.writeFileSync(path.join(IMAGES, file), Buffer.from(u.split(",")[1], "base64")); console.log("  docs/images/" + file); });
+      const up = [-Math.PI / 2, 0, 0], leaf = 0x3f8f6b, clay = 0xc8714a, cream = 0xf0ead8, night = 0x2b3a4a, gold = 0xe0a63a;
+      await lay([{ lib:"home", set:{ kind:"planter", shape:"ribs", twist:30 }, part:0, col:clay, at:[0, 8, 0] }, { lib:"home", set:{ kind:"planter", shape:"ribs", twist:30 }, part:1, col:night, at:[0, 0, 0] },
+        { lib:"home", set:{ kind:"bracket" }, col:gold, at:[185, 0, 10] }, { lib:"home", set:{ kind:"hook" }, col:leaf, at:[-150, 0, 20] },
+        { lib:"home", set:{ kind:"label", names:"BASIL" }, col:cream, ink:leaf, at:[-150, 0, 105], lift:2.4 }, { lib:"home", set:{ kind:"cable" }, col:night, at:[-60, 0, 125] }, { lib:"home", set:{ kind:"plate", holes:1 }, col:cream, at:[40, 0, 130] }], "home-garden.jpg", [0.08, 0.62, 1.02]);
+      await lay([{ lib:"store", set:{ kind:"base", gx:4, gy:2 }, col:night, at:[0, 0, 0] }, { lib:"store", set:{ nx:2, ny:1 }, col:gold, at:[-42, 0, -21] }, { lib:"store", set:{ nx:1, ny:1, units:4, cx:1 }, col:leaf, at:[21, 0, -21] },
+        { lib:"store", set:{ nx:2, ny:1, units:3, cx:3 }, col:cream, at:[-42, 0, 80] }, { lib:"store", set:{ kind:"drawer", dw:200, dd:150, cx:3, cy:2, dh:40 }, col:clay, at:[215, 0, 20] }], "bins-trays.jpg", [0.06, 0.78, 0.92]);
+      await ctx.close();
+    },
     // Session 33: the business card's example, front (it prints face down, so the view is turned over) and back, in the
     // app, and the two side by side, close up, for the manual
     async card() {

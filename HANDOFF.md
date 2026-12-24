@@ -13,7 +13,7 @@ Paste this into a new chat along with the repository files to continue.
 | `src/core.js` | Geometry library, no DOM. Exposed as `window.PRCore`. Runs in Node for tests. |
 | `src/app.html` | UI, state, generators, export. Contains the placeholders `/*CORE*/` where core is inlined, `/*EXAMPLES*/` (src/examples.js), `/*THUMBS*/{}` (the Start pictures), `/*MANUAL*/""` (MANUAL.md as HTML) and `/*FONTS*/{}` where the fonts go. |
 | `src/examples.js` | The built-in examples (Session 19): `EXAMPLE_ART`, 25 pictures drawn with the canvas (MIT), and `EXAMPLES` / `EXAMPLE_FOR_TYPE`, which quick start or object opens with which picture, width, filaments, settings, paint steps and view. |
-| `examples/start-thumbs.json`, `tools-thumbs.js` | A render of each example for the Start sidebar's buttons (41, about 210 KB as WebP data URLs), made by `node tools-thumbs.js index.html` (`ONLY=` for some). Run it after changing an example, then build. |
+| `examples/start-thumbs.json`, `tools-thumbs.js` | A render of each example for the Start sidebar's buttons (72, about 350 KB as WebP data URLs), made by `node tools-thumbs.js index.html` (`ONLY=` for some). Run it after changing an example, then build. |
 | `MANUAL.md`, `docs/manual/` | The user manual (Session 19) and its screenshots. `build.py` turns it into HTML for the app's Help window (**?** in the top bar); images stay out of the page. |
 | `CHANGELOG.md` | What's new in each release, for users (moved out of the README in Session 19). |
 | `tools-screenshots.js` | Takes the README and manual screenshots (`docs/manual/`, `docs/images/`, including `examples-gallery.jpg`): `node tools-screenshots.js index.html`, `ONLY=overview,gallery`. |
@@ -37,6 +37,8 @@ Paste this into a new chat along with the repository files to continue.
 | `tools-art-test.js` | Pictures on objects (Session 15): a picture on a photo frame goes on the border, a picture that misses the model is reported, the phone case's Art tab, and the keys that move or delete artwork act only on the Art tab. |
 | `tools-photo-test.js`, `tools-photo-figure.js` | Colour from a photo (Session 16). `tools-photo-figure.js` makes the test figure (a footballer of 8 parts with six known colours, eyes and a number on the back) and draws it into lit, noisy photos; it is shared with the browser check. The test: the engine alone (the figure found in the photo, the fit, a mirrored photo, the six colours, front only and front + back, the number on the back, no colour through the head, a three-quarter photo whose angle is found, eyes kept or cleaned, 600k triangles), then the Paint tab (an OBJ import, two photos dropped, the filaments, the accuracy, the preview, keys, a brush stroke on top, my own filaments, the colour count and fill controls, a project round trip, the model resized afterwards, a hostile project). Session 17: the AI figure finder with the real model in Node (`onnxruntime-web` dev dependency): a plain background, a worst case (a red disc hugging the head), a bookshelf, a tiny photo; in the app, a bookshelf photo by colour and then with the AI (through `MakerForge.paint.photo.ai.hooks.run`), and reopened without the AI. `CORE=1` for the engine only (~25 s; the whole test about 5 minutes, mostly jsdom). |
 | `tools-phonecase-test.js` | Phone cases (Session 13): all 75 phones build a closed case of exactly the phone plus gap and wall, openings take plastic away where they should, the lip prints as a ledge over a slope, fit test rim, bumper, every setting changes the case, a picture inlaid in the back (mirrored for reading from the back), a hostile project file. |
+| `tools-pages-test.js` | The panel (Session 99): every section of every tab and object is in a group and has a hint, find a setting, what you changed, sums, Start over, and each quick start the same whatever was open before. Run by `npm run test:look`. |
+| `tools-home-test.js`, `tools-store-test.js` | Home and garden, and bins and trays (Session 99): the libraries alone (`CORE=1`), then the panels, quick starts, saved and hostile projects. |
 | `tools-size-check.js` | The on-screen size readout against the export parts, the 3MF vertices (both flavours) and the STL, for four objects (Session 11). |
 | `tools-browser-check.js` | **Real browser** (Session 12): opens `index.html` in Chromium via Playwright, answers the CDN requests from `node_modules` (same files, SRI still matches), walks every quick start, object, tab and panel page, saves screenshots and `report.html` to `browser-check/`, and flags page errors, an empty 3D view and layout problems (sideways scroll, content wider than the panel, HUD pills under the view buttons, cut-off text). Then checks what only a browser does: an SVG traced at its own size, the measuring tape, the section view, a share link opened in a second page, a list of name plates. `PRINT=1` reports printability with real fonts, `MOBILE=1` adds a phone-sized pass, `ONLY=`, `PAGES=0`, `THEME=dark`. Needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`; a global install is found too). |
 | `package.json` | Test dependencies and script shortcuts (`npm run build`, `test:tracer`, `test:smoke`, `test:audit`, `test:print`, `test:jigsaw`, `test:litho`, `test:enclosure`, `test:paint`, `test:phonecase`, `test:art`, `test:project`, `test:photo`, `test:size`, `survey:print`, `check:browser`). |
@@ -79,7 +81,7 @@ Dependencies load from CDNs at runtime: three.js r128, OrbitControls, earcut 2.2
 
 ## Session 3: layout, bug hunt, security audit (v0.11.0)
 
-- **Icon rail + pop-up pages.** `renderTab()` renders a tab in place, then `splitSections()` cuts it into pages at every `h2`, every `details.group` and every tracer `.card.step`. Each page gets an icon in `#secrail` (`SECTION_ICONS`, regex → glyph) and a line of instructions in `#sechelp` (`SECTION_HELP`). Only the active page is visible. `sectionState[tab:object]` remembers the active page and each page's scroll position, so a setting that re-renders the panel keeps your place. Clicking the active icon closes the pop-up.
+- **Icon rail + pop-up pages** (the grouping, the icons and the names changed in Session 99: read that first). `renderTab()` renders a tab in place, then `splitSections()` cuts it into pages at every `h2`, every `details.group` and every tracer `.card.step`. Each page gets an icon in `#secrail` (`SECTION_ICONS`, regex → glyph) and a line of instructions in `#sechelp` (`SECTION_HELP`). Only the active page is visible. `sectionState[tab:object]` remembers the active page and each page's scroll position, so a setting that re-renders the panel keeps your place. Clicking the active icon closes the pop-up.
 - **Scroll-jump root cause fixed.** The font list used `scrollIntoView`, which scrolls every ancestor, so each re-render on the name plate threw the panel back to the fonts. It now scrolls only the font list.
 - **Cookie cutter was broken.** Its rim never appeared (growing a shape was clipped at the picture's edge) and a logo on white produced a rectangle. New `padMask()` adds room before any growth; new `silhouetteMask()` keys away a plain background when the visible border is one uniform colour; the flange now joins the blade. The artwork outline halo had the same clipping bug and is fixed the same way.
 - **Security.** SRI hashes on all four scripts (jsDelivr npm URLs). `sanitizeProject` now strips `__proto__`/`constructor`/`prototype`, clamps every number (hard `LIMITS` for resource-driving settings), validates vectors, slot indices, theme, units, printer and object type. Verified with `tools-security-test.js`: zero injected handlers or markup, no prototype pollution, all numbers clamped, app still builds.
@@ -4261,6 +4263,43 @@ figures made in code, not on real scans or AI models.
 extractor doesn't show the paint, so the Paint tab lays their parts out. A smooth face without folds is one part.
 
 
+## Session 99: a cleaner interface, home and garden, bins and trays (v0.74.0)
+
+The owner asked for "a new better cleaner UI with better categories and sections for correct parts", bugs fixed, roadmap items ticked off and 100 suggestions (all in
+ROADMAP.md, "100 more improvements"). Done while another chat worked on painting (Session 100, 0.73.1); its commits are merged in.
+
+**The panel.** `renderTab()` still renders a tab in place and `splitSections()` still cuts it at every `h2`, `details.group` and tracer step. New is what happens then:
+`PAGE_GROUPS` (one list for each object, `make:<object>`, and one for each other tab) puts the sections in named groups `[name, title, icon, [sections]]`; `groupPages` makes
+the rail from them and `foldRow` makes each section one that opens and closes, with `PAGE_HINTS` under its name. A section in no group lands in the first one, and
+`tools-pages-test.js` stops on it. Icons are drawn (`UI_ICONS`, SVG paths): no text signs or letters any more. `openPage(name)` opens a section by name; the tools use
+`MakerForge.ui.open`. The top bar holds Start from, the five tabs, Undo, Redo, Aa, ?, the ⋯ menu and Download files; the view's tools have names and two menus (View, Show);
+the size and "N to check · grams · time" are pills over the model.
+
+**Start from** is a window, `openStarts()`, sorted by `START_GROUPS` (what a thing is for, objects and quick starts mixed; `SAME_AS` hides an object that a quick start opens
+just as it is). The pin keeps it as the sidebar it was.
+
+**Quick starts start from their own values.** `startOf(key)` builds the state a quick start opens from the defaults, so nothing of the one before is left (only `START_KEEPS`: a
+name plate's words, a phone case's phone, all of the tracer). `state.base.from` remembers it, for Start over and for "what you changed" (`findDefault`, `fieldChange`).
+`leaveStart` takes a quick start's filaments and picture settings away again when the next object is opened. The old behaviour made the same button give different models, and had
+got into two of the browser check's pictures.
+
+**`PRCore.home`** (hooks, brackets, pots, labels, cable holders, wall plates) and **`PRCore.store`** (bins, baseplates, trays) are libraries like `PRCore.fume`: settings as a
+table with limits, `clean`, `make`, and `info` with checks, notes and a shopping list. Both panels come from one piece of code (`specPages`, `specInfo`, `specClean`), which
+the next such library can use too. The loads use a stress each plastic can carry for years (`HOME_PLASTIC`), about a fifth of what
+breaks it: a hook's arm as a beam bent at the wall; a bracket's top leg bent over the strut and beyond it, and the strut pressed and kept from
+buckling (three times over). The test works them out again another way. Tape is counted by 3M's rule of 4 square inches a pound. The bins' sizes are Gridfinity's (Zack Freedman, MIT).
+
+**Also:** sums in number boxes (`sumOf`: only digits, `+ - * / ( ) . ,` and mm, cm, in; its own small reader, no `eval`).
+
+**Fixed on the way:** see CHANGELOG.md. Besides those: `tools-audit.js` had stopped working with the new panel, and is repaired.
+
+**Tested.** RESULTS
+
+**Still to check:** Firefox and Safari; a phone in the hand; and prints: no hook, bracket, pot, bin or tray has been printed yet. Print the hook and hang more than its load on it
+over something soft, and one bin in a baseplate beside a real Gridfinity one.
+
+**Left for later:** a bracket's or hook's strength is for a solid part, not for infill; a tool holder traced from a photo and a name on a bin's ledge (0.79).
+
 ## Session 100: painted as it stands (v0.73.1)
 
 (Session 99 is the owner's other chat, on the sidebar and Start from: version 0.74.0. This one keeps to painting and saving. ROADMAP.md is that chat's to edit; from it, 0.75's
@@ -4523,7 +4562,6 @@ with the real mouse in Chromium.
 - The name plate default mesh grew to about 20k triangles after smoothing (charms and plate). Fine for slicers, but could be decimated further.
 - Emoji charms depend on the system emoji font; results differ between Windows, macOS and Linux.
 - The audit lists expected "unchanged" controls separately with the reason (see Session 6); anything under FINDINGS is new.
-- The icon glyphs in the rail are text symbols chosen by regex on the page title; some pages fall back to their first letter. A proper SVG icon set would look better.
 - Background separation assumes the part does not share its colour with the background; the hand brush is the workaround.
 - Paper mode is accurate (area within 0.06%, edge-to-edge size within 0.06 mm on the angled A4 test, see Session 6).
 - Since Session 12 `traceField(…, closeEdges)` closes a region that reaches the grid's edge along that edge; the tracer and the name plate ask for it. Everything else keeps the old behaviour: open chains closed by straight chords, and a region covering the whole border (a picture's background) traced to no outline, which the picture decals rely on. Since Session 34 the picture decals ask for it too: their background is left out in the cell map instead (`dropCellBackground`), so other colours reach the edge. The tracer still refuses a mask that covers over half the picture's border, as "the background was picked".

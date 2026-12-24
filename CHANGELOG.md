@@ -3,6 +3,36 @@
 Every release of Maker Forge, newest first. The [README](README.md) describes the app as it is now, and the
 [user manual](MANUAL.md) explains how to use it. Developer notes for each release are in [HANDOFF.md](HANDOFF.md).
 
+## 0.74.0
+
+A cleaner Maker Forge, sorted by what things are for. And things for the house: hooks, brackets, pots, bins and drawer trays.
+
+**New**
+- **A new interface.** Every tab's settings are in a few named groups with a picture each, and in sections that open and close and say what
+  is in them. A project box had 23 pages in one long row of signs; now it has eight groups: Basics, Boards, Openings, Inside and so on.
+- **Start from is a window** with bigger pictures, sorted by what you want to make, with a search. Pin it if you want it beside the model.
+- **Find a setting.** Press **/** or the magnifying glass and type *lid* or *font*: it takes you there. Type nothing and it lists **what you
+  changed**, each with its own way back.
+- **Sums in number boxes:** `120/2+5`, `2in`, `12cm`.
+- **Home and garden:** wall hooks and shelf brackets with their thickness worked out from the load, flowerpots with drainage and a saucer, plant
+  labels, cable holders and wall plates.
+- **Bins and drawer trays:** storage bins and baseplates that fit Gridfinity, and trays cut up to fill your drawer.
+
+**Better**
+- The view's tools have names: View, Turn over, Measure, Cut open, Show, Picture. The size and what needs checking are always in sight.
+- **Reset this section** puts ticks back too, not only sliders. **Start this object over** goes back to how the quick start began.
+- On a phone the settings, the groups and the model have more room.
+
+**Fixed**
+- **A quick start depended on what you opened before it:** Light-up letters after House number came out too big and half as deep, and a picture stayed raised
+  after Tea light. Each one now opens the same way every time, and takes its colours with it when you leave.
+- **Clicking a quick start while the first model was still building** could leave its picture floating above the plate.
+- **Å, Ä, Ö, Ü and É were left out** of names engraved on project boxes.
+- The size labels could lie on top of each other.
+- **Recently** forgot quick starts with brackets in their name, such as Bench supply (left).
+- The buttons that remove a picture or an opening were white squares in dark colours.
+- Some pages had only a letter for a sign, and some had the same one.
+
 ## 0.73.1
 
 Paint the lamp, the bird house and the fume extractor as they stand.

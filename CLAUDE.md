@@ -117,9 +117,20 @@ Plus, depending on what changed:
   the corner screws, the fans' bolts, the air's way, the display and the knob checked with rays) and `ONLY=fume npm run check:browser`
 - the owner's boxes as quick starts (the From the workshop entries in `PRESETS`, `PRESET_WORDS`), or a box's parts put on plates when they
   don't fit the bed side by side → `npm run test:workshop` and `npm run test:enclosure`
-- colour schemes and Start from (`SCHEMES`, `BACKDROPS`, `lookFields`, the `prefs` loader and `applyPrefs`; `OBJECT_GROUPS`, `START_CATS`, `PRESET_CAT`,
-  `OBJECT_WORDS`, `WORKSHOP`, `NEW_OBJECTS`, `renderStarts`, `filterStarts`, `rememberStart` in `src/app.html`) → `npm run test:look` and `npm run check:browser`
-  (and `npm run screenshots` when Start from changes, for the manual's picture). Keep `#presetGallery button[data-k]`: the tools find the quick starts that way
+- colour schemes and Start from (`SCHEMES`, `BACKDROPS`, `lookFields`, the `prefs` loader and `applyPrefs`; `START_GROUPS`, `SAME_AS`, `OBJECT_ICONS`, `PRESET_ICONS`,
+  `OBJECT_WORDS`, `PRESET_WORDS`, `WORKSHOP`, `NEW_OBJECTS`, `openStarts`, `renderStarts`, `filterStarts`, `rememberStart` in `src/app.html`) → `npm run test:look` and `npm run check:browser`
+  (and `npm run screenshots` when Start from changes, for the manual's picture). Keep `#presetGallery button.preset[data-k]` (quick starts) and
+  `button.objcard[data-k]` (objects): the tools find them that way. A new object or quick start goes into `START_GROUPS`, with an icon and words to find it by
+- the panel (`PAGE_GROUPS`: which group each section is in; `PAGE_HINTS`: the line under its name; `SECTION_HELP`, `UI_ICONS`, `splitSections`, `groupPages`, `showGroup`,
+  `openPage`, `foldRow`), find a setting, what you changed (`findDefault`, `fieldChange`), sums in number boxes (`sumOf`), and how a quick start puts its settings in
+  (`startOf`, `START_KEEPS`, `leaveStart`, `state.base.from`) → `npm run test:look` (it runs `tools-pages-test.js`, which stops when a section is in no group or has no hint)
+  and `npm run check:browser`. Tests open a page with `MakerForge.ui.open("Its name")`; `MakerForge.ui` also has `groups`, `pages`, `find`, `go`, `changed`
+- home and garden (`HOME_SETTINGS`, `HOME_PLASTIC`, `homeClean`, `homeMake`, `homeInfo`, `makeHook`, `makeBracket`, `makePlanter`, `makeLabels`, `makeCable`, `makePlate`, `stackLoops` in
+  `src/core.js`; `buildHome`, `homeFields` in `src/app.html`) → `npm run test:home` (`CORE=1` for the library only: every setting at its ends, support-free parts, the loads worked out
+  again another way, the holes checked with rays, nested brackets that never touch) and `node tools-audit.js index.html home` (`SET='{"set":{"kind":"planter"}}'` for another kind)
+- bins and drawer trays (`STORE_SETTINGS`, `GRID`, `storeClean`, `storeMake`, `makeBin`, `makeBase`, `makeDrawer` in `src/core.js`; `buildStore`, `storeFields` in `src/app.html`; `specPages`,
+  `specInfo`, `specClean`, which both objects' panels use) → `npm run test:store` (`CORE=1` for the library only: every setting at its ends, a bin set in the plate and on another bin
+  with Manifold, Gridfinity's sizes, pieces that fit the bed)
 - photo frames and stands (`frameDims`, `buildPhotoFrame`, `slotStand`, `standFor`) → `npm run test:frame`; signs (`buildSign`, `signMounts`, `withHoles`) → `npm run test:sign`; a relief from a photo (`buildRelief`, `depthOf`, `depthField`,
   `AI_FIGURE.depth`, `ortRuntime`) → `npm run test:relief` (it runs the real depth model when `models/depth-anything-v2-small-int8.onnx`
   is there: not in the repository, 27 MB, the URL and SHA-256 are in `AI_FIGURE`) and `npm run test:photo` (the shared runtime);

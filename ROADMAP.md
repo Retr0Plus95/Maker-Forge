@@ -94,12 +94,15 @@ Each gets: a plan view, a catalogue with pictures, recipes, a fit test, Fix what
 - **0.72 Saved work** (done in 0.72.0, Session 97; the suite design's first step): the autosave and the recent list in the browser's database,
   failed saves said in words, and opening another project keeps the one you had.
 - **0.78 Mechanisms** (moved in Sessions 90 and 91): what the parts library leaves: gear trains worked out from a ratio, latches, a parts kit maker.
-- **0.79 Organisers** (moved in Sessions 90 and 97): Gridfinity-style bins and baseplates, drawer dividers, tool holders traced from a photo of the tool.
+- **0.79 Organisers** (moved in Sessions 90 and 97; its first half done in 0.74.0): Gridfinity bins and baseplates, and trays that fill a drawer, are in.
+  Left: tool holders traced from a photo of the tool, a name on the bin's ledge in a second colour, and numbers 33 to 37, 42, 45 and 47 of the 100 below.
 - **0.82 Phone, tablet and controller cases and stands** (moved in Sessions 90 and 97), with a far larger device list and a "measure mine" wizard.
 - **0.73 The painter sees what you mean** (done in 0.73.0, the owner's request, Session 98): the Part tool, suggestions, what a click costs, Parts of the model,
   the brush that stays inside a part, the tools on the view, sharper edges, far fewer triangles, hidden sides of a photo by parts.
 - **0.83 Jigsaws, games and toys** (moved in Sessions 81, 90 and 98): tile games, dice, tokens, board-game inserts worked out from the box's size.
-- **0.74 Home and garden** (moved in Session 90): hooks, brackets worked out from the load, planters with drainage, cable clips, wall plates.
+- **0.74 A cleaner interface, and home and garden** (done in 0.74.0, Session 99, the owner's request): every tab in named groups and sections, Start from as a
+  window sorted by what things are for, find a setting, what you changed; hooks and brackets worked out from the load, planters with drainage and
+  a saucer, plant labels, cable holders, wall plates; bins, baseplates and drawer trays from 0.79. Left: numbers 38 to 41, 43 and 44 of the 100 below.
 - **0.76 Wearables and gifts** (moved in Session 90): badges, medals, keychains in sets, ornaments, cookie cutters and stamps as kits.
 - **0.77 Lithophanes and lamps** (moved in Sessions 89 and 90): lamp bases with the electronics box built in, colour lithophanes (CMYW), night lights.
 
@@ -190,6 +193,134 @@ for the owner" below before any of it is built.
 - **2.5 The finished product.** Everything above polished together: one calm app that opens instantly, makes anything
   parametric, prints first time on your printer, and connects you to other makers if you want it. After 2.5: upkeep,
   new printers, new parts, and what the community asks for.
+
+---
+
+## 100 more improvements (Session 99)
+
+Asked for by the owner in Session 99, after going through every page of the app for the new interface. None is in the lists of
+Sessions 12, 13 and 36 in `HANDOFF.md`; the first two were small enough to build at once. The number stays with the idea for good; the release in brackets is where it fits
+best. **The ten to do first** are marked ★: each is small next to what it gives.
+
+**Finding your way and changing settings**
+1. Type a sum in any number box (`120/2 + 3`, `2 in`): it is worked out when you leave the box. (**done in 0.74.0**)
+2. What you changed: every setting that differs from the start in one list, each with its own way back. (**done in 0.74.0**)
+3. Star a setting, and a page called Mine keeps the ones you use the most for each object. (0.85)
+4. Find a setting finds actions as well: "turn over", "download STL", "dark colours", done from the same box. (0.85)
+5. A lock on any setting, so a quick start or Start this object over leaves it alone. (0.85)
+6. Your own starting values: "always make my boxes with 2.4 mm walls", kept per object. (0.85)
+7. Copy the look (font, colours, edges, texture) from one project and put it on another. (0.85)
+8. Drag sideways on a setting's name to change it, slower with Shift, on a phone as well. (0.90)
+9. A second page open beside the first on a wide screen, for example the openings next to the colours. (0.90)
+10. A small picture for each setting that isn't clear from its name: how it looks low and how it looks high. (0.85)
+
+**The 3D view**
+11. ★ Click a size in the view (`83.5 mm`) and type the one you want. (0.80)
+12. ★ Click any part of any object and its page opens, as openings on a project box do. (0.80)
+13. Wall thickness as colours on the model, thin in red, with the number under the pointer. (0.80)
+14. What it was a moment ago, drawn as a faint outline while you change a setting. (0.80)
+15. Click a hole for its diameter, a wall for its thickness, two faces for their angle. (0.80)
+16. Cut open along any direction, with a handle you drag through the model. (0.80)
+17. Names for views, saved with the project, and a picture from all of them in one go. (0.85)
+18. A short clip of the model turning, to post or to put on a project's page. (0.85)
+19. Put it on your desk: the model through the phone's camera at its real size. (0.90)
+20. A SpaceMouse or a game controller turns the view. (0.90)
+
+**Project boxes and electronics**
+21. ★ The screws you own: tick the lengths and sizes in your drawer, and every object uses those and says which goes where. (0.70)
+22. A pocket for anything: open a model of a part, and the box gets a cradle of its shape. (0.70)
+23. No-go areas drawn on the plan of the inside, for tall parts, antennas and hot ones. (0.70)
+24. The wiring as a cutting list: each wire's length, thickness and colour, worked out from the plan. (0.70)
+25. Lid and plug check: can the lid come off, and every plug go in, with the others in place? (0.70)
+26. A front panel designer: scales round knobs, frames, words and lines, also as a sheet to print on paper or cut with a laser. (0.70)
+27. One design in small, medium and large, kept in step when you change it. (0.70)
+28. Rubber corners and feet in TPU that push onto any box, sized for a drop from a table. (0.59)
+29. Boxes that lock together side by side and on top of each other. (0.59)
+30. A dust filter frame with magnets for any fan or vent, washable. (0.70)
+31. Potting: how much resin the box takes, a fill line inside, and which openings to tape. (0.70)
+32. A warning when a board exists in versions with different holes, with a picture of how to tell yours. (0.70)
+
+**Home, garden and storage**
+33. ★ Hang anything: a back for SKÅDIS, pegboard, a French cleat or openGrid on bins, hooks and trays, as project boxes have. (0.79)
+34. ★ Bins with a place for each thing: bits, drills, batteries, SD cards, nozzles, from its size and how many. (0.79)
+35. Plan a whole drawer: draw the bins on a grid the size of your drawer and get the list to print. (0.79)
+36. Compartments of different sizes: drag the walls on a plan of the bin or tray. (0.79)
+37. Lids for the bins, plain or see-through, that still let them stack. (0.79)
+38. Load test: a small hook to hang a luggage scale on; type what it held, and every load follows your own filament. (0.74)
+39. A shelf on hidden rods, and a corner shelf, with the load worked out as for the bracket. (0.74)
+40. A pot that waters itself: a reservoir, a wick, and a float that shows the level. (0.74)
+41. Hanging pots, pot feet, trellis clips and a drip tray for a whole windowsill. (0.74)
+42. ★ Hose and pipe adapters from two measured diameters: vacuum cleaners, dust ports, garden hoses, aquariums. (0.79)
+43. Scoops, funnels and measures of an exact volume, the amount in raised numbers. (0.74)
+44. A door stop from the gap under your door, a window wedge, a cupboard bumper. (0.74)
+45. A box that hides a power strip and its cables, with air holes and a cable at each end. (0.79)
+46. Stands from a size: headphones, controllers, glasses, plates, a guitar, checked so they don't tip. (0.82)
+47. Drawer organisers that sit on a slope, for spices, paint tubes and wrenches. (0.79)
+
+**Names, signs and gifts**
+48. ★ The numbers, names or codes of a list on any object: 30 bins, tags or medals, each with its own, laid out on plates. (0.76)
+49. ★ Emoji of our own: a free drawn set built in, so a heart looks the same on every computer. (0.76)
+50. Take hold of one letter in the view: move it, turn it, give it another size or colour. (0.76)
+51. Your handwriting as letters: fill in a printed sheet, photograph it, and write with it. (0.76)
+52. Letters in every script, joined and placed the way each is written: Arabic, Hebrew, Hindi, Thai, Chinese. (0.90)
+53. A gift box for what you just made, sized round it, with a name on the lid. (0.76)
+54. A child's drawing as a flat figure on a stand, in its own colours. (0.76)
+55. A voice or a song as a sound wave on a plaque or a keychain, read on your own computer. (0.76)
+56. The night sky on a date and at a place, worked out in the app, on a plaque or a lamp. (0.77)
+57. A run, ride or hike from a GPX file: its line on a medal, its hills as a relief. (0.76)
+58. Shop and library cards as barcodes on one key tag, each read back by the app before you print it. (0.76)
+59. Cake toppers with a name and a number, on sticks that take a wooden skewer. (0.76)
+60. An advent calendar: 24 small drawers with numbers, in a house or a tree. (0.76)
+
+**Photos and pictures**
+61. Keep the face in the middle: a crop that finds faces, on your own computer. (0.77)
+62. A healing brush for scratches, dust and red eyes in old photos before they become a lithophane. (0.77)
+63. Several photos in one lithophane, with thin frames between them. (0.77)
+64. Stained glass: a picture cut into pieces of see-through filament with dark lines between them. (0.77)
+65. A photo as one continuous raised line, thicker where it is dark. (0.77)
+66. Take hold of a traced outline's points and move, add or remove them before it is built. (0.75)
+67. Bead and brick pictures: a photo as rows of squares in the filaments you have, with a count of each. (0.75)
+68. A light under it: how a lithophane looks by day, at dusk and lit, side by side. (0.77)
+
+**Mechanisms and repairs**
+69. Springs from the force and travel you need: coil, leaf, ring and torsion, with how long each lasts. (0.78)
+70. Which thread is this: type a diameter and a pitch, or photograph it beside a ruler, and get its name. (0.78)
+71. Pulleys for GT2 and other belts, with the belt's length for the distance between them. (0.78)
+72. A cam drawn from the movement you want, with its follower. (0.78)
+73. Wheels and rollers: a hub for your shaft, a TPU tyre, a bearing if you have one. (0.78)
+74. A sleeve or a clamp that mends a broken pipe, rod or handle, from its diameter. (0.78)
+75. Bendy animals: cut any model into links that move, joined as they print. (0.83)
+76. How it moves, for every mechanism: a slider that turns it, with the spot that touches first in red. (0.78)
+
+**Printing**
+77. ★ Which filament for this: a few questions (sun, heat, bending, food, load) and a plain answer with the reason. (0.85)
+78. Weak and strong ways: arrows for the load, and the way to lay the part so its layers don't come apart. (0.80)
+79. How much is left on each spool, and a warning when a print needs more. (0.75)
+80. The first layer's squish taken off the bottom edge of every object with a fit, not only the traced parts and jigsaws. (0.60)
+81. No AMS: any two-colour object as pieces that press or glue together, one colour a piece. (0.75)
+82. Print one thing at a time: the plate laid out so the nozzle clears what is already printed. (0.61)
+83. The colour change waste put to use: a small extra object made of it. (0.75)
+84. ★ Drop a downloaded 3MF back in and the whole project opens again, settings and all. (0.61)
+85. Names for downloads made your way: `{name}-{size}-{date}`. (0.61)
+86. A card for the printer: each pause with its height, a picture and what to put in, on paper or on your phone. (0.61)
+87. What it will feel like: a scrap of the surface, 20 × 20 mm, to try a texture and a layer height first. (0.61)
+
+**Learning and everyone**
+88. Five lessons inside the app that see what you did and say what's next, from a name tag to a box with a lid. (0.85)
+89. Words explained where they stand: hold on "bridge", "brim" or "overhang" for a line and a picture. (0.85)
+90. The panel on the right, for left-handed makers and for tablets. (0.90)
+91. A quiet mode for shared screens: names, pictures and recent projects hidden until you leave it. (0.90)
+92. One shelf for Forge, Bench and Shaper: the projects of all three in one list on the same computer. (0.85)
+
+**Under the hood**
+93. Split `src/app.html` into one file per area, joined by `build.py`, so two people can work at once without clashing. (0.80)
+94. The app from the command line: `maker-forge make box.json -o box.3mf`, for scripts and for the other tools. (0.80)
+95. A project saved by every release so far, opened by the newest one in each test run. (0.95)
+96. A random-clicks run every night on GitHub, which writes an issue with the steps that broke something. (0.95)
+97. The browser check in Firefox and Safari's engine too. (0.95)
+98. Types checked in `src/core.js` from its comments, without a build step. (0.95)
+99. Copy what went wrong: when a build fails, one button copies the settings and the message for a report. Nothing is sent. (0.85)
+100. What each release adds to the page's size and to the start's time, written in the pull request. (0.95)
 
 ---
 

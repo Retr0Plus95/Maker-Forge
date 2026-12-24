@@ -27,31 +27,37 @@ This manual walks through the app from the first click to a finished print. The 
 
 Open `index.html` in a recent browser (Chrome, Edge, Firefox or Safari). That is the whole install. Keep the file anywhere you like; it works from your desktop or a USB stick. The first time, it needs the internet for a moment to fetch three small code libraries.
 
-The screen has five areas:
+The first time, **Start from** opens over the page: pick what you want to make and the app opens on it, with an example. After that the screen has four areas (new in 0.74):
 
-- **The top bar.** The five tabs, **Make · Art · Colours · Paint · Export**, then Undo and Redo, **Aa** (Easy reading), light or dark, Settings, **?** (this manual), About, and **Download files**.
-- **The page icons** down the left edge. Each tab's settings are split into pages; click an icon to open that page. The first icon of every tab holds the everyday settings.
-- **The panel** next to them, with the settings of the open page. Every slider has a **↺** button that puts it back to where it started, and every page has **Reset this page** at the bottom. The **🔊** button reads the page aloud.
-- **The 3D view** in the middle: the model as it will print, sitting on your printer's bed. The line at the top says its size and whether it is ready to print.
-- **Start from** on the right: every quick start and every object, each with a picture of what it makes.
+- **The top bar.** **Start from** (what to make), the five tabs **Make · Art · Colours · Paint · Export**, Undo and Redo, **Aa** (Easy reading), **?** (this manual), **⋯** (light or dark, Settings, About), and **Download files**.
+- **The groups** down the left edge: each tab's settings in a few groups with a name and a picture, such as **Basics**, **Boards**, **Openings** and **Inside** on a project box. The first one always holds the everyday settings.
+- **The panel** next to them, with the settings of the open group in sections. Click a section's heading to open or close it; under its name it says what is in it. Your choice is remembered.
+- **The 3D view**: the model as it will print, sitting on your printer's bed. The two labels at its top say the size, and whether something needs checking, how much it weighs and how long it takes. Click the second one for the checks.
 
 The line along the bottom says what the app is doing. Click it to see a log of everything that happened.
+
+### Changing settings
+
+- **Find a setting:** the magnifying glass at the top of the panel, or the **/** key. Type a word (*lid*, *font*, *hole*) and choose what you meant: its section opens and it is marked.
+- **What you changed** (new in 0.74): open the magnifying glass and type nothing. It lists every setting on this tab that differs from how it started, what it was, and a **↺** to put just that one back.
+- **Sums** (new in 0.74): type `120/2+5` in any number box and press Enter. A box in mm also takes `2in` or `12cm`.
+- Every slider has a **↺** button that puts it back to where it started, and every section with more than one has **Reset this section** at its end. **Start this object over**, in the first group, goes back to how the quick start began.
+- **‹** closes the panel, so the model gets the room; click any group to open it again.
 
 ### On a phone or tablet
 
 Maker Forge works on phones and tablets too. On a narrower screen, or with bigger text from **Aa**, the layout changes to fit:
 
-- **Start from** becomes a button in the top bar. It opens the quick starts and objects over the page, and closes once you have chosen one (or with **✕**).
-- The less-used buttons in the top bar (Redo, **Aa**, light or dark, Settings, the manual and About) move into the **⋯** menu.
-- The seven view buttons fold into one, **◱▾**.
-- On a phone held upright, the model sits at the top and the settings scroll below it. The page icons run in a row between the two. **‹** hides the settings so the model gets the whole screen; tap any page icon to bring them back. Turn the phone on its side and the settings sit beside the model instead.
+- **Start from** fills the screen when you open it, and closes once you have chosen (or with **✕**).
+- The less-used buttons in the top bar (Redo, **Aa**, the manual, light or dark, Settings and About) are all in the **⋯** menu, and the tools of the 3D view show their pictures only.
+- On a phone held upright, the model sits at the top and the settings scroll below it. The groups run in a row between the two. **‹** hides the settings so the model gets the whole screen; tap any group to bring them back. Turn the phone on its side and the settings sit beside the model instead.
 - In the 3D view, drag with one finger to turn the model and use two fingers to zoom and move it. While you paint, one finger on the model paints and one finger beside it turns the model; two fingers zoom and move it, and **✋ Move** (bottom left of the view) frees the view until you press it again.
 
 A computer is still the easiest place for detailed work, but every setting, and **Download files**, is within reach on a phone.
 
 ### Your first print in five steps
 
-1. Click a button under **Start from**, for example **Iron-on patch**. A finished example appears.
+1. Press **Start from** and click a picture, for example **Iron-on patch**. A finished example appears.
 2. On the **Art** tab, add your own picture. It takes the example's place, with the same settings.
 3. On the **Colours** tab, choose your printer and set the filament colours to the spools you have loaded.
 4. On the **Export** tab, read **Before you print**. Fix anything red.
@@ -59,17 +65,17 @@ A computer is still the easiest place for detailed work, but every setting, and 
 
 ## 2. Start from: quick starts, objects and examples
 
-The **Start from** sidebar has two kinds of button.
+**Start from**, at the top left, opens a window with everything you can make, each with a picture, sorted by what it is for: names, signs, photos, gifts, toys, electronics, repair, home and garden, storage, and basic shapes. There are two kinds of button in it:
 
-- **Quick starts** set everything up for one product: the object, its size, the filaments that suit it and a tip on how to print it. *Car badge*, for example, makes a 95 × 32 mm plate and reminds you that PLA softens in a hot car.
-- **Objects** are the makers behind the quick starts: a flat shape, a name plate, a jigsaw, a lithophane and so on. Choosing one keeps your pictures and colours and changes only the object.
+- **Quick starts** set everything up for one product: the object, its size, the filaments that suit it and a tip on how to print it. *Car badge*, for example, makes a 95 × 32 mm plate and reminds you that PLA softens in a hot car. A quick start always opens the same way, whatever you had open before; its colours leave with it when you go on to something else.
+- **Objects** are the makers behind the quick starts: a flat shape, a sign, fix-it parts and so on. Choosing one keeps your pictures and colours and changes only the object. An object that a quick start opens just as it is (*Project box*, *Lithophane*) is shown once.
 
-Finding things (new in 0.69):
+Finding things:
 
-- **Find** at the top: type what you want to make (*keychain*, *box*, *lamp*, *arrow*) and only what matches stays. **Enter** opens the first one.
-- The **chips** under it show one kind at a time: **Names and signs**, **From a picture**, **Gifts and décor**, **Electronics**, **Workshop
-  and repair**, **Hobbies and outdoors**, **Basic shapes**, or **From the workshop**: the maker's own projects (the flower lamp, the bird
-  house, the arrow nocks, the fume extractor (new in 0.71) and, new in 0.70, their boxes, below). **All** shows everything again.
+- **Find** at the top left: type what you want to make (*keychain*, *box*, *lamp*, *arrow*) and only what matches stays. **Enter** opens the first one.
+- The **list on the left** shows one kind at a time. **Everything** shows it all again. **From the workshop** has the maker's own projects: the flower lamp, the bird house, the arrow nocks, the fume extractor, and their boxes, below.
+- **The pin** 📌 keeps Start from beside the model, as a sidebar, for as long as you like (on a wide screen).
+- **All objects**, the list at the bottom left, has every object by name. **Open a project file** is there as well.
 - **From the workshop's boxes** (new in 0.70) are the maker's own project boxes, exactly as they made them, to print or to change:
   - **RGB lamp controller**: the box for their ESP32 RGB lamp controller ([Retr0Plus95/ESP32-LED-RGB-](https://github.com/Retr0Plus95/ESP32-LED-RGB-)),
     171 × 91 × 50 mm, a 90 × 70 mm board on M2.5 posts, the IR receiver, a status light and the on/off button in front, USB, 12 V and the
@@ -81,9 +87,9 @@ Finding things (new in 0.69):
 
 ![The owner's three boxes: the RGB lamp controller's box, and the bench supply's left and right halves with their lids](docs/images/workshop-boxes.jpg)
 - **Recently** at the top lists what you opened last in this browser, and the newest objects carry a **New** badge.
-- **Small pictures** (Settings) puts three to a row.
+- **Small pictures** (Settings) fits more on the screen.
 
-![The Start from sidebar, each button with a picture of its example](docs/manual/start-sidebar.jpg)
+![The Start from window, each button with a picture of its example](docs/manual/start-sidebar.jpg)
 
 ### The examples
 
@@ -92,7 +98,7 @@ While you have no pictures of your own, every button opens with a finished examp
 - **Add your own picture** and it takes the example's place, with all the same settings. On a phone case or a project box, your picture goes onto the back or the lid, just as the example did.
 - The example also picks **filaments** that match its picture, but only while you have not changed them yourself. Undo (Ctrl+Z) brings your old colours back.
 - The vase and the planet show off the **Paint** tab instead: their colours are painted on, and you can change or clear them there.
-- A phone case, the project boxes and a business card carry their picture on the side that prints on the bed, so they open **turned over** to show it. A phone case also turns over by itself whenever you put a picture in its back. The **⟳** button above the model turns it back, and the case stays that way until you open something else.
+- A phone case, the project boxes and a business card carry their picture on the side that prints on the bed, so they open **turned over** to show it. A phone case also turns over by itself whenever you put a picture in its back. **Turn over** above the model turns it back, and the case stays that way until you open something else.
 
 All the example pictures were drawn for Maker Forge and are free to use, like the rest of the app.
 
@@ -129,17 +135,24 @@ All the example pictures were drawn for Maker Forge and are free to use, like th
 | Replacement knob | A knob for a D-shaped or round shaft | The shaft's size, from calipers |
 | Light-up letters | Hollow letters for an LED strip, with faces that drop in | Your text |
 | Neon sign | A channel for LED neon strip along each letter, on a board | Your text (capitals and digits) |
-| House number | Solid numbers with keyholes in their backs | Your number |
+| House number | Solid numbers with holes in their backs for pins | Your number |
+| Wall hook | A hook with its thickness worked out from the load | The weight, in kilos |
+| Shelf bracket | A pair of brackets, worked out from the shelf and what stands on it | The shelf's depth and the weight |
+| Flowerpot | A pot with drainage holes and a saucer | The size of the plant's own pot |
+| Plant labels | Labels with a point for the soil, the names in a second colour | The names, one on each line |
+| Storage bin | A bin for drawers and shelves that fits Gridfinity | How many squares, how tall, how many compartments |
+| Bin baseplate | The plate the bins stand in, in pieces if it is bigger than your bed | Your drawer's size |
+| Drawer tray | Trays with compartments that fill a drawer | The drawer's inside, measured |
 | Photo relief | A plaque whose surface rises with a photo, from AI depth | A photo of a face, a pet or a place |
 
 ## 3. Make: the object itself
 
-The **Make** tab holds the settings of the object you chose: its size, shape, thickness, holes and everything particular to it. The first page, **Basics**, has the ones most people need. The other pages hold the rest; a short line at the top of each page says what it is for.
+The **Make** tab holds the settings of the object you chose: its size, shape, thickness, holes and everything particular to it. The first group, **Basics**, has the ones most people need. The other groups hold the rest, in sections; the line under a section's name says what is in it.
 
-At the bottom of the Basics page:
+In the first group:
 
 - **Object filament** says which of your filaments the object prints in.
-- **Change the object** opens the Start from sidebar.
+- The object's name under the panel's heading opens **Start from**, to make something else.
 - **Size and mirror** scales the whole model, or mirrors it. Paint stays on the same spots when you do.
 
 An imported model has its own **Scale (%)** on the Make tab. Changing it is instant, even on a big model: the paint and any pictures or text on it grow and shrink with it.
@@ -398,7 +411,7 @@ An imported model's Make tab has a **Model doctor** page. It says how many trian
 
 ### Mechanisms and fix-it parts
 
-Parts that move or fit something you already have. Both are under **Functional** in the Start from sidebar. Measure with calipers and type the sizes; everything prints in the way that needs no supports.
+Parts that move or fit something you already have. Both are under **Repair and mechanics** in Start from. Measure with calipers and type the sizes; everything prints in the way that needs no supports.
 
 **The fit gap** (the **Fit** page of both) is the play left between parts that move, slide or screw together: a nut on a bolt, a pin in its knuckle, a knob on its shaft. Printers differ, so print the **fit test** once: a plate of holes from tight to loose, each with its gap printed beside it, and a peg. The first hole the peg slides through without forcing is your fit gap. Set it, and every mechanism and fix-it part uses it. A raised dot on the plate marks the hole for the gap now set.
 
@@ -557,6 +570,33 @@ speed back on a 1602 display) are in their repository.
 ![The fume extractor put together, orange with a white front panel, a 1602 display, a knob and a switch; and its four parts laid out to print](docs/images/fume-extractor.jpg)
 
 It reduces the fumes you breathe; it doesn't replace airing the room. Keep it close to the joint and change the pad when the smell comes through.
+
+### Home and garden
+
+New in 0.74. Things for the house, each made from what it has to do. Choose **What to make**; the panel then asks only what matters for it.
+
+![A wall hook, a pair of shelf brackets, a flowerpot in its saucer, plant labels, a cable holder and a wall plate](docs/images/home-garden.jpg)
+
+- **Wall hook.** Say what it will hold, in kilos, and how far it reaches out. The app works out how thick the arm must be and says how much the finished hook holds. It is held by screws, by foam tape, or over a door (give the door's thickness).
+- **Shelf bracket.** Say what the shelf and everything on it weighs, how many brackets share it and how deep they are. A pair prints as one nest, the second turned round inside the first, to fit the bed.
+- **Flowerpot and saucer.** Round, square, six sides, twelve sides or ribbed, narrower at the foot and twisted if you like, with drain holes, and a **saucer** in a filament of its own with ribs that keep the pot out of the water. The panel says how many litres of soil it takes and how much water the saucer holds.
+- **Plant labels.** Type the names with commas between them. The letters (A to Z, Å Ä Ö É Ü, digits and a few signs) stand out in a second filament, across the stake or along it.
+- **Cable holder.** For up to ten cables side by side, given their thickness: they push in from the front and stay. It holds with screws or foam tape.
+- **Wall plate.** A plate for a European, UK or US wall box, or your own size, blank or with up to three holes for cables. **For low voltage only** (network, speaker, aerial): never for mains sockets or switches, because printed plastic isn't tested against heat, fire or shock.
+
+**How the loads are worked out.** The app uses a long-term strength for each plastic (PLA 10, PETG 9, ASA 7.5 MPa), about a fifth of what a fresh test piece takes, because plastic under a steady load slowly gives. The **Checks** say what each number is for. Two things it can't know: your screws and wall, and how well your layers hold together. **Print hooks and brackets solid** (100% infill, or 6 walls), lying on their side as they are laid out, and hang the weight over something soft for a day before you trust them. Never put them above a bed, a child or a walkway, and never let them carry a person. PLA goes soft in a hot car or a sunny window.
+
+### Bins and drawer trays
+
+New in 0.74. Order for drawers and shelves, on the 42 mm grid of [Gridfinity](https://gridfinity.xyz/) (Zack Freedman's open system), so they fit the ones you already have.
+
+![A storage bin with two compartments, a baseplate, and drawer trays](docs/images/bins-trays.jpg)
+
+- **Storage bin.** Count the 42 mm squares it takes, wide and deep, and its height in steps of 7 mm. Under **Inside**: compartments both ways, a **curved front** that lets you slide small screws out with a finger, a **ledge at the back** for a label, a lip so another bin stacks on top, and holes for 6 × 2 mm magnets. **How many** lays copies out on plates.
+- **Baseplate for bins.** Divide your drawer's inside by 42 and round down. A plate bigger than your bed comes in pieces that lie side by side.
+- **Drawer tray.** For a drawer without a grid: give its inside size and how many compartments, and the trays fill it, cut up to fit your bed. Drawers are seldom square, so measure at the front and at the back and use the smaller.
+
+Everything prints standing, without supports. The small notches at the edge between a bin's feet are bridged by the slicer.
 
 ### Arrow nocks
 
@@ -773,22 +813,16 @@ Also on this tab: **A keychain for every name**, **Share a link**, the **Project
 - **Drag** to turn the model, **right-drag** (or two fingers) to move it, and **scroll** (or pinch) to zoom.
 - On the Art tab, **click the model** to move the selected picture there.
 
-The buttons above the model:
+The tools above the model:
 
-| Button | What it does |
+| Tool | What it does |
 | --- | --- |
-| ◱ ▣ ▤ ▥ ◧ ◨ ⊟ | Look from an angle, from above, the front, behind, the left, the right or below |
-| ⟳ Turn over | Shows the model upside down, to see the side that prints on the bed (the files do not change) |
-| ◇ Wireframe | Shows the triangles |
-| ⊞ Layout | Lays the parts out as they print, side by side |
-| 📏 Rulers | Shows the size on the model |
-| ↔ Measure | Click two points to measure between them; it snaps to corners |
-| ✂ Section | Cuts the model open at a height, to look inside |
-| ◎ Save a picture | Downloads a PNG of the view |
-
-On a narrow screen the seven view buttons fold into one, **◱▾**, which opens them.
-
-The **Explode** slider pulls a model with several parts apart.
+| View | Look from an angle, the front, behind, the left, the right, above or below |
+| Turn over | Shows the model upside down, to see the side that prints on the bed (the files do not change) |
+| Measure | Click two points to measure between them; it snaps to corners |
+| Cut open | Cuts the model open at a height, to look inside |
+| Show | The rulers and sizes, the parts laid out as they print, the mesh (triangles), and a slider that pulls a model's parts apart |
+| Picture | Downloads a PNG of the view |
 
 The view is only drawn again when something changes, so an open Maker Forge left alone does not keep your computer's or phone's graphics busy. Clicking or brushing on a big model is quick however many triangles it has, and the printability check works in the background while you carry on.
 
@@ -827,7 +861,7 @@ The **Aa** button in the top bar:
 - keeps messages on screen longer, or until you click them, and can read them aloud;
 - can put a **pattern** on each filament (stripes, dots, hatching) on the model and the swatches, so colours can be told apart without seeing colour.
 
-The **🔊** button reads the open page aloud. Everything can be reached from the keyboard: Tab moves between controls and the arrow keys move between tabs and page icons. Your Easy reading choices are kept in this browser.
+The **🔊** button reads the open page aloud. Everything can be reached from the keyboard: Tab moves between controls and the arrow keys move between tabs and groups. Your Easy reading choices are kept in this browser.
 
 ## 11. Keyboard shortcuts
 
@@ -836,6 +870,7 @@ The **🔊** button reads the open page aloud. Everything can be reached from th
 | Ctrl+Z | Undo |
 | Ctrl+Shift+Z or Ctrl+Y | Redo |
 | Ctrl+S | Save the project file |
+| / | Find a setting |
 | Delete | Remove the selected picture (Art tab) |
 | Arrow keys | Nudge the selected picture 0.5 mm (Art tab); with Shift, 2 mm |
 | 1 to 8 | Pick a filament (Paint tab) |

@@ -707,6 +707,9 @@ GLB files are measured in metres; the app turns them into millimetres. A model t
 **Auto colour** paints the model for you, and follows it when its size or shape changes:
 
 - **Parts of the model** (new in 0.73): finds the arms, the ears, the boots from the shape (and, since 0.73.3, from the model's own colours when it came with any) and gives each a colour, matching parts the same one. **About how many parts** finds more or fewer, **Move the colours round** hands them out differently, and a click with **✨ Part** changes any single one.
+  - **The parts found** (new in 0.74.1) lists them all. Point at a row and its part lights up on the model; pick a filament above the list and click the row to paint it. Matching parts, like two arms, share a row, and **↺** gives a part back the colour it had. With the keyboard: Tab from row to row, Enter to paint.
+  - **What they are called:** when the model's file names its pieces (GLB, OBJ, or a 3MF from Bambu Studio, OrcaSlicer or PrusaSlicer), the parts have those names and end exactly where those pieces do. Otherwise they are called by where they are, seen from the front: *Top*, *Lower left*. An STL file never has names.
+  - **Only the ones I choose** paints just the parts you pick and leaves the rest of the model as it was; **Colour every part** gives each one a colour again.
 - **Height bands**: colours stacked in layers.
 - **Colour fade**: one filament fading into another, layer by layer.
 - **Stripes**, **tops and sides**, **separate pieces**, **smooth areas** split at sharp edges.

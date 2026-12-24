@@ -3,6 +3,27 @@
 Every release of Maker Forge, newest first. The [README](README.md) describes the app as it is now, and the
 [user manual](MANUAL.md) explains how to use it. Developer notes for each release are in [HANDOFF.md](HANDOFF.md).
 
+## 0.74.1
+
+The parts of a model have names, and a list to paint them from.
+
+**New**
+- **A list of the parts found.** Auto colour's **Parts of the model** now lists every part it found. Point at a row and that part lights up on the
+  model; click it and it is painted in the filament you picked. Matching parts, like two arms, are one row. **↺** gives a part back the colour it had.
+- **Names from the file.** When a model's file names its pieces (GLB, OBJ, 3MF from Bambu Studio, OrcaSlicer or PrusaSlicer), the parts are called what the
+  file calls them: *Hair*, *Left leg and right leg*. Without names they are called by where they are: *Top*, *Lower left*.
+- **Only the ones I choose:** paints the parts you pick from the list and leaves the rest as it was.
+
+**Better**
+- **Parts end where the file says.** Pieces a file names, and areas a painted 3MF gives another filament, are parts of their own, also where the shape
+  shows no edge. A nose or an eye is no longer lost in the head.
+- A part painted with **✨ Part** has its name in the Paint list, or says where it is.
+
+**Fixed**
+- **Parts of the model** could leave tiny specks between two parts in a colour of their own. They now take the colour beside them.
+- **The manual inside the app** ran the points under a point together into one long paragraph, with bits of
+  picture captions in between. They are lists now.
+
 ## 0.74.0
 
 A cleaner Maker Forge, sorted by what things are for. And things for the house: hooks, brackets, pots, bins and drawer trays.

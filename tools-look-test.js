@@ -119,6 +119,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check(/\[data-contrast="high"\]\[data-scheme="retro"\]\{--ink:#ffffff/.test(css) && /:root\[data-scheme="retro"\]\{[^}]*--bg:#150a24/.test(css), "the website's colours, and its own high contrast, are in the page's styles");
   }
 
+  console.log("\nthe manual inside the app");
+  { document.querySelector("#helpBtn").click(); await sleep(60); const m = document.querySelector(".manual"), md = require("fs").readFileSync(require("path").join(__dirname, "MANUAL.md"), "utf8"), want = (md.match(/^ *(-|\d+\.) /gm) || []).length;
+    check(m && m.querySelectorAll("li").length === want, "every point of it is a point, also the ones under another", m && `${m.querySelectorAll("li").length} of ${want}, ${m.querySelectorAll("li ul").length} lists under a point`);
+    const loose = m && [...m.querySelectorAll("p, li")].map(q => q.textContent).filter(t => / - [A-Z].* - [A-Z]/.test(t) || /(^|[\s.])![A-Z]/.test(t)); check(m && !loose.length, "no dashes or picture captions left in the text", m && loose.length ? loose[0].slice(0, 120) : undefined); }
+
   if (env.errors.length) check(false, "no page errors", env.errors[0].split("\n")[0]);
   console.log(fails ? `\n${fails} failed` : "\nall passed");
   process.exit(fails ? 1 : 0);

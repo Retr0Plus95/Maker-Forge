@@ -57,6 +57,9 @@ Plus, depending on what changed:
   and `put` in `src/app.html`; `putTogether`, `layDown`, a printed part's `place` in `src/core.js`), what is cut small and when (`preparePaint`, `paintAhead`, `applyPaint`'s skipped
   parts, the helper's `paintMesh` job), `EdgeMap` or `areaTris` → `npm run test:paint` (it runs `tools-together-test.js` too; `CORE=1` for the shapes only) and
   `ONLY=together node tools-parts-paint-check.js index.html` (Chromium), plus `npm run test:flower`, `test:bird`, `test:fume` and `npm run fingerprint`
+- the list of parts and their names (`cleanPartName`, `partNamesFrom`, `partNamed`, `placeWords`, `pairWords`, `meshParts`' `lab`, `partSplit`'s `of`, the `names` that `parseGLTF`, `parseOBJColours` and `parse3MFModel` return in `src/core.js`;
+  `fileNames`, `canonSays`, `partSlots`, `partOwnAt`, `partRows`, `partRowPaint`, `partsListFields`, `#partsList`, the `parts` step's `own` and `only` in `src/app.html`) → `npm run test:paint` (it runs `tools-partnames-test.js` too; `CORE=1` for
+  the names and borders only) and `ONLY=list node tools-parts-paint-check.js index.html` (Chromium, mouse, keyboard and phone)
 - fewer colour changes (`changesWith`, `paintTidy`, `layWays`, and what counts them: `layerSlots`, `colourChanges`, in `src/core.js`; the `tidy` step, `mergeSavers`, `trySavers`, `turnDo`, `fewerChanges`, `refreshLayersPage` in
   `src/app.html`) → `npm run test:paint` (it runs `tools-fewer-test.js` too: every saving offered must be exactly what the click gives; `CORE=1` for the counting only)
 - many strokes: what is kept of the half-cut mesh and the paint (`sharpenPart`, `pc.live`, its `stops`, `cutNames`, `painted`, `meshEditor`'s `keep` and `from`), how many steps a

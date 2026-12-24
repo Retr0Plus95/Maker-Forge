@@ -94,6 +94,46 @@ const check = (ok, what, detail) => { console.log(`  ${ok ? "ok  " : "FAIL"} ${w
     [...rows()[n].querySelectorAll("button")].find(b => b.textContent === "Remove").click(); await settle(); check(rows().length === n && !openRows().length, "taken away again");
   }
   if (env.errors.length) check(false, "no page errors", env.errors[0].split("\n")[0]);
+  console.log("\nsums in number boxes, what you changed, starting over");
+  const start = async k => { all("#presetGallery button.preset").find(b => b.dataset.k === k).click(); await settle(); };
+  {
+    const cases = [["120/2+3", 63], ["2*(3+4)", 14], ["12,5", 12.5], ["-4+10", 6], ["2in", 50.8], ["1cm+2mm", 12], ["10/4", 2.5], ["7-2-1", 4], ["3×2", 6], ["", NaN], ["5/0", NaN], ["2+", NaN], ["(1", NaN], ["alert(1)", NaN], ["1e9", NaN], ["constructor", NaN]];
+    const wrong = cases.filter(([t, v]) => !Object.is(U.sumOf(t, true), v) && Math.abs(U.sumOf(t, true) - v) > 1e-9 || (Number.isNaN(v) && !Number.isNaN(U.sumOf(t, true))));
+    check(!wrong.length && Number.isNaN(U.sumOf("2in", false)), "sums, brackets, a comma, inches and centimetres; nothing else is let through", wrong.map(w => w[0]).join(" | "));
+    await start("Shelf bracket");
+    check(!U.changed.length, "a quick start opens with nothing changed", U.changed.join("; "));
+    const S = () => MF.state.base.home.set, box = () => all("#panel .field").find(f => /How deep the bracket is/.test(f.textContent)).querySelector("input[type=number], input[type=text]");
+    const type = (el, keys) => { for (const k of keys) { const e = new win.KeyboardEvent("keydown", { key:k, bubbles:true, cancelable:true }); if (el.dispatchEvent(e)) { el.value += k; el.dispatchEvent(new win.Event("input", { bubbles:true })); } } };
+    const el = box(); el.focus(); type(el, "/2+5");
+    check(el.type === "text" && el.value === "180/2+5" && S().depth === 180, "a sign turns the box into a sum, and nothing is built yet", el.value);
+    el.dispatchEvent(new win.KeyboardEvent("keydown", { key:"Enter", bubbles:true, cancelable:true })); await settle();
+    check(el.type === "number" && S().depth === 95, "Enter works it out", S().depth);
+    type(el, "*"); el.dispatchEvent(new win.Event("focusout", { bubbles:true })); await settle();
+    check(el.type === "number" && +el.value === 95 && S().depth === 95, "a sum that makes no sense leaves the number as it was");
+    const tick = all("#panel .check").find(l => l._get), was = tick._get(); tick.querySelector("input").click(); await settle();
+    check(U.changed.length === 2 && U.changed.some(c => /180 → 95/.test(c)), "what you changed is listed, ticks and numbers", U.changed.join("; "));
+    document.querySelector("#findBtn").click(); await sleep(20); const rows = all("#changedList .changed");
+    check(rows.length === 2, "in the find box, before you type anything"); rows.find(r => /How deep/.test(r.textContent)).querySelector(".chback").click(); await settle();
+    check(S().depth === 180 && all("#changedList .changed").length === 1, "each with its own way back"); document.querySelector("#findBtn").click();
+    const sec = all("#panel .check").find(l => l._get && l._get() !== was).closest(".section"), reset = [...sec.querySelectorAll("button")].find(b => /Reset this section/.test(b.textContent)); if (reset) { reset.click(); await settle(); }
+    check(!!reset && !U.changed.length, "Reset this section puts ticks back too");
+    S().shelf = 40; MF.rebuild(false); await settle(); all("#panel button").find(b => /Start this object over/.test(b.textContent)).click(); await settle();
+    check(S().kind === "bracket" && S().shelf === 15, "Start this object over goes back to how the quick start began: still a bracket", `${S().kind}, ${S().shelf} kg`);
+    await pick("cylinder"); await pick("home"); S().kind = "planter"; S().load = 1; MF.rebuild(false); await settle(); MF.render(); all("#panel button").find(b => /Start this object over/.test(b.textContent)).click(); await settle();
+    check(S().kind === "planter", "and a planter starts over as a planter");
+  }
+
+  console.log("\na quick start comes out the same whatever was open before");
+  {
+    const vol = () => MF.parts.reduce((a, p) => a + MF.core.signedVolume(p.solid), 0), sets = ["Light-up letters", "House number", "Neon sign", "Name keychain", "Double-sided tag", "Iron-on patch", "Car badge", "Ornament", "Gear pair", "Bolt and nut", "Frame for a photo", "Photo frame"], first = {}, off = [];
+    for (const k of sets) { await start(k); first[k] = vol(); }
+    for (const k of [...sets].reverse()) { await start(k); const v = vol(); if (Math.abs(v - first[k]) > 1e-3 * Math.abs(first[k])) off.push(`${k}: ${first[k].toFixed(0)} then ${v.toFixed(0)}`); }
+    check(!off.length, `${sets.length} quick starts opened in one order and then the other`, off.join("; "));
+    await start("Name keychain"); MF.state.base.nameplate.text = "Anna"; await start("Double-sided tag"); check(MF.state.base.nameplate.text === "Anna", "the name you typed comes along");
+    const c0 = MF.state.slots.map(s => s.hex).join(); await start("Phone case"); const c1 = MF.state.slots.map(s => s.hex).join(); await start("Gear pair");
+    check(c1 !== c0 && MF.state.slots[0].name !== "Black TPU", "a quick start's own colours leave with it", `${c0} → ${c1} → ${MF.state.slots.map(s => s.hex).join()}`);
+  }
+
   console.log(fails ? `\n${fails} failed` : "\nall passed");
   process.exit(fails ? 1 : 0);
 })();

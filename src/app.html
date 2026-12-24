@@ -136,7 +136,11 @@ svg.ui .s{fill:currentColor;fill-opacity:.34;stroke:none}
 .found{border-radius:8px;box-shadow:0 0 0 6px var(--accent-soft),0 0 0 8px var(--accent);transition:box-shadow .4s}
 .findbox{position:relative;margin:0 16px 8px}
 .findlist{position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:8;max-height:min(420px,60vh);overflow-y:auto;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
-.findlist[hidden],.findbox[hidden]{display:none}
+.findlist[hidden],.findbox[hidden],.changedlist[hidden]{display:none}
+.changedlist{position:absolute;left:0;right:0;top:calc(100% + 5px);z-index:8;max-height:min(420px,60vh);overflow-y:auto;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.changedlist .hint{margin:7px 10px}.changed{display:flex;align-items:center;gap:4px;border-radius:8px}.changed:hover,.changed:focus-within{background:var(--accent-soft)}
+.changed button{border:none;background:none;color:inherit;cursor:pointer;border-radius:8px}.chgo{flex:1;min-width:0;display:grid;gap:1px;padding:7px 10px;text-align:left}.chgo b{font-size:13px;font-weight:700}.chgo small{font-size:12px;color:var(--muted)}
+.chback{flex:none;width:36px;height:36px;font-size:16px}.chback:hover{background:var(--panel)!important}
 .findlist button[data-i]{display:grid;gap:1px;width:100%;padding:8px 10px;border:none;background:none;border-radius:8px;text-align:left;cursor:pointer}
 .findlist button[data-i] b{font-size:13px;font-weight:700}
 .findlist button[data-i] small{font-size:12px;color:var(--muted)}
@@ -693,7 +697,8 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
       <button class="rail-icon" id="sheetToggle" data-ui="left" title="Close this panel" aria-label="Close this panel"></button>
     </header>
     <div class="findbox" id="findBox" hidden><input type="search" class="txt" id="findInput" placeholder="Find a setting: lid, font, hole…" aria-label="Find a setting" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="findList" aria-autocomplete="list">
-      <div class="findlist" id="findList" role="listbox" aria-label="Settings found" hidden></div></div>
+      <div class="findlist" id="findList" role="listbox" aria-label="Settings found" hidden></div>
+      <div class="changedlist" id="changedList" hidden></div></div>
     <div id="panel"></div>
     <footer class="sheet-foot"><button type="button" class="dock-status" id="dockStatus">Building…</button></footer>
   </section>
@@ -985,7 +990,7 @@ const CONSUMES_ART = { cutter:1, pcb:1, lightbox:1, tracer:1, jigsaw:1, lithopha
 // which of the picture's own settings each of those objects reads; the Art tab shows only these
 const ART_USED_BY = { cutter:["width","mirror","colours","smooth"], lightbox:["mirror","colours","smooth"], enclosure:["mirror","colours","smooth"], phonecase:["mirror","colours","smooth"], card:["mirror","colours","smooth"],
   jigsaw:["mirror","colours","smooth"], pcb:["mirror"], tracer:[], lithophane:["mirror"], canvas:["mirror","colours","smooth"] };
-const SHAPES = [["tracer","Photo to 3D tracer"],["lithophane","Lithophane"],["board","Flat shape"],["nameplate","Name plate & keychain"],["card","Business card"],["mech","Mechanisms"],["parts","Mechanical parts"],["flower","Blooming flower lamp"],["birdhouse","Bird house"],["nock","Arrow nocks"],["fume","Fume extractor"],["fixit","Fix-it parts"],["sign","Sign"],["relief","3D relief from a photo"],["canvas","Plastic canvas / mosaic"],["jigsaw","Jigsaw puzzle"],
+const SHAPES = [["tracer","Photo to 3D tracer"],["lithophane","Lithophane"],["board","Flat shape"],["nameplate","Name plate & keychain"],["card","Business card"],["mech","Mechanisms"],["parts","Mechanical parts"],["flower","Blooming flower lamp"],["birdhouse","Bird house"],["nock","Arrow nocks"],["fume","Fume extractor"],["home","Home and garden"],["store","Bins and drawer trays"],["fixit","Fix-it parts"],["sign","Sign"],["relief","3D relief from a photo"],["canvas","Plastic canvas / mosaic"],["jigsaw","Jigsaw puzzle"],
   ["bobble","Bobble head"],["cutter","Cookie cutter from artwork"],["turned","Turned shape (vase, egg, cone)"],
   ["pcb","Circuit board from a schematic"],["lightbox","Lightbox / shadow box"],["frame","Photo frame"],["shell","Tea light / lantern"],["box","Plaque / box"],["cylinder","Cylinder"],
   ["hex","Hex prism"],["sphere","Sphere"],["enclosure","Project box / enclosure"],["phonecase","Phone case"],["stl","Import a model"],["none","No object"]];
@@ -1059,6 +1064,21 @@ const PRESETS = {
     tip:"Pick a metric size or type your own. Both print standing, with no supports; the nut has the fit gap of play." },
   "Replacement knob":{ base:{ type:"fixit", fixit:{ kind:"knob" } },
     tip:"Measure the shaft with calipers: its diameter, and the flat if it has one. The knob prints on its top." },
+  // home and garden (Session 99)
+  "Flowerpot":{ base:{ type:"home", home:{ kind:"planter" } },
+    tip:"Drag the size. Turn on ribs or a twist, choose the drain holes, and print the saucer in a second colour." },
+  "Plant labels":{ base:{ type:"home", home:{ kind:"label" } },
+    tip:"Type the names with commas between them: a label for each. The letters are the second filament." },
+  "Wall hook":{ base:{ type:"home", home:{ kind:"hook" } },
+    tip:"Say what it should hold: the arm's thickness is worked out from the weight and how far it reaches." },
+  "Shelf bracket":{ base:{ type:"home", home:{ kind:"bracket", count:2 } },
+    tip:"Say what stands on the shelf and how many brackets share it: the thickness is worked out for you." },
+  "Storage bin":{ base:{ type:"store", store:{ kind:"bin" } },
+    tip:"Count the 42 mm squares it takes and set its height. It fits any Gridfinity baseplate, and another bin stacks on it." },
+  "Bin baseplate":{ base:{ type:"store", store:{ kind:"base" } },
+    tip:"Divide your drawer's inside by 42 and round down. A plate bigger than your bed comes in pieces." },
+  "Drawer tray":{ base:{ type:"store", store:{ kind:"drawer", cx:4, cy:2 } },
+    tip:"Measure the drawer's inside and choose the compartments: the trays are cut up to fit your printer's bed." },
   // From the workshop (Session 94): the owner's own boxes, as they made them (the owner, Session 90: every finished project becomes part of Maker Forge)
   "RGB lamp controller":{ base:{ type:"enclosure", enclosure:{ w:171,d:91,h:50,wall:2.4,floor:2.4,radius:4,lid:"screw",lidThick:2.4,lipH:3,lipW:1.2,fit:0.2,fasten:"insert",screw:"M3",head:"sink",teardrop:true,grow:true,lensSlot:0,clear:0.2,magnet:"6x2",feet:"none",footSize:"8",footDepth:1,labelH:4,labelLine:0.6,labelDepth:0.4,test:false,board:"custom",boardX:30,boardY:0,boardRot:false,standH:5,bw:90,bd:70,bsx:84,bsy:64,bscrew:"M2.5",boxSlot:1,lidSlot:1,
       cut:[
@@ -1257,7 +1277,7 @@ const DEFAULTS = () => ({
   slots:[ { hex:"#f4f1ea", name:"Cream", mat:"PLA", price:22 }, { hex:"#22303c", name:"Charcoal", mat:"PLA", price:22 },
           { hex:"#d1495b", name:"Red", mat:"PLA", price:22 }, { hex:"#edae49", name:"Gold", mat:"PLA", price:22 } ],
   base:{
-    type:"nameplate", slot:0,
+    type:"nameplate", slot:0, from:"",
     board:{ shape:"rect", w:70, h:50, r:8, thick:1.2, hole:false, holeDia:4, holeX:0, holeY:19, stand:false },
     nameplate:{ text:"Emma", batch:false, names:"Emma\nNoah\nOlivia\nLiam", font:0, letterHeight:22, spacing:0, lineGap:1.1, arc:0, style:"traced", border:3.2, join:0.6,
       thick:2.4, hole:"left", holeDia:4, rim:2.6, dot:"heart", dotScale:1.6, end:"none", endScale:1,
@@ -1275,6 +1295,8 @@ const DEFAULTS = () => ({
     flower:{ set:C.flower.clean({}), clearance:0.2, show:"lamp", bloom:0, petalSlot:1 },
     birdhouse:{ set:C.bird.clean({}), show:"house", roofSlot:1 },
     fume:{ set:C.fume.clean({}), show:"together", panelSlot:1 },   // the fume extractor (Session 95)
+    home:{ set:C.home.clean({}), secondSlot:1 },   // home and garden (Session 99)
+    store:{ set:C.store.clean({}) },               // organisers (Session 99)
     nock:{ set:C.nock.clean({}) },   // arrow nocks (Session 90): every setting, cleaned by the library   // the bird house (Session 89): every setting, cleaned by the library   // the blooming flower lamp (Session 85): every setting, as a project brings it back
     mech:{ kind:"gears",
       gears:{ teeth1:24, teeth2:12, module:1.5, thick:6, bore:5, boreShape:"d", hub:true, hubDia:12, hubH:4, layout:"apart", angle:20 },
@@ -9891,6 +9913,84 @@ function fumeFields(p){
   group(p, "What you'll need", g2 => note(g2, I.bom.map(([n, w]) => `${n} × ${esc(w)}`).join("<br>")), true);
   group(p, "Print and put together", g2 => { I.notes.forEach(n => note(g2, esc(n))); note(g2, I.steps.map((t, k) => `${k + 1}. ${esc(t)}`).join("<br>")); });
 }
+// ---- home and garden (Session 99): a hook and a bracket sized by what they hold, a flowerpot, plant labels, a cable holder and a wall
+// plate, made by PRCore.home; a label's letters and a pot's saucer are in the second filament ----
+let homeInfo = null, storeInfo = null, renderedSpecSig = "";
+// an object whose settings are a list in the library (PRCore.home, PRCore.store): its settings cleaned in place, and its pages, one
+// for each of the list's groups (the first group on the basics)
+function specClean(lib, H){
+  if (!H.set || typeof H.set !== "object" || Array.isArray(H.set)) H.set = {};
+  const cl = lib.clean(H.set);
+  Object.keys(H.set).forEach(k => { if (!(k in cl)) delete H.set[k]; });
+  return Object.assign(H.set, cl);
+}
+function specPages(p, lib, S, labels, help){
+  const spec = lib.settings, at = k => Array.isArray(spec[k]) ? spec[k][6] : spec[k].group, keys = Object.keys(spec).filter(k => lib.shown(k, S));
+  const field = (box, k) => {
+    const sp = spec[k], sub = help[k] ? ()=>help[k] : undefined;
+    if (Array.isArray(sp)) numField(box, { label:sp[4], min:sp[1], max:sp[2], step:sp[3], get:()=>S[k], set:v=>S[k] = v, onChange:baseChanged, sub });
+    else if (sp.bool) checkField(box, sp.label, ()=>!!S[k], v=>{ S[k] = v; renderTab(); baseChanged(); });
+    else if (sp.text) textField(box, sp.label, ()=>S[k], v=>{ S[k] = lib.clean({ [k]:v })[k]; }, { max:sp.max, placeholder:sp.def, onChange:baseChanged });
+    else selField(box, sp.label, sp.opts.map(o => [o, labels[k] ? labels[k](o) : o]), ()=>S[k], v=>{ S[k] = v; renderTab(); baseChanged(); });
+  };
+  [...new Set(keys.map(at))].forEach((g, i) => { const mine = keys.filter(k => at(k) === g);
+    if (!i) mine.forEach(k => field(p, k)); else group(p, g, box => mine.forEach(k => field(box, k)), true); });
+  pageAt(p, "Basics");
+}
+// what the library says about it: notes first, then the checks, what to buy and how to print it, a page each
+function specInfo(p, I, line){
+  I.warn.forEach(w => note(p, `<b>Note:</b> ${esc(w)}`));
+  note(p, `<b>${esc(line)}</b>`);
+  if (I.checks.length) group(p, "Checks", g2 => I.checks.forEach(q => note(g2, `${q.ok ? "✓" : "✗"} ${esc(q.name)} (${esc(q.why)}).`)), true);
+  if (I.bom.length) group(p, "What you'll need", g2 => note(g2, I.bom.map(([n, w]) => `${n} × ${esc(w)}`).join("<br>")), true);
+  group(p, "Print and use", g2 => I.notes.forEach(n => note(g2, esc(n))), true);
+}
+const homeSecondSlot = () => clamp(+state.base.home.secondSlot || 0, 0, state.slots.length - 1);
+function buildHome(){
+  const H = state.base.home; specClean(C.home, H);
+  const r = C.home.make(H.set); homeInfo = r;
+  const slot = clamp(state.base.slot || 0, 0, state.slots.length - 1), n = H.set.kind === "label" ? 1 : H.set.count, groups = [], nest = r.plan.nest;
+  // what goes on a plate together: a label and its letters, or two brackets turned to face each other
+  for (let i = 0; i < n; i++) r.printed.forEach(q => {
+    const own = [{ name:n > 1 ? `${q.name} ${i + 1}` : q.name, slot:q.second ? homeSecondSlot() : slot, solid:q.solid, role:"part", key:q.key }];
+    if (q.letters) own.push({ name:`Letters ${q.words}`, slot:homeSecondSlot(), solid:q.letters, role:"part", key:"letters" });
+    if (nest && i % 2){ own[0].solid = C.affineSolid(q.solid, [-1,0,0, 0,1,0, 0,0,-1], [nest[0], 0, nest[1]]); groups[groups.length - 1].own.push(...own); }
+    else groups.push({ own, role:"part" });
+  });
+  const bed = state.printer.bed || [256, 256, 256];
+  // two that don't fit the bed together go on a plate each
+  const packed = groups.flatMap(g => { const solid = C.mergeSolids(g.own.map(p => p.solid)), b = C.solidBounds(solid).size;
+    return nest && g.own.length > 1 && (b[0] > bed[0] - 8 || b[2] > bed[1] - 8) ? g.own.map(p => ({ own:[p], role:"part", solid:p.solid })) : [{ ...g, solid }]; });
+  encPackPlates(packed, bed);
+  return packed.flatMap(g => g.own.map(p => ({ ...p, plate:g.plate, solid:C.transformSolid(p.solid, 1, g.layout[0], g.layout[1], g.layout[2]) })));
+}
+const HOME_LABELS = { kind:k => C.home.kinds[k], shape:k => ({ round:"Round", square:"Square", hexagon:"Six sides", facets:"Twelve sides", ribs:"Ribbed" })[k], way:k => k === "along" ? "Along the stake" : "Across the stake",
+  size:k => ({ eu:"Europe, 80 × 80 mm (60 mm between the screws)", uk:"UK, 86 × 86 mm (60.3 mm)", us:"US, 70 × 114 mm (83.3 mm)", own:"Your own size" })[k],
+  material:k => C.home.plastics[k].label, fix:k => ({ screws:"Screws", tape:"Foam tape", door:"Over a door" })[k], cableFix:k => k === "tape" ? "Foam tape" : "Screws", screw:k => `${k} mm, countersunk` };
+const HOME_HELP = { load:"What hangs on it, at the most.", shelf:"The shelf and everything on it, spread out.", depth:"Most of the way under the shelf: at least two thirds of it.",
+  taper:"100 is a straight pot.", thick:"0 works it out for you.", screwGap:"Measure from middle to middle.", neck:"Narrower holds tighter; hard cables need more room.", stake:"Longer stands better in loose soil." };
+function homeFields(p){
+  const H = state.base.home, S = specClean(C.home, H), I = homeInfo && homeInfo.settings.kind === S.kind ? homeInfo.info : null;
+  specPages(p, C.home, S, HOME_LABELS, HOME_HELP);
+  if (S.kind === "label" || (S.kind === "planter" && S.saucer)) slotField(p, S.kind === "label" ? "The letters' filament" : "The saucer's filament", ()=>String(homeSecondSlot()), v=>{ H.secondSlot = +v; renderTab(); baseChanged(); });
+  if (I) specInfo(p, I, S.kind === "hook" || S.kind === "bracket" ? `${S.kind === "hook" ? "Holds" : "Together they hold"} about ${I.holds >= 10 ? Math.floor(I.holds) : Math.floor(I.holds*10)/10} kg, ${I.thick} mm thick.`
+    : `${I.size.join(" × ")} mm${S.kind === "label" && homeInfo.printed.length > 1 ? " (the first one)" : ""}.`);
+}
+// ---- organisers (Session 99): bins and baseplates on Gridfinity's 42 mm grid, and trays that fill a drawer, made by PRCore.store ----
+function buildStore(){
+  const S = specClean(C.store, state.base.store), bed = state.printer.bed || [256, 256, 256], r = C.store.make(S, bed); storeInfo = r;
+  const slot = clamp(state.base.slot || 0, 0, state.slots.length - 1), n = S.kind === "bin" ? S.count : 1, list = [];
+  for (let i = 0; i < n; i++) r.printed.forEach(q => list.push({ name:n > 1 ? `${q.name} ${i + 1}` : q.name, slot, solid:q.solid, role:"part", key:q.key }));
+  encPackPlates(list, bed);
+  return list.map(({ layout:o, ...q }) => ({ ...q, solid:C.transformSolid(q.solid, 1, o[0], o[1], o[2]) }));
+}
+const STORE_LABELS = { kind:k => C.store.kinds[k] };
+const STORE_HELP = { units:"A step is 7 mm. 5 or 6 suits most drawers.", play:"Drawers are seldom quite square.", wall:"Three or four times your nozzle's width prints cleanest." };
+function storeFields(p){
+  const S = specClean(C.store, state.base.store), I = storeInfo && storeInfo.settings.kind === S.kind ? storeInfo.info : null;
+  specPages(p, C.store, S, STORE_LABELS, STORE_HELP);
+  if (I) specInfo(p, I, S.kind === "base" ? `${storeInfo.plan.W} × ${storeInfo.plan.D} mm${storeInfo.plan.pieces > 1 ? `, in ${storeInfo.plan.pieces} pieces` : ""}.` : S.kind === "drawer" ? `Fills ${S.dw} × ${S.dd} mm${storeInfo.plan.pieces > 1 ? ` with ${storeInfo.plan.pieces} trays` : ""}.` : `${I.size.join(" × ")} mm.`);
+}
 // ---- arrow nocks (Sessions 90 and 91): the owner's own nock design (arrow_nock.scad), made by PRCore.nock; engraved labels are cut in
 // with the cutting tool after the build (cutNockLabels), or shown raised when it can't load ----
 let nockInfo = null, renderedNockSig = "", nockCut = { key:"", solids:[], failed:"" };
@@ -10601,7 +10701,7 @@ function heightOf(d, slot){
 // artwork cut into the object (Session 32): "engrave" cuts it in, "inlay" cuts it in and fills the cut with the
 // artwork's colours, flush with the surface. Its solids are then the cutters: from CUT_OUT above the surface (so the
 // whole surface is cut, also between the points it was laid on) to its depth below it
-const CUT_OUT = 0.6, NO_DECALS = { jigsaw:1, lithophane:1, enclosure:1, phonecase:1, card:1, mech:1, parts:1, flower:1, birdhouse:1, nock:1, fume:1, fixit:1, sign:1, relief:1 };
+const CUT_OUT = 0.6, NO_DECALS = { jigsaw:1, lithophane:1, enclosure:1, phonecase:1, card:1, mech:1, parts:1, flower:1, birdhouse:1, nock:1, fume:1, home:1, store:1, fixit:1, sign:1, relief:1 };
 let cutBlocked = "";                                 // why artwork cannot be cut into this model ("open", "load"), or ""
 const cutWanted = d => d.enabled !== false && d.mode !== "relief" && (d.cut === "engrave" || d.cut === "inlay") && !NO_DECALS[state.base.type];
 const cutMode = d => baseSoup && !cutBlocked && cutWanted(d) ? d.cut : null;
@@ -13305,6 +13405,8 @@ async function rebuildAll(resetItems, mode){
     else if (t === "birdhouse") parts = buildBirdhouse();
     else if (t === "nock") parts = buildNock();
     else if (t === "fume") parts = buildFume();
+    else if (t === "home") parts = buildHome();
+    else if (t === "store") parts = buildStore();
     else if (t === "fixit") parts = buildFixit();
     else if (t === "sign") parts = await buildSign();
     else if (t === "relief") parts = buildRelief();
@@ -13347,7 +13449,7 @@ async function rebuildAll(resetItems, mode){
       if (d.enabled === false){ d.solids = null; continue; }
       if (t === "jigsaw"){ d.solids = null; continue; }      // a decal across the pieces would glue them together
       if (t === "lithophane"){ d.solids = null; continue; }  // other artwork would only cast a shadow on it
-      if (t === "mech" || t === "parts" || t === "flower" || t === "birdhouse" || t === "nock" || t === "fume" || t === "fixit" || t === "sign" || t === "relief"){ d.solids = null; continue; }   // parts that fit: a picture on them would spoil the fit
+      if (t === "mech" || t === "parts" || t === "flower" || t === "birdhouse" || t === "nock" || t === "fume" || t === "home" || t === "store" || t === "fixit" || t === "sign" || t === "relief"){ d.solids = null; continue; }   // parts that fit: a picture on them would spoil the fit
       if (t === "enclosure"){ d.solids = null; continue; }   // not stamped on boxes yet
       if (t === "phonecase"){ d.solids = null; continue; }   // a case takes its picture as an inlay in the back
       if (t === "card"){ d.solids = null; continue; }        // a card takes its picture as its logo
@@ -13415,6 +13517,13 @@ async function rebuildAll(resetItems, mode){
       const I = fumeInfo.info, sig = JSON.stringify([I.checks, I.warn, I.size, I.bom]);
       if (sig !== renderedFumeSig){ const a = document.activeElement, inPanel = a && a.closest && a.closest("#panel") && a.matches("input,textarea,select");
         if (!inPanel){ renderedFumeSig = sig; renderTab(); } else a.addEventListener("blur", () => { if (tab === "make" && state.base.type === "fume"){ renderedFumeSig = sig; renderTab(); } }, { once:true }); }
+    }
+    // home and garden, and organisers (Session 99): what it holds, its checks and its size follow the settings
+    const madeInfo = t === "home" ? homeInfo : t === "store" ? storeInfo : null;
+    if (madeInfo && tab === "make"){
+      const I = madeInfo.info, sig = JSON.stringify([t, I.checks, I.warn, I.size, I.bom, I.notes]);
+      if (sig !== renderedSpecSig){ const a = document.activeElement, inPanel = a && a.closest && a.closest("#panel") && a.matches("input,textarea,select");
+        if (!inPanel){ renderedSpecSig = sig; renderTab(); } else a.addEventListener("blur", () => { if (tab === "make" && state.base.type === t){ renderedSpecSig = sig; renderTab(); } }, { once:true }); }
     }
     if (t === "enclosure" && tab === "make" && enclosureInfo){
       const sig = encPanelSig(enclosureInfo);
@@ -13702,7 +13811,11 @@ function printChecks(info){
   if (info.floating > 0.01) out.push({ k:"bad", t:`Floats ${info.floating.toFixed(2)} mm above the bed`, s:"Nothing touches the bed, so the first layer has nothing to stick to." });
   const oh = info.overhang, bridges = info.flats.filter(f=>f.kind==="bridge"), longest = bridges.reduce((a,f)=>Math.max(a,f.span||0),0);
   const bridgeNote = bridges.length ? `${bridges.length} bridge${bridges.length===1?"":"s"}, the longest ${mm1(longest)} mm, print without support.` : "";
-  if (oh.area >= 3){
+  // a bin's feet leave a notch at its edge where two of them meet, under 8 mm² and open on one side only: slicers bridge it, as they do
+  // on every bin of this kind (Session 99)
+  const notches = state.base.type === "store" && !state.model.orient && info.flats.filter(f => f.kind === "support").every(f => f.area < 8) && oh.area < 8.5*info.flats.filter(f => f.kind === "support").length;
+  if (oh.area >= 3 && notches) out.push({ k:"ok", t:"Prints without supports", s:`The small notches between the bin's feet are bridged. ${bridgeNote}` });
+  else if (oh.area >= 3){
     const worst = oh.perPart.map((a,i)=>[a,i]).sort((a,b)=>b[0]-a[0])[0];
     const where = info.parts.length > 1 && worst[0] > 0 ? ` Most of it is under “${info.parts[worst[1]]}”.` : "";
     const long = info.flats.filter(f=>f.kind==="support" && f.span > (P.bridge??10) && f.span != null);
@@ -14005,7 +14118,8 @@ function runChecks(){
 /* ---------- 8. interface ---------- */
 const PRESET_ICONS = { "Business card":"💳", "Project box":"🧰", "Power bank box":"🔋", "PSU box":"⚡", "Raspberry Pi case":"🍓", "RGB lamp controller":"🌈", "Bench supply (left)":"🔌", "Bench supply (right)":"⚡", "Trace a part":"📐", "Lightbox":"💡", "Circuit board":"🔌", "Name keychain":"🔑", "Double-sided tag":"🏷️", "Iron-on patch":"🧵", "Car badge":"🚗",
   "Ornament":"🎄", "Tea light":"🕯️", "Plastic canvas":"🧶", "Bobble head":"🙂", "Cookie cutter":"🍪", "Photo frame":"🖼️",
-  "Jigsaw puzzle":"🧩", "Kids' puzzle":"🧸", "Lithophane":"🌅", "Lithophane lamp":"🏮" };
+  "Jigsaw puzzle":"🧩", "Kids' puzzle":"🧸", "Lithophane":"🌅", "Lithophane lamp":"🏮",
+  "Flowerpot":"🪴", "Plant labels":"🌿", "Wall hook":"🪝", "Shelf bracket":"📚", "Storage bin":"🗄️", "Bin baseplate":"🔲", "Drawer tray":"🗃️" };
 const SHAPE_LABEL = Object.fromEntries(SHAPES);
 
 /* The default of a setting, found without being told: each number in the likely places (this
@@ -14013,36 +14127,52 @@ const SHAPE_LABEL = Object.fromEntries(SHAPES);
    marker for a moment; the one that makes the field's getter return the marker is the field's own.
    Its default is the same place in a fresh project. Getters that compute (a sum, a rounding) are
    not found, and those fields simply get no reset button. */
-function defaultRoots(){
-  const d = DEFAULTS(), b = state.base, t = b.type, roots = [];
+function defaultRoots(ex){
+  const d = DEFAULTS(), b = state.base, t = b.type, roots = [], from = startIs(t);
+  if (from) d.base[t] = startOf(from);
+  if (ex) for (const [k, over] of Object.entries(ex)) if (d.base[k]) mixIn(d.base[k], over);
   if (b[t] && typeof b[t] === "object") roots.push([b[t], d.base[t]]);
   roots.push([b, d.base], [state.model, d.model], [state.view, d.view]);
   const pr = encHas(PRINTERS, state.printer.model) ? PRINTERS[state.printer.model] : null;
   if (pr) roots.push([state.printer, { bed:pr.bed, nozzle:pr.nozzle, colors:pr.colors, flow:pr.flow, layer:d.printer.layer, overhang:d.printer.overhang, bridge:d.printer.bridge }]);
   const it = state.items[state.active];
   if (it && typeof newItem === "function"){ try { const c = document.createElement("canvas"); c.width = Math.round(100*(it.aspect||1)); c.height = 100; roots.push([it, newItem(it.name, c)]); } catch(e){} }
-  if (t === "enclosure" && b.enclosure && Array.isArray(b.enclosure.cut)) b.enclosure.cut.forEach(c => { try { roots.push([c, newOpening(c.kind, c.face)]); } catch(e){} });
+  if (t === "enclosure" && b.enclosure && Array.isArray(b.enclosure.cut)) b.enclosure.cut.forEach((c, i) => { const own = from && d.base.enclosure.cut[i];
+    try { roots.push([c, own && own.kind === c.kind && own.face === c.face ? own : newOpening(c.kind, c.face)]); } catch(e){} });
   return roots;
 }
-function findDefault(get){
-  const MARK = 987654.321;
+function findDefault(get, kind = "number", ex = null){
+  const mark = v => kind === "number" ? 987654.321 : kind === "string" ? "\u0001mark" : !v, was = kind === "boolean" ? !!get() : null;
   let found;
   const probe = (live, def, depth) => {
     if (!live || typeof live !== "object" || depth > 3) return false;
     for (const k of Object.keys(live)){
       const v = live[k];
-      if (typeof v === "number"){
-        live[k] = MARK; let got; try { got = get(); } catch(e){} live[k] = v;
-        if (got === MARK){ found = def && typeof def[k] === "number" ? { v:def[k] } : { v:undefined }; return true; }
+      if (typeof v === kind){
+        const m = mark(v); live[k] = m; let got; try { got = get(); } catch(e){} live[k] = v;
+        if (kind === "boolean" ? !!got !== was : got === m){ found = def && typeof def[k] === kind ? { v:kind === "boolean" && v !== was ? !def[k] : def[k] } : { v:undefined }; return true; }
       } else if (v && typeof v === "object" && !(v instanceof HTMLElement) && !ArrayBuffer.isView(v) && k !== "solids" && k !== "src" && k !== "strokes" && k !== "ops" && k !== "cut" && k !== "btn"){
         if (probe(v, def && typeof def === "object" ? def[k] : undefined, depth + 1)) return true;
       }
     }
     return false;
   };
-  for (const [live, def] of defaultRoots()) if (probe(live, def, 0)) break;
-  return found && typeof found.v === "number" && isFinite(found.v) ? found.v : undefined;
+  for (const [live, def] of defaultRoots(ex)) if (probe(live, def, 0)) break;
+  return found && typeof found.v === kind && (kind !== "number" || isFinite(found.v)) ? found.v : undefined;
 }
+// what a field says it is now and what it started as, or null when it is as it started (or nobody knows): looked up when asked for
+function fieldChange(el){
+  if (!el._get) return null;
+  const v = el._get(), num = !!el._reset, d = num ? el._def : findDefault(el._get, typeof v); if (d === undefined || d === v || (num && Math.abs(v - d) < 1e-9)) return null;
+  // the start's own example (its words, its sizes) is no change of yours either
+  const key = state.base.from || "object:" + state.base.type, ex = encHas(EXAMPLES, key) ? EXAMPLES[key].base : null;
+  if (ex && findDefault(el._get, typeof v, ex) === v) return null;
+  if (num) return { now:String(+(+v).toFixed(2)), was:String(+(+d).toFixed(2)) };
+  if (typeof v === "boolean") return { now:v ? "on" : "off", was:d ? "on" : "off", def:d };
+  const name = k => { const o = [...el.querySelectorAll("option")].find(q => q.value === k); return o ? o.textContent : ""; };
+  return name(v) && name(d) ? { now:name(v), was:name(d), def:d } : null;
+}
+function fieldBack(el){ const c = fieldChange(el); if (!c) return false; if (el._reset){ el._reset(); el._resetChange(); } else el._set(c.def); return true; }
 function numField(parent,o){
   const id = "f"+Math.random().toString(36).slice(2,8);
   const w = document.createElement("div"); w.className = "field";
@@ -14057,6 +14187,7 @@ function numField(parent,o){
     w.insertBefore(rst, num);
     w._reset = () => { if (Math.abs(o.get() - def) > 1e-9){ o.set(def); sync(); return true; } return false; };
     w._resetChange = () => (o.onChange||dirty)();
+    w._def = def; w._get = o.get;
   }
   const sync = ()=>{ const v = o.get(); num.value = +(+v).toFixed(2); rng.value = v; if (sub) sub.textContent = o.sub();
     if (rst) rst.hidden = Math.abs(v - def) < 1e-9; };
@@ -14076,6 +14207,7 @@ function selField(parent,label,options,get,set){
     : `<optgroup label="${esc(o.group)}">${o.items.map(opt).join("")}</optgroup>`).join("")}</select>`;
   const sel = w.querySelector("select"); sel.value = get();
   sel.onchange = ()=>{ set(sel.value); pushHistory(); };
+  w._get = get; w._set = v => { sel.value = v; set(v); };
   parent.appendChild(w); return sel;
 }
 // a list to pick from with a search box above it (Session 45): typing narrows the list to the entries whose name, group
@@ -14120,7 +14252,8 @@ function textField(parent,label,get,set,o={}){
 function checkField(parent,label,get,set){
   const l = document.createElement("label"); l.className = "check";
   l.innerHTML = `<input type="checkbox" ${get()?"checked":""}> <span>${label}</span>`;
-  l.querySelector("input").onchange = e => { set(e.target.checked); pushHistory(); };
+  const box = l.querySelector("input"); box.onchange = e => { set(e.target.checked); pushHistory(); };
+  l._get = () => !!get(); l._set = v => { box.checked = v; set(v); };
   parent.appendChild(l); return l;
 }
 function buttonRow(parent, buttons){
@@ -14371,6 +14504,9 @@ const PAGE_GROUPS = {
     ["Build", "Build it", "list", ["Checks", "What you'll need", "Print and put together", "The camera's sketch (ESP32-CAM)"]] ],
   "make:fume":[ G_BASICS("Outside"), ["Electronics", "Electronics bay", "board", ["Electronics bay"]],
     ["Build", "Build it", "list", ["Checks", "What you'll need", "Print and put together"]] ],
+  "make:home":[ G_BASICS("Copies", "Stake", "Holder", "Plate"), ["Strength", "Strength and mounting", "hang", ["Strength", "On the wall"]], ["Pot", "The pot and its water", "tree", ["Pot", "Water"]],
+    ["Print", "Checks, print and use", "printer", ["Checks", "What you'll need", "Print and use"]] ],
+  "make:store":[ G_BASICS("Copies"), ["Inside", "Compartments and walls", "grid", ["Compartments", "Walls and base"]], ["Print", "Checks, print and use", "printer", ["Checks", "What you'll need", "Print and use"]] ],
   "make:nock":[ G_BASICS("Shape", "Label"), ["On the shaft", "On the shaft", "arrow", ["Mount", "Retention"]], ["String", "The string", "bow", ["String throat", "Cock vane index"]],
     ["Print", "Print and use", "printer", ["Print", "Checks", "Print and use"]] ],
   "make:jigsaw":[ G_BASICS(), ["Pieces", "The pieces", "piece", ["Piece shape", "Thickness and gap", "Labels on the back"]], ["Picture", "Picture", "art", ["Picture on the pieces"]],
@@ -14414,7 +14550,8 @@ const PAGE_HINTS = {
   "What you'll need":"Screws and parts to buy", "Print and put together":"Step by step", "The sketch (Arduino or ESP32)":"The code for its board", "The camera's sketch (ESP32-CAM)":"The code for the camera",
   "Room and walls":"Space inside and how thick", "Roof and hanging":"The roof, the hole's guard, the keyholes", "Checks":"What was checked, and why", "Outside":"Grilles, feet, walls and its name",
   "Shape":"Length, tip and flats", "Label":"Letters or numbers on it", "Mount":"How it sits on the shaft", "Retention":"Ribs and grooves that hold it", "String throat":"Its fit on the string",
-  "Cock vane index":"A mark you can feel", "Print":"Which way up, and how many", "Print and use":"Before you shoot it", "Piece shape":"Classic, round or square knobs",
+  "Cock vane index":"A mark you can feel", "Print":"Which way up, and how many", "Print and use":"How to print it, and what to mind", "Strength":"The plastic, the width, the thickness", "Compartments":"How many, a scoop, a label ledge", "Walls and base":"The wall, the lip, magnets", "On the wall":"Screws, tape or over a door", "Pot":"The foot, the wall, a twist, a rim",
+  "Water":"Drain holes and a saucer", "Stake":"The part that goes in the soil", "Holder":"Its height, and how tight it grips", "Plate":"Its thickness and its holes", "Piece shape":"Classic, round or square knobs",
   "Thickness and gap":"How thick, how loose", "Labels on the back":"A row and a number on each piece", "Frame or tray":"Something to keep it in", "Cut lines and box picture":"For a laser, and for the box",
   "Neck and fit":"The spring and its sockets", "Head extras":"A cap, and a flat to print on", "Board":"Its size and thickness", "Extra realism":"Corner holes, gold fingers, a hatched ground", "Detail":"Finer lines, slower builds",
   "Cut it flat":"Give it a flat bottom, or halve it", "Model doctor":"Close holes, fix a broken model", "Your phone's size":"Measured, or from the maker", "Camera opening":"Where the lenses are", "Buttons and port":"Holes in the sides",
@@ -14586,15 +14723,18 @@ function sectionBox(g, sec, st){
   if (help && name !== "Basics") body.insertAdjacentHTML("beforeend", `<p class="sechelp">${esc(help)}</p>`);
   sec.nodes.forEach(n => body.appendChild(n));
   // one button puts every setting in this section back to its default
-  const resettable = [...body.querySelectorAll(".field")].filter(f => f._reset);
-  if (resettable.length >= 2) quietButton(body, "↺ Reset this section", "Every setting in this section back to its default", () => {
-    const hit = resettable.filter(f => f._reset()); if (!hit.length){ notify("Everything in this section is already at its default."); return; }
-    hit.forEach(f => f._resetChange()); pushHistory(); renderTab(); notify(`${hit.length} setting${hit.length===1?"":"s"} put back to the default.`); });
+  const resettable = [...body.querySelectorAll(".field, .check")].filter(f => f._reset || (f._get && f.matches(".check")));
+  if (resettable.length >= 2 && resettable.some(f => f._reset)) quietButton(body, "↺ Reset this section", "Every number and tick in this section back to its default", () => {
+    const hit = resettable.filter(fieldBack); if (!hit.length){ notify("Everything in this section is already at its default."); return; }
+    pushHistory(); renderTab(); notify(`${hit.length} setting${hit.length===1?"":"s"} put back to the default.`); });
   if (tab === "make" && name === "Basics" && state.base[state.base.type] && typeof state.base[state.base.type] === "object" && !["stl","none"].includes(state.base.type))
     // no pop-up: it happens at once and Undo brings the settings back (easier with big text or a screen reader)
     quietButton(body, "↺ Start this object over", "Every setting of this object back to its default. Your artwork and colours stay.", () => {
-      state.base[state.base.type] = DEFAULTS().base[state.base.type]; baseChanged(); pushHistory(); renderTab();
-      notify("Every setting of this object is back to its default. Undo (Ctrl+Z) brings yours back."); });
+      const t = state.base.type, from = startIs(t), old = state.base[t], own = old.set && "kind" in old.set ? "set" : "";
+      state.base[t] = from ? startOf(from) : DEFAULTS().base[t];
+      if (!from && own) state.base[t].set.kind = old.set.kind; else if (!from && "kind" in old) state.base[t].kind = old.kind;     // a planter starts over as a planter
+      baseChanged(); pushHistory(); renderTab();
+      notify(`Every setting of this object is back to ${from ? `how “${from}” starts` : "its default"}. Undo (Ctrl+Z) brings yours back.`); });
   d.appendChild(body);
   return d;
 }
@@ -14661,6 +14801,39 @@ function updateDock(){
     : `<b>${issues} thing${issues===1?"":"s"} to check.</b> See the Export tab.`;
   const box = $("#explodeBox"); if (box) box.hidden = modelParts.length < 2;
 }
+/* ---- sums in number boxes (Session 99) ----
+   120/2+3, 12,5 or 2in in any number box: worked out when you leave the box or press Enter. A number box takes digits only, so the first
+   sign that isn't part of a plain number turns it into a text box until then. Nothing is run as code: the sum is read sign by sign. */
+function sumOf(text, mm){
+  const t = String(text).toLowerCase().replace(/,/g, ".").replace(/×/g, "*").replace(/÷|:/g, "/").replace(/−/g, "-").replace(/\s+/g, ""); let i = 0, deep = 0;
+  const atom = () => {
+    if (t[i] === "-"){ i++; return -atom(); } if (t[i] === "+"){ i++; return atom(); }
+    if (t[i] === "("){ if (++deep > 20) return NaN; i++; const v = sum(); if (t[i] !== ")") return NaN; i++; deep--; return v; }
+    const m = /^(\d+\.?\d*|\.\d+)(mm|cm|m|in|")?/.exec(t.slice(i)); if (!m || (m[2] && !mm)) return NaN; i += m[0].length;
+    return +m[1] * ({ cm:10, m:1000, in:25.4, '"':25.4 }[m[2]] || 1);
+  };
+  const times = () => { let v = atom(); while (t[i] === "*" || t[i] === "/"){ const o = t[i++], w = atom(); v = o === "*" ? v * w : v / w; } return v; };
+  const sum = () => { let v = times(); while (t[i] === "+" || t[i] === "-"){ const o = t[i++], w = times(); v = o === "+" ? v + w : v - w; } return v; };
+  const v = t.length && t.length < 80 ? sum() : NaN; return i === t.length && Number.isFinite(v) ? v : NaN;
+}
+function sumDone(el){
+  const f = el.closest(".field"), v = sumOf(el.value, /\bmm\b/.test(f ? f.textContent : "")), was = el._was; delete el._was;
+  el.type = "number"; el.value = Number.isFinite(v) ? String(+v.toFixed(3)) : was;
+  if (!Number.isFinite(v) && el.value !== "") notify("That isn't a sum I can work out: try something like 120/2+3.");
+  el.dispatchEvent(new Event("change", { bubbles:true }));
+}
+document.addEventListener("keydown", e => {
+  const el = e.target; if (!el || el.tagName !== "INPUT") return;
+  if (el._was !== undefined){ if (e.key === "Enter"){ e.preventDefault(); sumDone(el); el.select(); } else if (e.key === "Escape"){ e.stopPropagation(); el.value = el._was; sumDone(el); } return; }
+  if (el.type !== "number" || e.ctrlKey || e.metaKey || e.altKey || !/^[-+*/(×÷:,"cim]$/.test(e.key) || (el.value === "" && !/[(,]/.test(e.key))) return;
+  // a number box won't say where the cursor is: the sum goes on from what is there, but "-", "(" and "," typed over a number that was
+  // only just selected begin a new one
+  const fresh = !el._typed && /[-(,]/.test(e.key); if (fresh && e.key === "-") return;
+  e.preventDefault(); el._was = el.value; el.type = "text"; el.value = (fresh ? "" : el.value) + e.key; el.setSelectionRange(el.value.length, el.value.length);
+}, true);
+document.addEventListener("focusin", e => { if (e.target && e.target.type === "number") e.target._typed = false; }, true);
+["input", "change"].forEach(k => document.addEventListener(k, e => { const el = e.target; if (!el) return; if (el._was !== undefined) e.stopImmediatePropagation(); else if (k === "input" && el.type === "number") el._typed = true; }, true));
+document.addEventListener("focusout", e => { if (e.target && e.target._was !== undefined) sumDone(e.target); }, true);
 /* ---- find a setting (Session 99) ----
    The magnifying glass over the panel (or the / key): type a word and the settings that have it are listed, with where
    they live; choosing one opens its section, brings it into sight and puts the cursor on it. Every tab you have had open is searched, and the names
@@ -14711,10 +14884,24 @@ function runFind(){
   findHits = findSettings(q); findAt = 0;
   list.innerHTML = findHits.map((h, i) => `<button type="button" role="option" id="find${i}" data-i="${i}" aria-selected="${i === 0}"><b>${esc(h.text)}</b><small>${esc(h.where)}</small></button>`).join("") +
     (q && !findHits.length ? `<p class="hint">Nothing here is called that.</p>` : "");
-  list.hidden = !q;
+  list.hidden = !q; showChanged(!q && !$("#findBox").hidden);
   if (q && !findHits.length) quietButton(list, `Look for “${q}” in Start from`, "", () => { startQuery = q; startCat = "all"; openFind(false); renderStarts(); openStarts(true); });
   list.querySelectorAll("button[data-i]").forEach(b => b.onclick = () => { const h = findHits[+b.dataset.i]; openFind(false); goToSetting(h); });
   $("#findInput").setAttribute("aria-expanded", String(!!q));
+}
+// before you type anything, the box lists what differs from the start on this tab, each with its own way back
+function showChanged(on){
+  const box = $("#changedList"); box.hidden = !on; box.replaceChildren(); if (!on) return;
+  const rows = [...$("#panel").querySelectorAll(":scope > .section")].flatMap(d => [...d.querySelectorAll(".field, .check")].map(el => [el, fieldChange(el), d.dataset.title])).filter(r => r[1] && labelOf(r[0]));
+  const h = document.createElement("p"); h.className = "hint"; h.textContent = rows.length ? `${rows.length} thing${rows.length === 1 ? "" : "s"} you changed here` : "Nothing here differs from how it started."; box.appendChild(h);
+  rows.slice(0, 60).forEach(([el, c, page]) => {
+    const r = document.createElement("div"); r.className = "changed"; const row = el.closest(".foldrow"), at = row && row.querySelector(".foldhead b"), name = labelOf(el);
+    r.innerHTML = `<button type="button" class="chgo"><b>${esc(name)}</b><small>${at ? esc(at.textContent.trim()) + ": " : ""}${esc(c.now)}, was ${esc(c.was)}</small></button><button type="button" class="chback" title="Back to ${esc(c.was)}" aria-label="${esc(name)} back to ${esc(c.was)}">↺</button>`;
+    const [go, back] = r.querySelectorAll("button");
+    go.onclick = () => { openFind(false); goToSetting({ tab, page, field:name }); };
+    back.onclick = () => { fieldBack(el); pushHistory(); renderTab(); $("#findInput").focus(); };
+    box.appendChild(r);
+  });
 }
 function openFind(on){
   const box = $("#findBox"); if (on) setSide("left", true);
@@ -14743,29 +14930,32 @@ const START_GROUPS = [
   ["names", "Names, tags and cards", "tag", ["Name keychain", "Double-sided tag", "Business card", "Car badge", "Iron-on patch", "board", "box"]],
   ["signs", "Signs and letters", "sign", ["House number", "Light-up letters", "Neon sign", "sign"]],
   ["picture", "Photos and pictures", "art", ["Lithophane", "Lithophane lamp", "Photo relief", "Photo frame", "Frame for a photo", "Lightbox", "Plastic canvas"]],
-  ["decor", "Gifts and home", "gift", ["flower", "Tea light", "Ornament", "turned", "Cookie cutter"]],
-  ["toys", "Toys and puzzles", "piece", ["Jigsaw puzzle", "Kids' puzzle", "Bobble head"]],
+  ["decor", "Gifts and decorations", "gift", ["flower", "Tea light", "Ornament", "turned", "Cookie cutter"]],
+  ["toys", "Toys, puzzles and sport", "piece", ["Jigsaw puzzle", "Kids' puzzle", "Bobble head", "nock"]],
   ["electronics", "Electronics and phones", "board", ["Project box", "Raspberry Pi case", "Power bank box", "PSU box", "RGB lamp controller", "Bench supply (left)", "Bench supply (right)", "Phone case", "Circuit board"]],
   ["repair", "Repair and mechanics", "repair", ["Trace a part", "Replacement knob", "fixit", "Gear pair", "Bolt and nut", "mech", "parts", "fume"]],
-  ["hobby", "Outdoors and hobbies", "tree", ["birdhouse", "nock"]],
+  ["home", "Home and garden", "tree", ["Wall hook", "Shelf bracket", "Flowerpot", "Plant labels", "home", "birdhouse"]],
+  ["storage", "Storage and drawers", "grid", ["Storage bin", "Bin baseplate", "Drawer tray"]],
   ["shapes", "Basic shapes and your own", "shapes", ["stl", "cylinder", "hex", "sphere", "none"]]
 ];
 const SAME_AS = { "Name keychain":"nameplate", "Business card":"card", "Lithophane":"lithophane", "Photo relief":"relief", "Photo frame":"frame", "Lightbox":"lightbox", "Plastic canvas":"canvas",
-  "Tea light":"shell", "Cookie cutter":"cutter", "Jigsaw puzzle":"jigsaw", "Bobble head":"bobble", "Project box":"enclosure", "Phone case":"phonecase", "Circuit board":"pcb", "Trace a part":"tracer" };
+  "Tea light":"shell", "Cookie cutter":"cutter", "Jigsaw puzzle":"jigsaw", "Bobble head":"bobble", "Project box":"enclosure", "Phone case":"phonecase", "Circuit board":"pcb", "Trace a part":"tracer", "Storage bin":"store" };
 const OBJECT_ICONS = { nameplate:"🔑", card:"💳", sign:"🔤", board:"🏷️", box:"🪧", tracer:"📐", relief:"🗿", lithophane:"🌅", cutter:"🍪", pcb:"🔌", lightbox:"💡", canvas:"🧶", frame:"🖼️", bobble:"🙂", shell:"🕯️", turned:"🏺",
-  flower:"🌷", jigsaw:"🧩", enclosure:"🧰", phonecase:"📱", mech:"⚙️", parts:"🔩", fixit:"🔧", fume:"💨", birdhouse:"🐦", nock:"🏹", cylinder:"🥫", hex:"⬢", sphere:"⚪", stl:"📦", none:"✦" };
+  flower:"🌷", jigsaw:"🧩", enclosure:"🧰", phonecase:"📱", mech:"⚙️", parts:"🔩", fixit:"🔧", fume:"💨", birdhouse:"🐦", nock:"🏹", home:"🪴", store:"🗄️", cylinder:"🥫", hex:"⬢", sphere:"⚪", stl:"📦", none:"✦" };
 // the owner's own projects, brought into Maker Forge (the owner, Session 90)
 const WORKSHOP = { flower:1, birdhouse:1, nock:1, fume:1, "RGB lamp controller":1, "Bench supply (left)":1, "Bench supply (right)":1 };
-const NEW_OBJECTS = { flower:1, birdhouse:1, nock:1, fume:1 };
+const NEW_OBJECTS = { fume:1, home:1, "Flowerpot":1, "Plant labels":1, "Wall hook":1, "Shelf bracket":1, "Storage bin":1, "Bin baseplate":1, "Drawer tray":1 };
 // words people might look for, besides each one's name
 const PRESET_WORDS = { "RGB lamp controller":"esp32 led strip rgb ir remote retr0plus", "Bench supply (left)":"psu power supply bench mains lcd retr0plus",
-  "Bench supply (right)":"psu power supply bench mains retr0plus", "PSU box":"power supply mains", "Power bank box":"battery 18650 charger" };
+  "Bench supply (right)":"psu power supply bench mains retr0plus", "PSU box":"power supply mains", "Power bank box":"battery 18650 charger",
+  "Flowerpot":"planter plant pot saucer garden", "Plant labels":"garden herb marker stake", "Wall hook":"coat hanger door", "Shelf bracket":"shelf support",
+  "Storage bin":"gridfinity organiser organizer box drawer parts screws store", "Bin baseplate":"gridfinity organiser grid drawer", "Drawer tray":"organiser divider cutlery drawer insert store" };
 const OBJECT_WORDS = { nameplate:"name keychain key ring tag bag", card:"business card qr nfc contact", sign:"house number letters neon shop sign lit", board:"badge patch flat shape coaster logo sticker",
   box:"plaque desk", tracer:"photo trace part outline dxf svg bracket", relief:"photo depth relief 3d face pet", lithophane:"photo light lamp", cutter:"cookie biscuit cutter",
   pcb:"circuit board pcb electronics art", lightbox:"shadow box light paper cut", canvas:"pixel mosaic stitch canvas", frame:"photo frame stand picture", bobble:"bobble head figure",
   shell:"tea light lantern candle", turned:"vase pot cup bowl egg", flower:"lamp flower servo light", jigsaw:"puzzle jigsaw kids game", enclosure:"box case electronics enclosure raspberry esp32 arduino project",
   phonecase:"phone case iphone galaxy pixel", mech:"gear bolt nut hinge thread screw", parts:"servo bracket gear parts mount", fixit:"knob repair spare replacement cap clip",
-  birdhouse:"bird nest box camera garden", nock:"arrow archery nock bow", fume:"fume extractor solder smoke fan filter carbon bench", cylinder:"cylinder tube", hex:"hexagon", sphere:"ball sphere", stl:"import model stl obj 3mf glb paint", none:"artwork only" };
+  birdhouse:"bird nest box camera garden", nock:"arrow archery nock bow", fume:"fume extractor solder smoke fan filter carbon bench", home:"hook shelf bracket planter pot plant label cable holder wall plate garden", store:"gridfinity bin drawer organiser", cylinder:"cylinder tube", hex:"hexagon", sphere:"ball sphere", stl:"import model stl obj 3mf glb paint", none:"artwork only" };
 let startQuery = "", startCat = "all";
 function rememberStart(key){ prefs.recent = [key, ...prefs.recent.filter(k => k !== key)].slice(0, 6); savePrefs(); }
 // paint belongs to one model: a new object or an imported file starts unpainted (Undo brings it back)
@@ -14778,7 +14968,7 @@ function clearPaintForNewModel(){
 }
 function chooseObject(v){
   const prev = state.base.type;
-  if (v !== prev) clearPaintForNewModel();
+  if (v !== prev){ clearPaintForNewModel(); leaveStart(); state.base.from = ""; }
   state.base.type = v;
   if (v === "stl" && !stlData) $("#stlInput").click();
   state.items.forEach(d=>{ d.place = defaultPlace(); d.solids = null; });
@@ -14865,7 +15055,7 @@ function tabMake(p){
   ({ nameplate:nameplateFields, canvas:canvasFields, bobble:bobbleFields, cutter:cutterFields, turned:turnedFields,
      pcb:pcbFields, lightbox:lightboxFields, tracer:tracerFields, jigsaw:jigsawFields, lithophane:lithophaneFields,
      board:boardFields, frame:frameFields, shell:shellFields, box:boxFields, cylinder:cylFields, hex:hexFields,
-     sphere:sphereFields, enclosure:enclosureFields, phonecase:phonecaseFields, card:cardFields, mech:mechFields, parts:partsFields, flower:flowerFields, birdhouse:birdFields, nock:nockFields, fume:fumeFields, fixit:fixitFields, sign:signFields, relief:reliefFields, stl:stlFields, none:noneFields })[b.type](p);
+     sphere:sphereFields, enclosure:enclosureFields, phonecase:phonecaseFields, card:cardFields, mech:mechFields, parts:partsFields, flower:flowerFields, birdhouse:birdFields, nock:nockFields, fume:fumeFields, home:homeFields, store:storeFields, fixit:fixitFields, sign:signFields, relief:reliefFields, stl:stlFields, none:noneFields })[b.type](p);
   if (!["none","bobble","lightbox","jigsaw","enclosure"].includes(b.type))
     slotField(p, "Object filament", ()=>String(b.slot), v=>{ b.slot = +v; baseChanged(); });
   group(p, "Size and mirror", g2 => {
@@ -20649,6 +20839,7 @@ function sanitizeProject(data){
     st.model.mirror = st.model.mirror === true;
   }
   if (st.base && typeof st.base.type === "string" && !SHAPES.some(([k]) => k === st.base.type)) st.base.type = "nameplate";
+  if (st.base && (typeof st.base.from !== "string" || !encHas(PRESETS, st.base.from) || PRESETS[st.base.from].base.type !== st.base.type)) st.base.from = "";
   if (st.base && st.base.tracer && Array.isArray(st.base.tracer.strokes)){
     st.base.tracer.strokes = st.base.tracer.strokes.slice(0, 400).filter(k => k && Array.isArray(k.pts)).map(k => ({
       m: k.m === "erase" ? "erase" : "add", r: Math.min(0.5, Math.max(0.0005, cleanNum(k.r, 0.01))),
@@ -20706,6 +20897,15 @@ function sanitizeProject(data){
   if (st.base && "fume" in st.base){
     const Fp = st.base.fume && typeof st.base.fume === "object" && !Array.isArray(st.base.fume) ? st.base.fume : {};
     st.base.fume = { set:C.fume.clean(Fp.set), show:Fp.show === "plates" ? "plates" : "together", panelSlot:Math.min(15, Math.max(0, Math.round(cleanNum(Fp.panelSlot, 1)))) };
+  }
+  // home and garden (Session 99): the library cleans the settings
+  if (st.base && "home" in st.base){
+    const Hp = st.base.home && typeof st.base.home === "object" && !Array.isArray(st.base.home) ? st.base.home : {};
+    st.base.home = { set:C.home.clean(Hp.set), secondSlot:Math.min(15, Math.max(0, Math.round(cleanNum(Hp.secondSlot, 1)))) };
+  }
+  if (st.base && "store" in st.base){
+    const Sp = st.base.store && typeof st.base.store === "object" && !Array.isArray(st.base.store) ? st.base.store : {};
+    st.base.store = { set:C.store.clean(Sp.set) };
   }
   // arrow nocks (Session 90): the library cleans the settings
   if (st.base && "nock" in st.base){
@@ -21077,6 +21277,8 @@ async function buildZip(parts, title, unjoined){
     zip.file("how-to-assemble.txt", [`How to put ${title} together`, "", ...bh.notes, "", ...bh.steps.map((t, k) => `${k + 1}. ${t}`), "", "What you'll need:", ...bh.bom.map(([n, w]) => `  ${n} x ${w}`)].join("\r\n")); }
   const fu = state.base.type === "fume" && fumeInfo ? fumeInfo.info : null;
   if (fu) zip.file("how-to-assemble.txt", [`How to put ${title} together`, "", ...fu.notes, "", ...fu.steps.map((t, k) => `${k + 1}. ${t}`), "", "What you'll need:", ...fu.bom.map(([n, w]) => `  ${n} x ${w}`)].join("\r\n"));
+  const hm = state.base.type === "home" && homeInfo ? homeInfo.info : state.base.type === "store" && storeInfo ? storeInfo.info : null;
+  if (hm) zip.file("how-to-print-and-use.txt", [`${title}`, "", ...hm.warn, ...hm.checks.map(q => `${q.ok ? "OK" : "NOT OK"}: ${q.name} (${q.why})`), "", ...hm.notes, ...(hm.bom.length ? ["", "What you'll need:", ...hm.bom.map(([n, w]) => `  ${n} x ${w}`)] : [])].join("\r\n"));
   const nk = state.base.type === "nock" && nockInfo ? nockInfo.info : null;
   if (nk) zip.file("how-to-print-and-use.txt", [`${title}`, "", `Each ${nk.size.across} mm across and ${nk.size.long} mm long, about ${nk.size.grains} grains in PETG.`, "", ...nk.notes].join("\r\n"));
   if (asm.length) zip.file("how-to-assemble.txt", [`How to put ${title} together`, "", ...asm.map((t, k) => `${k + 1}. ${t}`), "",
@@ -21227,7 +21429,7 @@ async function loadExample(key, preset){
   dropExamples();
   if (state.items.some(it => !it.example) || (ex.art && !art)) return false;
   if (ex.slots && (preset || slotSig() === DEFAULT_SLOT_SIG || slotSig() === exampleSlotSig))
-    ex.slots.forEach(([hex, name], i) => { if (state.slots[i]) Object.assign(state.slots[i], { hex, name }); });
+    ex.slots.forEach(([hex, name], i) => { if (state.slots[i]) startSets(state.slots[i], { hex, name }, startLeft.slots); });
   if (ex.base && (preset || exampleBaseFree(ex.base)))
     for (const [k, over] of Object.entries(ex.base)) for (const [f, v] of Object.entries(over)){
       if (!state.base[k]) continue;
@@ -21246,23 +21448,38 @@ async function loadExample(key, preset){
   exampleSlotSig = slotSig();
   return true;
 }
+// What a quick start puts on your filaments and pictures (a white lithophane, a raised picture) belongs to it: opening something else
+// puts yours back, but for what you changed yourself meanwhile (Session 99: it used to stay, so a picture came out raised on the next one)
+let startLeft = { slots:[], items:[] };
+function startSets(o, set, list){ const was = {}; for (const k of Object.keys(set)) was[k] = o[k]; list.push([o, was, { ...set }]); Object.assign(o, set); }
+function leaveStart(){
+  const back = (list, here, after) => list.reverse().forEach(([o, was, set]) => { if (!here.includes(o)) return;
+    const ks = Object.keys(set).filter(k => o[k] === set[k] && was[k] !== set[k]); ks.forEach(k => { if (was[k] === undefined) delete o[k]; else o[k] = was[k]; }); if (ks.length && after) after(o); });
+  back(startLeft.slots, state.slots); back(startLeft.items, state.items, d => { d._imgKey = ""; d.solids = null; });
+  startLeft = { slots:[], items:[] };
+}
+// a quick start begins from its object's own starting values, so it comes out the same whatever was open before it; the words you typed
+// and the phone you chose stay, and a traced part keeps its photo (Session 99: Light-up letters after House number came out 20 mm bigger and half as deep)
+// state.base.from remembers which quick start it was, for "Start this object over", each setting's default and the list of what you changed.
+const START_KEEPS = { nameplate:["text","names","line2","backText","credit"], phonecase:["phone","spec"], tracer:"all" };
+const mixIn = (v, over) => { for (const [k, x] of Object.entries(over || {})) v[k] = x && typeof x === "object" && !Array.isArray(x) && v[k] && typeof v[k] === "object" ? Object.assign(v[k], JSON.parse(JSON.stringify(x))) : x; return v; };
+// what a quick start's object starts as
+function startOf(key){
+  const pr = PRESETS[key], t = pr.base.type, over = pr.base[t] || {}, d = DEFAULTS().base[t]; if (!d) return undefined;
+  if (t === "card") return cleanCard(Object.assign(d, JSON.parse(JSON.stringify(over))));
+  if (t === "home" || t === "store") return Object.assign(d, { set:C[t].clean(over) });
+  if (t === "enclosure"){ const e = Object.assign(d, JSON.parse(JSON.stringify(over))); e.cut = e.cut.map(c => Object.assign(newOpening(c.kind, c.face), c)); return e; }
+  return mixIn(d, over);
+}
+const startIs = t => encHas(PRESETS, state.base.from) && PRESETS[state.base.from].base.type === t ? state.base.from : "";
 function applyPreset(key){
   const pr = PRESETS[key], b = state.base;
-  clearPaintForNewModel();
-  b.type = pr.base.type;
-  for (const k of ["board","frame","shell","nameplate","canvas","bobble","cutter","turned","jigsaw","lithophane","fit","sign","relief"]) if (pr.base[k]) Object.assign(b[k], pr.base[k]);
-  for (const k of ["mech","fixit"]) if (pr.base[k]){ const d0 = DEFAULTS().base[k]; for (const [kk, v] of Object.entries(pr.base[k])) if (v && typeof v === "object" && d0[kk]) Object.assign(b[k][kk], v); else b[k][kk] = v; }
-  if (pr.base.type === "jigsaw") Object.assign(b.jigsaw, DEFAULTS().base.jigsaw, pr.base.jigsaw || {});
-  if (pr.base.type === "lithophane") Object.assign(b.lithophane, DEFAULTS().base.lithophane, pr.base.lithophane || {});
-  if (pr.base.type === "phonecase" && !b.phonecase) b.phonecase = DEFAULTS().base.phonecase;
-  if (pr.base.type === "card") b.card = cleanCard(Object.assign(DEFAULTS().base.card, JSON.parse(JSON.stringify(pr.base.card || {}))));
-  if (pr.base.type === "enclosure"){
-    const e = Object.assign(DEFAULTS().base.enclosure, JSON.parse(JSON.stringify(pr.base.enclosure || {})));
-    e.cut = e.cut.map(c => Object.assign(newOpening(c.kind, c.face), c));
-    b.enclosure = e;
-  }
-  if (pr.slots) pr.slots.forEach((sl,i)=>{ if (state.slots[i]) Object.assign(state.slots[i], sl); });
-  if (pr.item) state.items.forEach(d=>{ Object.assign(d, pr.item); d._imgKey = ""; d.solids = null; });
+  clearPaintForNewModel(); leaveStart();
+  const t = b.type = pr.base.type, keep = START_KEEPS[t], old = b[t]; b.from = key;
+  if (keep === "all") mixIn(old, pr.base[t]);
+  else { const v = startOf(key); if (v) b[t] = Object.assign(v, Object.fromEntries((keep || []).filter(k => old && old[k] !== undefined).map(k => [k, old[k]]))); }
+  if (pr.slots) pr.slots.forEach((sl,i)=>{ if (state.slots[i]) startSets(state.slots[i], sl, startLeft.slots); });
+  if (pr.item) state.items.forEach(d=>{ startSets(d, pr.item, startLeft.items); d._imgKey = ""; d.solids = null; });
   state.items.forEach(d=>d.place = defaultPlace());
   userMoved = false;
   renderTab(); renderStarts();
@@ -21451,6 +21668,7 @@ window.MakerForge = {
   get flower(){ return flowerInfo; }, flowerAnimate,
   get birdhouse(){ return birdInfo; },
   get nock(){ return nockInfo; },
+  get home(){ return homeInfo; }, get store(){ return storeInfo; },
   get fume(){ return fumeInfo; },
   get lithophane(){ return lithoInfo; },
   get print(){ return printFresh() ? printInfo : null; },
@@ -21490,7 +21708,7 @@ window.MakerForge = {
   get defaults(){ return DEFAULTS().base; },
   render: renderTab,
   // the pages of the tab that is open and their groups, going to one, finding a setting, and Start from (Session 99), for the tests and tools
-  ui: { get groups(){ return shownGroups.map(g => ({ id:g.id, title:g.title, pages:g.pages.map(q => q.title) })); }, get pages(){ return shownGroups.flatMap(g => g.pages.map(q => q.title)); },
+  ui: { get groups(){ return shownGroups.map(g => ({ id:g.id, title:g.title, pages:g.pages.map(q => q.title) })); }, startOf, sumOf, get changed(){ return [...document.querySelectorAll("#panel .field, #panel .check")].map(el => [labelOf(el), fieldChange(el)]).filter(r => r[1]).map(([n, c]) => `${n}: ${c.was} → ${c.now}`); }, get pages(){ return shownGroups.flatMap(g => g.pages.map(q => q.title)); },
     open: title => !!openPage(title), find: findSettings, go: goToSetting, starts: openStarts, table: PAGE_GROUPS, hints: PAGE_HINTS, startGroups: START_GROUPS, sameAs: SAME_AS, icons: UI_ICONS },
   notify,
   core: C

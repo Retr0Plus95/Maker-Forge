@@ -129,6 +129,17 @@ const check = (ok, what, got) => { console.log(`${ok ? "  ok  " : "  FAIL"} ${wh
     check(MF.parts.some(p => /^Name/.test(p.name)) && !env.errors.length, "a 40-letter name curved 120° builds", env.errors[0] || `${MF.parts.length} parts`);
     Object.assign(np, { text: keep.text, arc: keep.arc }); np.sym.side = keep.side; env.errors.length = 0; await MF.rebuild(false); await settle();
   }
+  // Session 99: a quick start clicked while the first model was still building: its picture was laid on that model, kept, and
+  // floated 2.2 mm over the patch
+  console.log("\na quick start clicked while another model is building");
+  {
+    const slow = require("./tools-test-env.js")(require("path").resolve(process.argv[2] || "index.html")), M2 = slow.window;
+    for (let i = 0; i < 4000 && !(M2.MakerForge && M2.MakerForge.busy && M2.document.querySelector("#presetGallery button")); i++) await sleep(5);
+    [...M2.document.querySelectorAll("#presetGallery button")].find(b => b.dataset.k === "Iron-on patch").click();
+    const Q = M2.MakerForge; for (let i = 0; i < 1500; i++){ if (!Q.busy){ await sleep(150); if (!Q.busy) break; } await sleep(20); }
+    const low = p => { let m = Infinity; for (let i = 1; i < p.solid.pos.length; i += 3) m = Math.min(m, p.solid.pos[i]); return m; }, art = Q.parts.filter(p => p.decal);
+    check(Q.state.base.type === "board" && art.length >= 3 && art.every(p => low(p) <= Q.state.base.board.thick + 0.01), "its picture lies on the patch, not where the first model's top was", art.map(p => `${p.name} from ${low(p).toFixed(2)} mm`).join(", "));
+  }
   check(env.errors.length === 0, "no page errors", env.errors.join(" | "));
   console.log(fails ? `\n${fails} FAILED` : "\nall passed");
   process.exit(fails ? 1 : 0);

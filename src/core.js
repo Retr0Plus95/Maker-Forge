@@ -2743,6 +2743,10 @@
     // for labels on boxes and strips (jigsaw rows skip I and O so they cannot be misread as 1 and 0)
     I: [[1, 6, 3, 6], [2, 6, 2, 0], [1, 0, 3, 0]], O: [[0, 0, 4, 0, 4, 6, 0, 6, 0, 0]],
     "-": [[0.5, 3, 3.5, 3]], "+": [[0.5, 3, 3.5, 3], [2, 1.5, 2, 4.5]], "/": [[0, 0, 4, 6]], ".": [[1.8, 0, 2.2, 0]],
+    // the letters with marks over them (Session 99): lower, so the mark stays inside the line's height
+    "Å": [[0, 0, 0, 2.6, 2, 4, 4, 2.6, 4, 0], [0, 1.8, 4, 1.8], [1.4, 5, 2.6, 5, 2.6, 6.1, 1.4, 6.1, 1.4, 5]], "Ä": [[0, 0, 0, 2.6, 2, 4, 4, 2.6, 4, 0], [0, 1.8, 4, 1.8], [0.7, 5.8, 1, 5.8], [3, 5.8, 3.3, 5.8]],
+    "Ö": [[0, 0, 4, 0, 4, 4.2, 0, 4.2, 0, 0], [0.7, 5.8, 1, 5.8], [3, 5.8, 3.3, 5.8]], "Ü": [[0, 4.2, 0, 0, 4, 0, 4, 4.2], [0.7, 5.8, 1, 5.8], [3, 5.8, 3.3, 5.8]],
+    "É": [[4, 4.2, 0, 4.2, 0, 0, 4, 0], [0, 2.1, 3, 2.1], [1.6, 5.3, 2.8, 6.2]],
     ":": [[1.8, 1, 2.2, 1], [1.8, 4.5, 2.2, 4.5]], "%": [[0, 0, 4, 6], [0.5, 5, 1, 5.5], [3, 0.5, 3.5, 1]], " ": []
   };
   // text -> line segments in millimetres, centred on (cx, cy); mirror for reading from the back
@@ -9090,12 +9094,480 @@
       size:{ outside:[Math.ceil(P.W), Math.ceil(P.H), P.D + 2 * FUME.capT], tray:[Math.round(P.trayS), Math.round(P.trayS), Math.round(P.trayD)] } };
   }
 
+  // ---------- home and garden (Session 99, the roadmap's 0.74): a wall hook and a shelf bracket whose thickness is worked out from the
+  // load, a planter with drain holes and its saucer, plant labels, a holder for cables and a wall plate. Everything is built where it
+  // prints, with no support; the hook and the bracket lie on their sides, so their layers run along the arm instead of across it ----------
+  // a solid between outlines at rising heights: levels [[y, outer, holes]], every level with the same number of points in each loop
+  // (outlines in plan (x, z)). A hole can widen on its way (a countersunk screw), a wall can lean (a flowerpot)
+  function stackLoops(levels){
+    const pos = [], idx = [], loops = levels[0][2].length + 1, sizes = [levels[0][1], ...levels[0][2]].map(L => L.length), per = sizes.reduce((a, b) => a + b, 0);
+    const rings = levels.map(([y, outer, holes]) => [pCW(outer), ...holes.map(pCCW)]);
+    rings.forEach((R, k) => R.forEach(L => L.forEach(p => pos.push(p[0], levels[k][0], p[1]))));
+    for (let k = 0; k + 1 < levels.length; k++){ let s = k * per;
+      for (let q = 0; q < loops; q++){ const n = sizes[q]; for (let i = 0; i < n; i++){ const a = s + i, b = s + (i + 1) % n; idx.push(a, b, b + per, a, b + per, a + per); } s += n; } }
+    const cap = (k, up) => { const flat = [], holes = []; rings[k].forEach((L, q) => { if (q) holes.push(flat.length / 2); L.forEach(p => flat.push(p[0], p[1])); });
+      const t = global.earcut(flat, holes, 2), s = k * per;
+      for (let q = 0; q < t.length; q += 3){ const [a, b, c] = [t[q], t[q + 1], t[q + 2]], ar = (flat[2 * b] - flat[2 * a]) * (flat[2 * c + 1] - flat[2 * a + 1]) - (flat[2 * b + 1] - flat[2 * a + 1]) * (flat[2 * c] - flat[2 * a]);
+        if ((ar < 0) === up) idx.push(s + a, s + b, s + c); else idx.push(s + a, s + c, s + b); } };
+    cap(0, false); cap(levels.length - 1, true);
+    const solid = { pos:new Float32Array(pos), idx:new Uint32Array(idx) };
+    if (signedVolume(solid) < 0) for (let q = 0; q < solid.idx.length; q += 3){ const t = solid.idx[q + 1]; solid.idx[q + 1] = solid.idx[q + 2]; solid.idx[q + 2] = t; }
+    return solid;
+  }
+  const HOME_KINDS = { hook:"Wall hook", bracket:"Shelf bracket", planter:"Flowerpot and saucer", label:"Plant labels", cable:"Cable holder", plate:"Wall plate" };
+  // hole and head (mm) for each screw
+  const HOME_SCREWS = { "3.5":{ hole:4, head:7.5 }, "4":{ hole:4.6, head:8.6 }, "5":{ hole:5.6, head:10.6 } };
+  // the stress each plastic is asked to carry for years, in MPa: about a fifth of what breaks it when it is printed along the load
+  const HOME_PLASTIC = { pla:{ label:"PLA", s:10, E:1500, hot:55 }, petg:{ label:"PETG", s:9, E:1100, hot:75 }, asa:{ label:"ASA or ABS", s:7.5, E:1200, hot:95 } };
+  // [width, height, corner, screw spacing, screws upright]
+  const HOME_PLATES = { eu:[80, 80, 4, 60, false], uk:[86, 86, 4, 60.3, false], us:[70, 114.3, 4, 83.3, true] };
+  // [default, least, most, step, label, shown when, group]; choices { opts, def, label, when, group }; on/off { bool }; words { text, max }
+  const HOLDS = ["hook", "bracket"], onWall = { kind:["hook"], fix:"screws" };
+  const HOME_SETTINGS = {
+    kind:{ opts:Object.keys(HOME_KINDS), def:"hook", label:"What to make", group:"Basics" },
+    // hook
+    load:[3, 0.1, 25, 0.1, "It holds (kg)", { kind:"hook" }, "Basics"],
+    reach:[35, 15, 90, 1, "How far it reaches out (mm)", { kind:"hook" }, "Basics"],
+    lip:[14, 0, 50, 1, "Lip that keeps things on (mm)", { kind:"hook" }, "Basics"],
+    // bracket
+    shelf:[15, 1, 60, 1, "On the shelf (kg)", { kind:"bracket" }, "Basics"],
+    brackets:[2, 2, 6, 1, "Brackets under the shelf", { kind:"bracket" }, "Basics"],
+    depth:[180, 60, 250, 5, "How deep the bracket is (mm)", { kind:"bracket" }, "Basics"],
+    // planter
+    shape:{ opts:["round", "square", "hexagon", "facets", "ribs"], def:"round", label:"Shape", when:{ kind:"planter" }, group:"Basics" },
+    across:[120, 40, 240, 1, "Across the top (mm)", { kind:"planter" }, "Basics"],
+    tall:[105, 30, 240, 1, "Height (mm)", { kind:"planter" }, "Basics"],
+    // labels
+    names:{ text:true, def:"BASIL, MINT, THYME", max:160, label:"Names, with commas between them", when:{ kind:"label" }, group:"Basics" },
+    letter:[8, 4, 20, 0.5, "Letter height (mm)", { kind:"label" }, "Basics"],
+    way:{ opts:["across", "along"], def:"across", label:"The name reads", when:{ kind:"label" }, group:"Basics" },
+    // cable holder
+    cables:[4, 1, 10, 1, "Cables", { kind:"cable" }, "Basics"],
+    cable:[5, 2, 14, 0.5, "Each cable is (mm)", { kind:"cable" }, "Basics"],
+    // wall plate
+    size:{ opts:[...Object.keys(HOME_PLATES), "own"], def:"eu", label:"Size", when:{ kind:"plate" }, group:"Basics" },
+    plateW:[80, 40, 240, 0.5, "Width (mm)", { kind:"plate", size:"own" }, "Basics"],
+    plateH:[80, 40, 240, 0.5, "Height (mm)", { kind:"plate", size:"own" }, "Basics"],
+    screwGap:[60, 20, 220, 0.1, "Between the screws (mm)", { kind:"plate", size:"own" }, "Basics"],
+    // strength
+    material:{ opts:Object.keys(HOME_PLASTIC), def:"petg", label:"Printed in", when:{ kind:HOLDS }, group:"Strength" },
+    width:[18, 10, 50, 1, "Width (mm)", { kind:"hook" }, "Strength"],
+    wide:[24, 16, 60, 1, "Width (mm)", { kind:"bracket" }, "Strength"],
+    thick:[0, 0, 30, 0.5, "Thickness (mm, 0: worked out from the load)", { kind:HOLDS }, "Strength"],
+    // on the wall
+    fix:{ opts:["screws", "tape", "door"], def:"screws", label:"Held by", when:{ kind:"hook" }, group:"On the wall" },
+    cableFix:{ opts:["tape", "screws"], def:"tape", label:"Held by", when:{ kind:"cable" }, group:"On the wall" },
+    plateTall:[60, 30, 160, 1, "Back plate's height (mm)", { kind:"hook", fix:["screws", "tape"] }, "On the wall"],
+    door:[40, 10, 70, 0.5, "The door is (mm thick)", { kind:"hook", fix:"door" }, "On the wall"],
+    screw:{ opts:Object.keys(HOME_SCREWS), def:"4", label:"Screws", when:{ kind:["hook", "bracket", "cable", "plate"] }, group:"On the wall" },
+    // the pot
+    taper:[75, 50, 100, 1, "The foot, of the top's width (%)", { kind:"planter" }, "Pot"],
+    twist:[0, 0, 120, 5, "Twist (°)", { kind:"planter", shape:["square", "hexagon", "facets", "ribs"] }, "Pot"],
+    potWall:[2.4, 1.2, 6, 0.1, "Wall (mm)", { kind:"planter" }, "Pot"],
+    rim:{ bool:true, def:true, label:"A thicker rim", when:{ kind:"planter" }, group:"Pot" },
+    drains:[5, 0, 12, 1, "Drain holes", { kind:"planter" }, "Water"],
+    drain:[7, 3, 15, 0.5, "Each hole (mm)", { kind:"planter", drains:"some" }, "Water"],
+    saucer:{ bool:true, def:true, label:"A saucer under it", when:{ kind:"planter" }, group:"Water" },
+    saucerTall:[16, 8, 40, 1, "Saucer's height (mm)", { kind:"planter", saucer:true }, "Water"],
+    // the label
+    stake:[70, 30, 180, 1, "Stake in the soil (mm)", { kind:"label" }, "Stake"],
+    stakeW:[10, 6, 25, 0.5, "Stake's width (mm)", { kind:"label" }, "Stake"],
+    labelT:[2.4, 1.6, 5, 0.1, "Thickness (mm)", { kind:"label" }, "Stake"],
+    raise:[0.8, 0.4, 2, 0.1, "Letters stand out (mm)", { kind:"label" }, "Stake"],
+    // the holder
+    holderT:[14, 6, 40, 1, "Holder's height (mm)", { kind:"cable" }, "Holder"],
+    neck:[80, 60, 100, 5, "The way in, of the cable's width (%)", { kind:"cable" }, "Holder"],
+    // the plate
+    plateT:[3, 2, 6, 0.2, "Thickness (mm)", { kind:"plate" }, "Plate"],
+    holes:[0, 0, 3, 1, "Holes for cables (0: a blank plate)", { kind:"plate" }, "Plate"],
+    hole:[20, 4, 45, 0.5, "Each hole (mm)", { kind:"plate", holes:"some" }, "Plate"],
+    count:[1, 1, 12, 1, "How many", { kind:["hook", "bracket", "planter", "cable", "plate"] }, "Copies"]
+  };
+  const HOME = { chars:/[^0-9A-ZÅÄÖÉÜ+\-\/.:%, ]/g, g:9.81, fil:0.00127 };
+  function homeShown(k, s){
+    const sp = HOME_SETTINGS[k], w = Array.isArray(sp) ? sp[5] : sp && sp.when; if (!w) return true;
+    if (k === "screw") return s.kind === "hook" ? s.fix === "screws" : s.kind === "cable" ? s.cableFix === "screws" : s.kind === "bracket" || s.kind === "plate";
+    return Object.entries(w).every(([k2, v]) => v === "some" ? +s[k2] > 0 : Array.isArray(v) ? v.includes(s[k2]) : s[k2] === v);
+  }
+  function homeClean(raw){
+    const r = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}, out = {};
+    for (const [k, sp] of Object.entries(HOME_SETTINGS)){
+      const own = Object.prototype.hasOwnProperty.call(r, k) ? r[k] : undefined;
+      if (Array.isArray(sp)){ const v = own === "" || own == null || typeof own === "object" ? NaN : +own, [d, lo, hi, st] = sp; out[k] = Number.isFinite(v) ? +Math.min(hi, Math.max(lo, Math.round(v / st) * st)).toFixed(4) : d; }
+      else if (sp.bool) out[k] = typeof own === "boolean" ? own : sp.def;
+      else if (sp.text) out[k] = typeof own === "string" ? own.toUpperCase().replace(HOME.chars, "").slice(0, sp.max) : sp.def;
+      else out[k] = typeof own === "string" && sp.opts.includes(own) ? own : sp.def;
+    }
+    return out;
+  }
+  // a screw's hole through a plate that lies on its side: round below, drawn to a point above (45°), so it needs no support
+  const homeTear = (r, cz, cy, top) => { const L = [], n = 28, t = Math.min(r * Math.SQRT2, top), x = Math.max(0.05, r * Math.SQRT1_2 - (t - r * Math.SQRT1_2));
+    for (let i = 0; i <= n; i++){ const a = Math.PI * 0.75 + Math.PI * 1.5 * i / n; L.push([cz + r * Math.cos(a), cy + r * Math.sin(a)]); } L.push([cz + x, cy + t], [cz - x, cy + t]); return L; };
+  // a plate standing on its edge, `t` thick from x = 0, along z from z0 to z1 and y from 0 to w, with countersunk holes whose heads
+  // are on the +x side: built lying down (its thickness upwards), then turned
+  function homeLeg(t, z0, z1, w, holes, S, cy){
+    const cone = Math.min((S.head - S.hole) / 2, t - 0.8), top = Math.min(w - cy, cy) - 0.8;
+    const ring = r => holes.map(z => homeTear(r, z, cy, top)), out = [[z0, 0], [z1, 0], [z1, w], [z0, w]];
+    const lv = [[0, out, ring(S.hole / 2)], [t - Math.max(0, cone), out, ring(S.hole / 2)], [t, out, ring(S.hole / 2 + Math.max(0, cone))]];
+    // (x, y up, z) of the stack: plan (z, y), height = x
+    return affineSolid(stackLoops(lv), [0,1,0, 0,0,1, 1,0,0], [0, 0, 0]);
+  }
+  // a band of constant thickness T round a path, its far end rounded: the hook's arm (points in the hook's own plane)
+  function homeBand(path, T){
+    const L = [], R = [], n = path.length;
+    for (let i = 0; i < n; i++){ const a = path[Math.max(0, i - 1)], b = path[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l;
+      L.push([path[i][0] + nx * T / 2, path[i][1] + ny * T / 2]); R.push([path[i][0] - nx * T / 2, path[i][1] - ny * T / 2]); }
+    const e = path[n - 1], q = path[n - 2], a0 = Math.atan2(e[1] - q[1], e[0] - q[0]), end = [];
+    for (let i = 1; i < 14; i++){ const a = a0 - Math.PI / 2 + Math.PI * i / 14; end.push([e[0] + T / 2 * Math.cos(a), e[1] + T / 2 * Math.sin(a)]); }
+    return [...R, ...end, ...L.reverse()];
+  }
+  // the sizes worked out from the load
+  function homeHook(s, warn){
+    const M = HOME_PLASTIC[s.material], S = HOME_SCREWS[s.screw], F = s.load * HOME.g, lim = 26; let w = s.width;
+    // wide enough for the screws' heads and the point above them
+    const least = Math.ceil(S.head * Math.SQRT2 + 1.8); if (s.fix === "screws" && w < least){ w = least; warn.push(`The hook is made ${w} mm wide, for the screws' heads.`); }
+    // the load hangs where the hook is lowest, at worst right at the lip
+    const need = Math.sqrt(6 * F * s.reach / (w * M.s)), T = s.thick > 0 ? s.thick : Math.min(lim, Math.max(4, Math.ceil(need * 2) / 2));
+    const holds = w * T * T * M.s / (6 * s.reach) / HOME.g, t = Math.min(12, Math.max(s.fix === "door" ? 3 : 4, Math.ceil(T * 0.7 * 2) / 2));
+    let H = s.fix === "door" ? Math.max(40, T + 30) : s.plateTall;
+    if (H < T + 24){ H = Math.ceil(T + 24); warn.push(`The back plate is made ${H} mm tall, to hold an arm this thick.`); }
+    const r = Math.max(T / 2 + 1.5, Math.min(14, s.reach / 2.5)), low = Math.max(T / 2 + 2, H * 0.22);
+    return { M, S, F, w, T, t, H, need, holds, r, low };
+  }
+  function makeHook(s, warn){
+    const P = homeHook(s, warn), { S, w, T, t, H, r, low } = P, list = [];
+    // in the hook's own plane: X out from the wall, Z up the wall; printed on its side, so Z runs along the bed (-z) and the width upwards
+    const inBed = L => L.map(([x, z]) => [x, -z]);
+    // the arm: out, round and up to the lip
+    const path = [[t - 0.5, low], [Math.max(t, t + s.reach - r), low]], up = Math.max(0, s.lip - r);
+    const a1 = s.lip <= 0 ? 0 : Math.min(Math.PI / 2, Math.acos(Math.max(0, 1 - s.lip / r)));
+    for (let i = 1; i <= 12 && a1 > 0; i++){ const a = a1 * i / 12; path.push([t + s.reach - r + r * Math.sin(a), low + r * (1 - Math.cos(a))]); }
+    if (up > 0.2) path.push([t + s.reach, low + r + up]);
+    if (path.length === 2) path[1][0] = t + s.reach;
+    list.push(prismXZ(inBed(homeBand(path, T)), [], 0, w));
+    // a gusset where the arm meets the plate, above it (where nothing hangs)
+    const k = Math.min(16, s.reach * 0.35, H - low - T / 2 - 1), k2 = Math.min(k, low - T / 2);
+    if (k > 1) list.push(prismXZ(inBed([[t - 0.5, low + T / 2 - 0.5], [t + k, low + T / 2 - 0.5], [t + k * 0.35, low + T / 2 + k * 0.35], [t - 0.5, low + T / 2 + k]]), [], 0, w));
+    if (k2 > 1) list.push(prismXZ(inBed([[t - 0.5, low - T / 2 + 0.5], [t - 0.5, low - T / 2 - k2 * 0.95], [t + k2 * 0.35, low - T / 2 - k2 * 0.35], [t + k2, low - T / 2 + 0.5]]), [], 0, w));
+    // the back plate: two screws above the arm where they fit, else one above and one below
+    let screws = [];
+    if (s.fix === "screws"){
+      const top = H - S.head / 2 - 3, over = low + T / 2 + Math.max(1, k) + S.head / 2 + 1, between = S.head + 4;
+      screws = top - over >= between ? [top, over] : [top];
+      if (top < over) screws = [top];
+      P.oneScrew = screws.length === 1; P.top = screws[0];
+    }
+    if (s.fix === "door"){
+      const gap = s.door + 0.6, td = t, back = Math.max(25, H * 0.6);
+      list.push(prismXZ(inBed([[0, 0], [t, 0], [t, H + td], [-gap - td, H + td], [-gap - td, H - back], [-gap, H - back], [-gap, H], [0, H]]), [], 0, w));
+      P.over = td;
+    } else list.push(homeLeg(t, -H, 0, w, screws.map(z => -z), S, w / 2));
+    P.screws = screws.length;
+    // how hard the top screw is pulled out: the hook tips about the plate's foot
+    P.pull = screws.length ? P.F * (s.reach + t) / Math.max(5, P.top - 2) : 0;
+    P.area = w * H / 100;
+    return { P, printed:[{ key:"hook", name:"Hook", solid:mergeSolids(list) }] };
+  }
+  function homeBracket(s, warn){
+    const M = HOME_PLASTIC[s.material], S = HOME_SCREWS[s.screw], F = s.shelf * HOME.g / s.brackets, D = s.depth, q = F / D, a = 0.75 * D, b = D - a;
+    // the strut lies on the bed side and leaves a strip of both legs free, so a screwdriver gets past it
+    const strip = Math.round((S.head * Math.SQRT2 + 1.8) * 10) / 10; let w = s.wide; if (w < strip + 6){ w = Math.ceil(strip + 6); warn.push(`The bracket is made ${w} mm wide: the screws go in beside the strut.`); }
+    const ws = w - strip;
+    const m = Math.max(q * a * a / 8, q * b * b / 2), needLeg = Math.sqrt(6 * m / (w * M.s));
+    const Ls = a * Math.SQRT2, N = q * D * D / 2 / (a * Math.SQRT1_2), needStrut = Math.max(N / (ws * M.s), Math.cbrt(3 * N * 12 * Ls * Ls / (Math.PI ** 2 * M.E * ws)));
+    let T = s.thick > 0 ? s.thick : Math.min(26, Math.max(5, Math.ceil(Math.max(needLeg, needStrut) * 2) / 2));
+    const most = Math.floor(a * 0.45 * 2) / 2; if (T > most){ T = most; warn.push(`The bracket is made ${T} mm thick: thicker, there is no room left between its legs.`); }
+    // what this thickness holds, by each of the three
+    const kg = Math.min((w * T * T * M.s / 6) / Math.max(a * a / 8, b * b / 2) * D, ws * T * M.s * (a * Math.SQRT1_2) * 2 / D, (Math.PI ** 2 * M.E * ws * T ** 3 / 12 / (3 * Ls * Ls)) * (a * Math.SQRT1_2) * 2 / D) * s.brackets / HOME.g;
+    return { M, S, F, D, a, w, ws, T, holds:kg, need:Math.max(needLeg, needStrut) };
+  }
+  function makeBracket(s, warn){
+    const P = homeBracket(s, warn), { S, D, a, w, ws, T } = P, H = Math.round(a + T + 2 * S.head + 6), cy = ws + (w - ws) / 2, list = [];
+    // on its side: X out from the wall, z down the wall (the shelf at z = 0), the width upwards
+    const wall = [T + S.head / 2 + 8, H - S.head / 2 - 4], under = [T + Math.max(S.head / 2 + 10, D * 0.3), D - S.head / 2 - 6];
+    list.push(homeLeg(T, 0, H, w, wall, S, cy));
+    // the shelf's leg: the same plate, turned a quarter: its screws go up into the shelf
+    list.push(affineSolid(homeLeg(T, 0, D, w, under, S, cy), [0,0,1, 0,1,0, 1,0,0], [0, 0, 0]));
+    const h = T * Math.SQRT1_2, c = a + T / 2;                       // the strut's middle line runs from (T/2, c) to (c, T/2)
+    list.push(prismXZ([[T / 2 - h / 2 - 0, c + h / 2 - 0], [T / 2 + h / 2, c + h / 2], [c + h / 2, T / 2 + h / 2], [c + h / 2, T / 2 - h / 2], [c - h / 2, T / 2 - h / 2], [T / 2 - h / 2, c - h / 2]], [], 0, ws));
+    P.nest = [D + T + 5, H + T + 5];                                // where a second one lies, turned half round, legs outwards
+    P.H = H; P.pull = P.F * (D / 2) / Math.max(10, H - wall[0] - 5); P.screws = 4;
+    return { P, printed:[{ key:"bracket", name:"Bracket", solid:mergeSolids(list) }] };
+  }
+  // a pot's outline: `d` across, the same number of points whatever the size
+  function homeOutline(shape, d, turn, inset){
+    const c = Math.cos(turn), q = Math.sin(turn), rot = L => turn ? L.map(([x, z]) => [x * c - z * q, x * q + z * c]) : L, R = d / 2, polar = f => { const n = 240, L = []; for (let i = 0; i < n; i++){ const a = i / n * Math.PI * 2, r = f(a); L.push([r * Math.cos(a), r * Math.sin(a)]); } return L; };
+    if (shape === "square") return rot(ringRect(d - 2 * inset, d - 2 * inset, Math.max(1, d * 0.1 - inset), 8));
+    if (shape === "hexagon") return rot(ringPoly(6, R - inset / Math.cos(Math.PI / 6), 0));
+    if (shape === "facets") return rot(ringPoly(12, R - inset / Math.cos(Math.PI / 12), 0));
+    if (shape === "ribs"){ const deep = Math.min(3, d * 0.02); return rot(polar(a => inset > 0 ? R - deep - inset : R - deep * (0.5 - 0.5 * Math.cos(24 * a)))); }
+    return polar(() => R - inset);
+  }
+  function makePlanter(s, warn){
+    const H = s.tall, wall = s.potWall, floor = Math.max(2.4, wall), P = { floor };
+    // a twist or a flare steeper than 45° would need support: the twist is held to what prints
+    const R = s.across / 2, reach = s.shape === "square" ? 1.33 : 1, steep = 0.85;
+    let foot = s.taper / 100;
+    if (R * reach * (1 - foot) / H > steep){ foot = Math.min(1, Math.ceil((1 - steep * H / (R * reach)) * 100) / 100); warn.push(`The foot is made ${Math.round(foot * 100)}% of the top, so the wall leans out less than 45° and prints without support.`); }
+    const lean = R * reach * (1 - foot) / H, side = { square:0.95, hexagon:0.55, facets:0.3, ribs:0.4 }[s.shape] || 0;
+    // the rim leans out on top of the wall and its twist, so it keeps a share of what 45° allows
+    const share = s.rim ? 0.6 : 1, maxTwist = side ? Math.max(0, steep - lean) * share * H / (R * side) * 180 / Math.PI : 0;
+    let twist = side ? s.twist : 0;
+    if (twist > maxTwist){ twist = Math.max(0, Math.floor(maxTwist / 5) * 5); warn.push(`The twist is held to ${twist}°, so the wall prints without support.`); }
+    const at = (y, out, inset) => homeOutline(s.shape, s.across * (foot + (1 - foot) * y / H) + 2 * out, twist * Math.PI / 180 * y / H, inset);
+    const left = steep - lean - R * side * twist * Math.PI / 180 / H, run = Math.min(12, H * 0.18), lip = s.rim ? Math.min(3, s.across * 0.03, Math.max(0, left) * run / reach) : 0, tall = run + Math.min(4, H * 0.05), ys = [], n = twist ? Math.max(8, Math.ceil(twist / 3)) : 1;
+    for (let i = 0; i <= n; i++) ys.push(i / n * H);
+    if (lip) for (let i = 0; i <= (twist ? 6 : 1); i++) ys.push(H - tall + run * i / (twist ? 6 : 1));
+    const L = [...new Set(ys.map(y => +y.toFixed(4)))].sort((a, b) => a - b).map(y => { const o = lip && y > H - tall ? Math.min(lip, (y - (H - tall)) / run * lip) : 0; return [y, at(y, o, 0), [at(y, 0, wall)]]; });
+    const pot = [stackLoops(L)], inner = homeInner(s, foot, wall), drains = [];
+    const nD = s.drains; let dr = s.drain;
+    if (nD > 0){ const ringR = nD === 1 ? 0 : (inner - dr / 2 - 2) * (nD > 6 ? 0.8 : 0.65), room = nD === 1 ? inner * 2 - 6 : 2 * ringR * Math.sin(Math.PI / nD) - 1.6;
+      if (dr > room){ dr = Math.max(1.5, Math.floor(room * 2) / 2); warn.push(`The drain holes are made ${dr} mm: bigger ones would run into each other.`); }
+      for (let i = 0; i < nD; i++){ const a = i / nD * Math.PI * 2; drains.push(pCirc(dr / 2, ringR * Math.cos(a), ringR * Math.sin(a), 32)); } }
+    P.drain = nD ? dr : 0;
+    // the floor reaches into the wall
+    pot.push(prismXZ(homeOutline(s.shape, s.across * foot, 0, wall * 0.5), drains, 0, floor));
+    const printed = [{ key:"pot", name:"Pot", solid:mergeSolids(pot) }];
+    const area = Math.abs(area2(at(H * 0.5, 0, wall)));
+    P.litres = area * (H - floor) * 0.9 / 1e6;
+    if (s.saucer){
+      const gap = 3, sf = 2, sw = Math.max(1.6, wall * 0.8), sh = s.saucerTall, d0 = s.across * (foot + (1 - foot) * Math.min(1, sh / H)) + 2 * gap + 2 * sw, grow = Math.min(sh * 0.6, d0 * 0.05) * 2;
+      const shp = s.shape === "ribs" ? "round" : s.shape, ro = (d, i) => homeOutline(shp, d, 0, i), list = [stackLoops([[0, ro(d0, 0), [ro(d0, sw)]], [sh, ro(d0 + grow, 0), [ro(d0 + grow, sw)]]]), prismXZ(ro(d0, sw * 0.5), [], 0, sf)];
+      // three low ribs keep the pot out of the water, and the holes open
+      const rr = d0 / 2 - sw - 2; for (let i = 0; i < 3; i++){ const a = Math.PI / 6 + i * Math.PI * 2 / 3, c = Math.cos(a), q = Math.sin(a), b = (u, v) => [u * c - v * q, u * q + v * c]; list.push(prismXZ([b(rr * 0.18, -1.2), b(rr * 0.82, -1.2), b(rr * 0.82, 1.2), b(rr * 0.18, 1.2)], [], sf - 0.4, sf + 3)); }
+      printed.push({ key:"saucer", name:"Saucer", solid:mergeSolids(list), second:true });
+      P.saucer = d0 + grow; P.keeps = Math.PI * (d0 / 2 - sw) ** 2 * Math.max(0, sh - sf) / 1e6;
+    }
+    P.twist = twist;
+    return { P, printed };
+  }
+  const homeInner = (s, foot, wall) => s.across * foot / 2 - wall - (s.shape === "ribs" ? Math.min(3, s.across * 0.02) : s.shape === "hexagon" ? s.across * foot * 0.067 : 0);
+  const homeNames = s => s.names.split(",").map(q => q.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 24);
+  function makeLabels(s, warn){
+    const names = homeNames(s), h = s.letter, pen = Math.max(0.42, h * 0.075), T = s.labelT, printed = [], P = { names:names.length };
+    if (!names.length) warn.push("Type at least one name.");
+    (names.length ? names : [""]).forEach((nm, i) => {
+      const txt = strokeText(nm, 0, 0, h, false), tw = Math.max(h, txt.width || 0) + 2 * pen, m = h * 0.45, along = s.way === "along", sw = s.stakeW, tip = sw * 0.9;
+      const W = along ? tw + 2 * m : Math.max(sw + 2, tw + 2 * m), D = h + 2 * pen + 2 * m, r = Math.min(3, D * 0.2), out = [];
+      const plate = ringRect(W, D, r, 6);
+      // the plate, and a stake that ends in a point: down from its middle, or on from its end
+      const stake = along ? [[W / 2 - 1, -Math.min(sw, D) / 2], [W / 2 + s.stake - tip, -Math.min(sw, D) / 2], [W / 2 + s.stake, 0], [W / 2 + s.stake - tip, Math.min(sw, D) / 2], [W / 2 - 1, Math.min(sw, D) / 2]]
+        : [[-sw / 2, D / 2 - 1], [sw / 2, D / 2 - 1], [sw / 2, D / 2 + s.stake - tip], [0, D / 2 + s.stake], [-sw / 2, D / 2 + s.stake - tip]];
+      out.push(prismXZ(plate, [], 0, T), prismXZ(stake, [], 0, T));
+      const L = txt.segs.length ? extrudePolysAt(strokePolys(txt.segs, pen, Math.max(0.05, pen / 5)), T - 0.02, T + s.raise) : null;
+      printed.push({ key:"label" + i, name:nm ? `Label ${nm}` : "Label", solid:mergeSolids(out), letters:L, words:nm });
+    });
+    return { P, printed };
+  }
+  function makeCable(s, warn){
+    const n = s.cables, d = s.cable + 0.4, wall = Math.max(2.4, s.cable * 0.35), pitch = d + wall, W = n * pitch + wall, back = 3.2, D = back + d + wall * 0.6, S = HOME_SCREWS[s.screw], neck = s.cable * s.neck / 100, list = [];
+    // from above: the back on the wall (z = 0), the slots open to the front; each a round seat with a narrower way in
+    const out = [[-W / 2, 0], [W / 2, 0], [W / 2, D]], seat = back + d / 2;
+    for (let i = n - 1; i >= 0; i--){ const x = -W / 2 + wall + d / 2 + i * pitch, a0 = Math.asin(Math.min(1, neck / d));
+      const mouth = Math.min(wall * 0.35, 1.2); out.push([x + neck / 2 + mouth, D]);
+      // round the seat, from the way in on the right to the way in on the left
+      for (let k = 0; k <= 32; k++){ const a = Math.PI / 2 - a0 - (2 * Math.PI - 2 * a0) * k / 32; out.push([x + d / 2 * Math.cos(a), seat + d / 2 * Math.sin(a)]); }
+      out.push([x - neck / 2 - mouth, D]); }
+    out.push([-W / 2, D]);
+    list.push(prismXZ(out, [], 0, s.holderT));
+    const P = { W, D, area:W * s.holderT / 100, screws:0, S };
+    if (s.cableFix === "screws"){
+      // an ear at each end, its hole along z (into the wall)
+      const e = S.head + 5, t = Math.max(3.2, (S.head - S.hole) / 2 + 1.2), hh = Math.max(s.holderT, S.head + 4); P.screws = 2; P.W = W + 2 * e;
+      [-1, 1].forEach(k => { const leg = homeLeg(t, k * (W / 2 + e / 2) - e / 2 - (k > 0 ? 0.6 : 0), k * (W / 2 + e / 2) + e / 2 + (k < 0 ? 0.6 : 0), hh, [k * (W / 2 + e / 2)], S, hh / 2);
+        list.push(affineSolid(leg, [0,0,1, 0,1,0, 1,0,0], [0, 0, 0])); });
+      if (hh > s.holderT) warn.push(`The ears are ${hh} mm tall, for the screws' heads.`);
+    }
+    return { P, printed:[{ key:"cable", name:"Cable holder", solid:mergeSolids(list) }] };
+  }
+  function makePlate(s, warn){
+    const [W, H, r, gap, upright] = s.size === "own" ? [s.plateW, s.plateH, 4, s.screwGap, s.plateH > s.plateW] : HOME_PLATES[s.size], S = HOME_SCREWS[s.screw], T = s.plateT, P = { W, H, S, screws:2, gap };
+    const room = (upright ? H : W) - S.head - 5; if (gap > room){ P.gap = Math.floor(room); warn.push(`The screws are put ${P.gap} mm apart: further, their heads would run off the plate.`); }
+    const sc = [-1, 1].map(k => upright ? [0, k * P.gap / 2] : [k * P.gap / 2, 0]), cone = Math.min((S.head - S.hole) / 2, T - 0.8), n = s.holes;
+    // holes for cables, in a row square to the screws
+    let d = s.hole; const span = upright ? W : H, most = n ? Math.min(P.gap - S.head - 4, (span - 6) / n - 3) : 0;
+    if (n && d > most){ d = Math.max(3, Math.floor(most * 2) / 2); warn.push(`The cable holes are made ${d} mm: bigger ones would meet the screws or each other.`); }
+    const cab = []; for (let i = 0; i < n; i++){ const o = (i - (n - 1) / 2) * (d + 3); cab.push(upright ? [o, 0] : [0, o]); }
+    // printed face down: the edge's bevel and the screws' cones both narrow on the bed side
+    const b = Math.min(1, T / 3), ring = (rr) => ringRect(W - 2 * rr, H - 2 * rr, Math.max(0.5, r - rr), 6);
+    const lv = (y, inset, head, soft) => [y, ring(inset), [...sc.map(([x, z]) => pCirc(head, x, z, 48)), ...cab.map(([x, z]) => pCirc(d / 2 + soft, x, z, 64))]];
+    const hs = [0, 0.6, b, Math.max(b, cone), T].map(v => +v.toFixed(4)).filter((v, i, A) => A.indexOf(v) === i).sort((p, q) => p - q);
+    P.hole = n ? d : 0;
+    return { P, printed:[{ key:"plate", name:"Wall plate", solid:stackLoops(hs.map(y => lv(y, Math.max(0, b - y), S.hole / 2 + Math.max(0, cone - y), Math.max(0, 0.6 - y)))) }] };
+  }
+  function homeMake(raw){
+    const s = homeClean(raw), warn = [];
+    const made = { hook:makeHook, bracket:makeBracket, planter:makePlanter, label:makeLabels, cable:makeCable, plate:makePlate }[s.kind](s, warn);
+    return { settings:s, plan:made.P, printed:made.printed, info:homeInfo(s, made.P, made.printed, warn) };
+  }
+  function homeInfo(s, P, printed, warn){
+    const checks = [], notes = [], bom = [], kg = v => v >= 10 ? Math.floor(v) + "" : (Math.floor(v * 10) / 10).toFixed(1);
+    const ok = (name, good, why) => checks.push({ name, ok:!!good, why });
+    const guide = "The load is a guide worked out for a solid part, not a promise: hang the weight over something soft for a day before you trust it, and never above a bed, a child or a walkway.";
+    const solidly = "Print it solid (100% infill, or 6 walls): the load is worked out for that.";
+    if (s.kind === "hook"){
+      ok("The arm holds the load", P.holds >= s.load - 1e-6, `${P.T} mm thick in ${P.M.label} holds about ${kg(P.holds)} kg`);
+      if (P.holds < s.load) warn.push(s.thick > 0 ? `The arm needs ${Math.ceil(P.need * 2) / 2} mm for ${s.load} kg: make it thicker or wider, or set 0 to have it worked out.` : "This load needs a wider hook, a shorter reach, or two hooks.");
+      if (s.fix === "screws"){ ok("The top screw holds", P.pull <= 250, `pulled by about ${kg(P.pull / HOME.g)} kg; a 4 mm screw in wood or a good plug takes 25`);
+        if (P.pull > 250) warn.push("The top screw is pulled hard: a taller back plate or a shorter reach helps.");
+        if (P.oneScrew) warn.push("There is room for one screw only: a taller back plate takes two, and then it can't turn."); }
+      if (s.fix === "tape"){ const t = P.area / 57 * 1; ok("The tape holds", t >= s.load, `${P.area.toFixed(0)} cm² of foam tape carries about ${t < 0.1 ? "0.1" : kg(t)} kg for years, by 3M's rule of 4 square inches a pound`);
+        if (t < s.load) warn.push("Tape alone won't hold this for long: use screws, a bigger back plate or less weight."); }
+      if (s.fix === "door") notes.push(`Goes over a door ${s.door} mm thick, with 0.6 mm to spare; the strip over the top is ${P.over} mm, so check the gap above the door.`);
+      notes.push("Prints on its side with no supports: the layers run along the arm, which is what makes it strong.", solidly, guide);
+      if (P.screws) bom.push([P.screws * s.count, `${s.screw} mm countersunk screw${P.screws * s.count > 1 ? "s" : ""}, and plugs for the wall`]);
+      if (s.fix === "tape") bom.push([1, "roll of double-sided foam tape"]);
+    } else if (s.kind === "bracket"){
+      ok("The brackets hold the shelf", P.holds >= s.shelf - 1e-6, `${s.brackets} brackets ${P.T} mm thick in ${P.M.label} hold about ${kg(P.holds)} kg, spread along the shelf`);
+      if (P.holds < s.shelf) warn.push(s.thick > 0 ? `They need ${Math.ceil(P.need * 2) / 2} mm for ${s.shelf} kg: make them thicker or wider, or set 0 to have it worked out.` : "This load needs wider brackets, more of them, or a shallower shelf.");
+      ok("The top screws hold", P.pull <= 250, `each pulled by about ${kg(P.pull / HOME.g)} kg; a 4 mm screw in wood or a good plug takes 25`);
+      notes.push(`The upper screw in the wall does the holding. The strut sits to one side, so a screwdriver reaches all four screws.`, "Prints on its side with no supports: the layers run along the legs and the strut.", solidly, "A shelf deeper than its bracket by more than a third tips forward: let the bracket reach most of the way.", guide);
+      if (s.count < s.brackets) notes.push(`You are printing ${s.count}: set How many to ${s.brackets} for the whole shelf.`);
+      bom.push([2 * s.count, `${s.screw} mm countersunk screws for the wall, with plugs`], [2 * s.count, `${s.screw} mm countersunk screws for the shelf, shorter than ${P.T} mm plus the shelf`]);
+    } else if (s.kind === "planter"){
+      ok("Water gets out", s.drains > 0, s.drains > 0 ? `${s.drains} holes, ${P.drain} mm each` : "no drain holes: most plants drown in a pot without");
+      if (s.saucer) ok("The saucer holds a watering", P.keeps * 1000 >= P.litres * 80, `it holds ${Math.round(P.keeps * 1000)} ml under a pot of ${P.litres.toFixed(1)} litres`);
+      notes.push(`Holds about ${P.litres.toFixed(1)} litres of soil.`, "For a pot that doesn't sweat, print 3 walls or more, a little hot and slow; PETG or ASA outdoors (PLA softens in the sun).",
+        s.saucer ? "Three ribs in the saucer hold the pot up out of the water, so the holes stay open." : "Put it on something that catches the water.", "Neither part needs supports.");
+    } else if (s.kind === "label"){
+      ok("The letters are easy to read", s.letter >= 6, `${s.letter} mm tall`);
+      notes.push("Prints flat, the letters last: the second filament, or a colour change at their first layer.", "ASA or PETG lasts for years outdoors; PLA goes brittle in the sun after a summer or two.");
+    } else if (s.kind === "cable"){
+      ok("The cables stay in", s.neck < 100, s.neck < 100 ? `the way in is ${(s.cable * s.neck / 100).toFixed(1)} mm for a ${s.cable} mm cable` : "the way in is as wide as the cable");
+      notes.push("Screw or tape its back to the desk's edge or the wall, and push each cable in from the front: the soft jacket squeezes through and springs back.", "Prints flat with no supports.");
+      if (s.cableFix === "tape") bom.push([1, `piece of double-sided foam tape, ${Math.round(P.W)} × ${s.holderT} mm`]); else bom.push([2 * s.count, `${s.screw} mm countersunk screws`]);
+    } else {
+      ok("For low voltage only", true, "network, speaker, aerial or HDMI cables, or an empty box");
+      warn.push("Not for mains sockets or switches: printed plastic isn't tested against heat, fire or shock. Use a bought plate there.");
+      notes.push(`Screws ${P.gap} mm apart. Measure yours before you print: boxes differ.`, "Prints face down, so the front is as smooth as the bed; no supports.");
+      bom.push([2 * s.count, "of the box's own screws"]);
+    }
+    const B = printed.map(p => solidBounds(p.letters ? mergeSolids([p.solid, p.letters]) : p.solid)), size = B[0].size.map(v => Math.round(v * 10) / 10);
+    return { ok:checks.every(c => c.ok), checks, notes, bom, warn, size, thick:P.T || 0, holds:P.holds || 0 };
+  }
+
+  // ---------- organisers (Session 99, the roadmap's 0.79): bins and baseplates on the 42 mm grid of Gridfinity (Zack Freedman's open
+  // system, MIT), so they fit the ones people already have, and trays that fill a drawer. Everything prints standing, with no support ----------
+  const STORE_KINDS = { bin:"Storage bin", base:"Baseplate for bins", drawer:"Drawer tray" };
+  // the grid's own sizes (mm): a cell, the gap between bins, a height unit; and how far in from the cell's 42 mm (or the bin's 41.5) each
+  // step of the foot, the socket and the stacking lip is
+  const GRID = { cell:42, gap:0.5, unit:7, foot:[[0, 35.6, 0.8], [0.8, 37.2, 1.6], [2.6, 37.2, 1.6], [4.75, 41.5, 3.75]], socket:[[0, 36.3, 1.15], [0.7, 37.7, 1.85], [2.5, 37.7, 1.85], [4.25, 41.2, 3.6], [4.4, 41.2, 3.6]],
+    lip:[[0, 2.6, 1.15], [0.7, 1.9, 1.85], [2.5, 1.9, 1.85], [4.1, 0.3, 3.45]], mag:6.5, magT:2.4, magAt:13 };
+  const STORE_SETTINGS = {
+    kind:{ opts:Object.keys(STORE_KINDS), def:"bin", label:"What to make", group:"Basics" },
+    nx:[2, 1, 6, 1, "Wide (42 mm squares)", { kind:"bin" }, "Basics"],
+    ny:[1, 1, 6, 1, "Deep (42 mm squares)", { kind:"bin" }, "Basics"],
+    units:[5, 2, 16, 1, "Tall (steps of 7 mm)", { kind:"bin" }, "Basics"],
+    gx:[5, 1, 16, 1, "Wide (42 mm squares)", { kind:"base" }, "Basics"],
+    gy:[4, 1, 16, 1, "Deep (42 mm squares)", { kind:"base" }, "Basics"],
+    dw:[300, 60, 900, 1, "The drawer inside, wide (mm)", { kind:"drawer" }, "Basics"],
+    dd:[240, 60, 900, 1, "The drawer inside, deep (mm)", { kind:"drawer" }, "Basics"],
+    dh:[45, 12, 150, 1, "Tray's height (mm)", { kind:"drawer" }, "Basics"],
+    cx:[2, 1, 10, 1, "Compartments across", { kind:["bin", "drawer"] }, "Compartments"],
+    cy:[1, 1, 10, 1, "Compartments deep", { kind:["bin", "drawer"] }, "Compartments"],
+    scoop:{ bool:true, def:true, label:"A curved front, to scoop small parts out", when:{ kind:"bin" }, group:"Compartments" },
+    ledge:{ bool:true, def:true, label:"A ledge for a label at the back", when:{ kind:"bin" }, group:"Compartments" },
+    wall:[1.2, 0.8, 3, 0.1, "Wall (mm)", { kind:["bin", "drawer"] }, "Walls and base"],
+    lip:{ bool:true, def:true, label:"A lip, so another bin stacks on top", when:{ kind:"bin" }, group:"Walls and base" },
+    play:[1, 0, 6, 0.5, "Room round the trays (mm)", { kind:"drawer" }, "Walls and base"],
+    magnets:{ bool:true, def:false, label:"Holes for 6 × 2 mm magnets", when:{ kind:["bin", "base"] }, group:"Walls and base" },
+    count:[1, 1, 12, 1, "How many", { kind:"bin" }, "Copies"]
+  };
+  const storeShown = (k, s) => { const sp = STORE_SETTINGS[k], w = Array.isArray(sp) ? sp[5] : sp && sp.when; return !w || Object.entries(w).every(([k2, v]) => Array.isArray(v) ? v.includes(s[k2]) : s[k2] === v); };
+  function storeClean(raw){
+    const r = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {}, out = {};
+    for (const [k, sp] of Object.entries(STORE_SETTINGS)){
+      const own = Object.prototype.hasOwnProperty.call(r, k) ? r[k] : undefined;
+      if (Array.isArray(sp)){ const v = own === "" || own == null || typeof own === "object" ? NaN : +own, [d, lo, hi, st] = sp; out[k] = Number.isFinite(v) ? +Math.min(hi, Math.max(lo, Math.round(v / st) * st)).toFixed(4) : d; }
+      else if (sp.bool) out[k] = typeof own === "boolean" ? own : sp.def;
+      else out[k] = typeof own === "string" && sp.opts.includes(own) ? own : sp.def;
+    }
+    return out;
+  }
+  const storeRing = (w, d, r, x, z) => ringRect(w, d, r, 6).map(p => [p[0] + (x || 0), p[1] + (z || 0)]);
+  const storeMags = (x, z) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => pCirc(GRID.mag / 2, x + a * GRID.magAt, z + b * GRID.magAt, 32));
+  // the compartments' walls, inside a box from x0 to x1 and z0 to z1
+  function storeWalls(x0, x1, z0, z1, cx, cy, t, y0, y1){
+    const L = [], w = (x1 - x0 - t * (cx - 1)) / cx, d = (z1 - z0 - t * (cy - 1)) / cy;
+    for (let i = 1; i < cx; i++){ const x = x0 + i * w + (i - 1) * t; L.push(pBox(x, x + t, y0, y1, z0 - t * 0.5, z1 + t * 0.5)); }
+    for (let i = 1; i < cy; i++){ const z = z0 + i * d + (i - 1) * t; L.push(pBox(x0 - t * 0.5, x1 + t * 0.5, y0, y1, z, z + t)); }
+    return { list:L, w, d };
+  }
+  function makeBin(s, warn){
+    const { cell, gap, unit } = GRID, W = s.nx * cell - gap, D = s.ny * cell - gap, H = s.units * unit, t = s.wall, floor = 6.2, list = [];
+    for (let i = 0; i < s.nx; i++) for (let j = 0; j < s.ny; j++){
+      const x = (i - (s.nx - 1) / 2) * cell, z = (j - (s.ny - 1) / 2) * cell, at = ([y, w, r], holes) => [y, storeRing(w, w, r, x, z), holes || []], F = GRID.foot;
+      // where two feet meet they lean together at 45° over the last quarter of a millimetre, so the floor has no gap to bridge
+      const m = 0.26, l = i ? m : 0, r = i < s.nx - 1 ? m : 0, f = j ? m : 0, b = j < s.ny - 1 ? m : 0, top = [5.01, storeRing(F[3][1] + l + r, F[3][1] + f + b, 3.75, x + (r - l) / 2, z + (b - f) / 2), []];
+      if (s.magnets){ const h = () => storeMags(x, z); list.push(stackLoops([at(F[0], h()), at(F[1], h()), at([GRID.magT, F[1][1], F[1][2]], h())]), stackLoops([at([GRID.magT - 0.01, F[1][1], F[1][2]]), at(F[2]), at(F[3]), top])); }
+      else list.push(stackLoops([...F.map(q => at(q)), top]));
+    }
+    // the walls, and the lip on them: its underside leans in at 45° from the wall
+    const out = storeRing(W, D, 3.75), hole = (inset, r) => [storeRing(W - 2 * inset, D - 2 * inset, Math.max(0.4, r))], lv = [[5, out, hole(t, 3.75 - t)]];
+    if (s.lip){ const from = Math.max(floor + 0.5, H - Math.max(0, GRID.lip[0][1] - t) * 1.05 - 0.6); lv.push([from, out, hole(t, 3.75 - t)]); GRID.lip.forEach(([y, inset, r], i) => { if (!i) lv.push([H - 0.6, out, hole(Math.max(t, inset), r)]); lv.push([H + y, out, hole(i ? Math.max(inset, 0.3) : Math.max(t, inset), r)]); }); }
+    else lv.push([H, out, hole(t, 3.75 - t)]);
+    list.push(stackLoops(lv), prismXZ(storeRing(W - t, D - t, 3.75 - t / 2), [], 5, floor));
+    const x0 = -W / 2 + t, x1 = W / 2 - t, z0 = -D / 2 + t, z1 = D / 2 - t, lipIn = s.lip ? Math.max(0, GRID.lip[0][1] - t) : 0, top = H - (s.lip ? 0 : 0.01);
+    const C0 = storeWalls(x0, x1, z0, z1, s.cx, s.cy, t, floor - 0.2, top - (s.lip ? 0.3 : 0)); list.push(...C0.list);
+    const room = top - floor; let ledge = 0, scoop = 0;
+    // the ledge at the back (-z) of every row, its underside at 45°; the scoop at the front (+z)
+    if (s.ledge){ ledge = Math.min(12 + lipIn, C0.d * 0.45, room - 6); if (ledge < lipIn + 6){ ledge = 0; warn.push("No room for the label's ledge: a taller bin or fewer rows leaves some."); } }
+    if (s.scoop){ scoop = Math.min(14, room * 0.45, C0.d * 0.45); if (scoop < 3) scoop = 0; }
+    for (let j = 0; j < s.cy; j++){ const a = z0 + j * (C0.d + t), b = a + C0.d;
+      if (ledge){ const y = top - (s.lip ? 0.3 : 0); list.push(prismZY([[a - t * 0.4, y], [a + ledge, y], [a + ledge, y - 1], [a - t * 0.4, y - 1 - (ledge + t * 0.4) * 1.05]], [], x0 - t * 0.4, x1 + t * 0.4)); }
+      if (scoop){ const in2 = j === s.cy - 1 ? lipIn : 0, e = b - in2, L = [[b + t * 0.4, floor - 0.2], [b + t * 0.4, floor + scoop + (in2 ? 0 : 0)]]; L.push([e, floor + scoop]); for (let i = 1; i <= 12; i++){ const q = i / 12 * Math.PI / 2; L.push([e - scoop * (1 - Math.cos(q)), floor + scoop - scoop * Math.sin(q)]); } L.push([e - scoop, floor - 0.2]); list.push(prismZY(L, [], x0 - t * 0.4, x1 + t * 0.4)); } }
+    return { P:{ W, D, H:H + (s.lip ? 4.1 : 0), cw:C0.w, cd:C0.d, ch:room, ledge:ledge ? ledge - lipIn : 0, scoop, magnets:s.magnets ? 4 * s.nx * s.ny : 0 }, printed:[{ key:"bin", name:"Bin", solid:mergeSolids(list) }] };
+  }
+  // how many of n fit `most` at a time, shared out evenly
+  const storeShare = (n, most) => { const k = Math.ceil(n / Math.max(1, most)), L = []; for (let i = 0; i < k; i++) L.push(Math.floor(n / k) + (i < n % k ? 1 : 0)); return L; };
+  function makeBase(s, warn, bed){
+    const { cell } = GRID, most = [Math.max(1, Math.floor((bed[0] - 6) / cell)), Math.max(1, Math.floor((bed[1] - 6) / cell))], X = storeShare(s.gx, most[0]), Z = storeShare(s.gy, most[1]), printed = [], y0 = s.magnets ? 3.2 : 0;
+    Z.forEach((nz, b) => X.forEach((nx, a) => {
+      const W = nx * cell, D = nz * cell, list = [], cells = []; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) cells.push([(i - (nx - 1) / 2) * cell, (j - (nz - 1) / 2) * cell]);
+      const corner = 4, out = storeRing(W, D, corner);
+      list.push(stackLoops(GRID.socket.map(([y, w, r]) => [y0 + (y || (y0 ? -0.01 : 0)), out, cells.map(([x, z]) => storeRing(w, w, r, x, z))])));
+      if (y0) list.push(prismXZ(out, [], 0, 0.81), prismXZ(out, cells.flatMap(([x, z]) => storeMags(x, z)), 0.8, y0));
+      printed.push({ key:"base" + printed.length, name:X.length * Z.length > 1 ? `Baseplate ${String.fromCharCode(65 + b)}${a + 1} (${nx} × ${nz})` : "Baseplate", solid:mergeSolids(list) });
+    }));
+    return { P:{ W:s.gx * cell, D:s.gy * cell, pieces:printed.length, magnets:s.magnets ? 4 * s.gx * s.gy : 0 }, printed };
+  }
+  function makeDrawer(s, warn, bed){
+    const W = s.dw - 2 * s.play, D = s.dd - 2 * s.play, t = s.wall, floor = Math.max(1.2, Math.min(2, t)), most = [bed[0] - 6, bed[1] - 6]; let { cx, cy } = s;
+    // a compartment bigger than the bed can't be one tray: more of them
+    const need = [Math.ceil(W / most[0]), Math.ceil(D / most[1])]; if (cx < need[0] || cy < need[1]){ cx = Math.max(cx, need[0]); cy = Math.max(cy, need[1]); warn.push(`Made ${cx} × ${cy} compartments: a single one would be bigger than your printer's bed.`); }
+    const cw = W / cx, cd = D / cy, X = storeShare(cx, Math.floor(most[0] / cw + 1e-6)), Z = storeShare(cy, Math.floor(most[1] / cd + 1e-6)), printed = []; let free = [0, 0];
+    Z.forEach((nz, b) => X.forEach((nx, a) => {
+      const w = nx * cw - 0.4, d = nz * cd - 0.4, r = Math.min(3, w / 4, d / 4), list = [stackLoops([[0, storeRing(w - 1, d - 1, Math.max(0.5, r - 0.5)), [storeRing(w - 2 * t - 1, d - 2 * t - 1, Math.max(0.4, r - t))]], [0.5, storeRing(w, d, r), [storeRing(w - 2 * t, d - 2 * t, Math.max(0.4, r - t))]], [s.dh, storeRing(w, d, r), [storeRing(w - 2 * t, d - 2 * t, Math.max(0.4, r - t))]]]),
+        stackLoops([[0, storeRing(w - t - 1, d - t - 1, r), []], [0.5, storeRing(w - t, d - t, r), []], [floor, storeRing(w - t, d - t, r), []]])];
+      const C0 = storeWalls(-w / 2 + t, w / 2 - t, -d / 2 + t, d / 2 - t, nx, nz, t, floor - 0.2, s.dh); list.push(...C0.list); free = [C0.w, C0.d];
+      printed.push({ key:"tray" + printed.length, name:X.length * Z.length > 1 ? `Tray ${String.fromCharCode(65 + b)}${a + 1}` : "Tray", solid:mergeSolids(list) });
+    }));
+    return { P:{ W, D, H:s.dh, cx, cy, cw:free[0], cd:free[1], ch:s.dh - floor, pieces:printed.length }, printed };
+  }
+  function storeMake(raw, bed){
+    const s = storeClean(raw), warn = [], b = Array.isArray(bed) && bed[0] > 60 && bed[1] > 60 ? bed : [256, 256, 256];
+    const made = { bin:makeBin, base:makeBase, drawer:makeDrawer }[s.kind](s, warn, b), P = made.P, checks = [], notes = [], bom = [];
+    const ok = (name, good, why) => checks.push({ name, ok:!!good, why }), f1 = v => (Math.round(v * 10) / 10).toString();
+    if (P.cw){ ok("A finger gets in", Math.min(P.cw, P.cd) >= 16, `each compartment is ${f1(P.cw)} × ${f1(P.cd)} mm inside, ${f1(P.ch)} mm deep`); if (Math.min(P.cw, P.cd) < 16) warn.push("The compartments are narrower than a finger: fewer of them is handier."); }
+    if (s.kind === "bin"){
+      notes.push(`Fits any baseplate with the 42 mm grid (Gridfinity, by Zack Freedman). ${s.lip ? "Another bin stacks on its lip." : "Without the lip, bins don't stack."}`, "Prints standing, with no supports. Two walls are plenty for screws and small parts.");
+      if (P.ledge) notes.push(`The ledge at the back takes a label ${f1(P.ledge)} mm deep.`);
+    } else if (s.kind === "base"){
+      notes.push(`${s.gx} × ${s.gy} squares, ${f1(P.W)} × ${f1(P.D)} mm.${P.pieces > 1 ? ` In ${P.pieces} pieces for your bed: lay them side by side.` : ""}`, "For a drawer, divide its inside by 42 and round down. Bins sit in it by their own weight; magnets hold them when it moves.", "Prints flat, with no supports.");
+    } else notes.push(`${P.cx} × ${P.cy} compartments${P.pieces > 1 ? `, in ${P.pieces} trays that fit your bed and stand side by side` : " in one tray"}.`, `Leaves ${s.play} mm round the edge. Drawers are seldom square: measure at the front and at the back, and use the smaller.`, "Prints standing, with no supports.");
+    if (P.magnets){ bom.push([P.magnets * (s.kind === "bin" ? s.count : 1), "magnets, 6 mm across and 2 mm thick, glued in"]); notes.push("Mark which side of every magnet faces out before you glue: the bin's and the plate's must pull, not push."); }
+    const b0 = solidBounds(made.printed[0].solid).size.map(v => Math.round(v * 10) / 10);
+    return { settings:s, plan:P, printed:made.printed, info:{ ok:checks.every(c => c.ok), checks, notes, bom, warn, size:b0 } };
+  }
+
   global.PRCore = {
     // loft, sweep, thin shells (Session 83) and the mechanical parts library (Session 82)
     loft, sweep, shellSurface,
     flower:{ make:flowerMake, clean:flowerClean, settings:FLOWER_SETTINGS, styles:FLOWER_STYLES, sketch:flowerSketch, power:FLOWER_POWER, wall:FLOWER_WALL },
     bird:{ make:birdMake, clean:birdClean, settings:BIRD_SETTINGS, birds:BIRDS, solar:BIRD_SOLAR, sketch:birdSketch },
     nock:{ make:nockMake, clean:nockClean, settings:NOCK_SETTINGS, presets:NOCK_PRESETS, shown:nockShown },
+    home:{ make:homeMake, clean:homeClean, settings:HOME_SETTINGS, kinds:HOME_KINDS, plastics:HOME_PLASTIC, shown:homeShown, stack:stackLoops },
+    store:{ make:storeMake, clean:storeClean, settings:STORE_SETTINGS, kinds:STORE_KINDS, shown:storeShown, grid:GRID },
     fume:{ make:fumeMake, clean:fumeClean, settings:FUME_SETTINGS, fans:FUME_FANS, displays:FUME_DISPLAYS, switches:FUME_SWITCHES },
     parts:{ list:partList, make:part, clean:partClean, snap, travel:partTravel, fourBarAngle, crankSliderX, overCentre, petalAngle, petalArm, servos:PART_SERVOS, bearings:PART_BEARINGS, fasteners:PART_FASTENERS, boards:PART_BOARDS, rings:PART_RINGS, clearance:PART_CLEARANCE },
     hexToRgb, rgbToHex, colorDist, luma, kmeans, buildCellMap, makeProjector, buildDecalSolids, weldSoup, parseSTL,

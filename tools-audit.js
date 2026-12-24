@@ -104,7 +104,7 @@ async function addPicture(MF) {
 }
 // every control on every page of the current tab, as { page, label, kind, el-finder }
 function controls() {
-  const out = [], pages = MF.ui.pages;
+  const MF = win.MakerForge, out = [], pages = MF.ui.pages;
   const scan = pg => {
     $$("#panel .field").forEach(f => {
       const rng = f.querySelector("input[type=range]"); if (!rng) return;
@@ -117,7 +117,7 @@ function controls() {
   const seen = new Set();
   return out.filter(c => { const k = c.kind + c.label; if (seen.has(k)) return false; seen.add(k); return true; });
 }
-async function openPage(pg) { const t = MF.ui.pages[pg]; if (t) { MF.ui.open(t); await sleep(15); } }
+async function openPage(pg) { const MF = win.MakerForge, t = MF.ui.pages[pg]; if (t) { MF.ui.open(t); await sleep(15); } }
 function find(c) {
   if (c.kind === "range") return $$("#panel input[type=range]").find(r => r.getAttribute("aria-label") === c.label);
   const l = $$("#panel label.check").find(l => l.textContent.trim() === c.label); return l && l.querySelector("input");

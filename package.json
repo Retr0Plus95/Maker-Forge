@@ -83,6 +83,8 @@
     "test:look": "node tools-look-test.js index.html && node tools-pages-test.js index.html",
     "test:workshop": "node tools-workshop-test.js index.html",
     "test:fume": "node tools-fume-test.js index.html",
+    "test:home": "node tools-home-test.js index.html",
+    "test:store": "node tools-store-test.js index.html",
     "test:fit": "node tools-fit-test.js index.html",
     "test:sign": "node tools-sign-test.js index.html",
     "test:relief": "node tools-relief-test.js index.html",

@@ -274,7 +274,7 @@ function pageCoverage() {
       }
     }
     for (const [btn, cap] of [["#settingsBtn", "Settings dialog"], ["#aboutBtn", "About dialog"]]) {
-      await page.click(btn); await page.waitForTimeout(200); await shot(page, cap, cap);
+      await page.click("#moreBtn"); await page.click(btn); await page.waitForTimeout(200); await shot(page, cap, cap);
       await page.click("#modalClose"); await page.waitForTimeout(100);
     }
     await byText(page, "#tabs button", "make");

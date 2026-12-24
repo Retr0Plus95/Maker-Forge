@@ -54,7 +54,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const sb = document.querySelector("#startsBody"), shown = s => all(s).filter(b => !b.hidden && !b.closest("[hidden]"));
     const search = document.querySelector("#startSearch"), type = async t => { search.value = t; search.dispatchEvent(new win.Event("input")); await sleep(20); };
     const qs = "#presetGallery .preset", ob = "#presetGallery .objcard", names = s => shown(s).map(b => b.dataset.k).join();
-    check(all(qs).length === 34 && shown(qs).length === 34, "all 34 quick starts (the tests and tools find them the same way)");
+    check(all(qs).length === 41 && shown(qs).length === 41, "all 41 quick starts (the tests and tools find them the same way)");
     // every object is there once: as a card of its own, or as the quick start that is that object just as it comes
     const types = [...document.querySelector("#objectSel").options].map(o => o.value), cards = all("#presetGallery .startcard").map(b => b.dataset.obj).filter(Boolean);
     check(types.every(t => cards.filter(c => c === t).length === 1) && cards.length === types.length, "and every object, once", types.filter(t => cards.filter(c => c === t).length !== 1).join());
@@ -72,9 +72,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     check(["Raspberry Pi case", "Project box", "Phone case", "Circuit board"].every(k => names(qs).split(",").includes(k)) && !shown(ob).length && !shown(qs).some(b => /keychain|Lithophane$/.test(b.dataset.k)), "Electronics: the boxes, the cases and the circuit board", names(qs));
     all(".startchips button").find(b => b.dataset.cat === "all").click(); await sleep(20);
     const heads = all("#startsBody .objcat").map(h => h.textContent);
-    check(["Names, tags and cards", "Signs and letters", "Photos and pictures", "Gifts and home", "Toys and puzzles", "Electronics and phones", "Repair and mechanics", "Outdoors and hobbies", "Basic shapes and your own"].every(h => heads.includes(h)),
+    check(["Names, tags and cards", "Signs and letters", "Photos and pictures", "Gifts and decorations", "Toys, puzzles and sport", "Electronics and phones", "Repair and mechanics", "Home and garden", "Storage and drawers", "Basic shapes and your own"].every(h => heads.includes(h)),
       "everything grouped by what it is for", heads.join(" | "));
-    check(all("#presetGallery .objcard .newbadge").map(b => b.closest(".objcard").dataset.k).sort().join() === "birdhouse,flower,fume,nock", "the newest objects carry a New badge");
+    check(all("#presetGallery .newbadge").map(b => b.closest(".startcard").dataset.k).sort().join() === "Bin baseplate,Drawer tray,Flowerpot,Plant labels,Shelf bracket,Storage bin,Wall hook,fume,home", "the newest objects and quick starts carry a New badge", all("#presetGallery .newbadge").map(b => b.closest(".startcard").dataset.k).join());
     await type("nock"); search.dispatchEvent(new win.KeyboardEvent("keydown", { key:"Enter" })); await settle();
     check(MF.state.base.type === "nock", "Enter opens the first thing found");
     await type("");

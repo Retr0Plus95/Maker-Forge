@@ -4293,12 +4293,18 @@ buckling (three times over). The test works them out again another way. Tape is 
 
 **Fixed on the way:** see CHANGELOG.md. Besides those: `tools-audit.js` had stopped working with the new panel, and is repaired.
 
-**Tested.** RESULTS
+**Tested.** Every headless suite on the merged code (82 runs: every area's tests, the audit, smoke test and random clicking on every object, the print survey), all
+without failures, and again after the last changes: store, home, look, pages, printability, quick smoke, the store's audit. The fingerprints: nine new, four changed for a
+known reason (House number is 180 mm as a fresh 0.73 makes it; the old record had been taken with the sign before it left over, and so had the keychains' picture colours). In
+Chromium: every quick start and object from disk and with `CSP=site`, the phone layout, paint-move, parts-paint, the style copy, saving (all visits), and the complete check in
+one run. Click to colour in Chromium was skipped: its two model files are not in the repository. Two checks were corrected, not the app: the saving check opens Settings through
+the ⋯ menu, and the painted 3MF check allows for slivers thinner than the file's 0.0001 mm (four of 169 080 triangles), which are nothing once written.
 
 **Still to check:** Firefox and Safari; a phone in the hand; and prints: no hook, bracket, pot, bin or tray has been printed yet. Print the hook and hang more than its load on it
 over something soft, and one bin in a baseplate beside a real Gridfinity one.
 
-**Left for later:** a bracket's or hook's strength is for a solid part, not for infill; a tool holder traced from a photo (0.79).
+**Left for later:** a bracket's or hook's strength is for a solid part, not for infill; a tool holder traced from a photo (0.79). A quick start's colours stay when you undo
+or reload before leaving it: what they were before is remembered only while the page is open.
 
 ## Session 100: painted as it stands (v0.73.1)
 

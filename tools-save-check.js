@@ -206,10 +206,10 @@ const VISITS = [
     for (let i = 0; i < 2; i++){ await V.press(p, " · "); await p.waitForTimeout(500); await V.ready(p); }
     const n2 = await p.evaluate(() => MakerForge.work.info.recent.length); check(n2 <= n + 1, "looking through the recent list does not fill it with copies", `${n} → ${n2}`);
     // your own switch, and Clear
-    await p.locator("#settingsBtn").click(); await p.locator("#modalBody label.check", { hasText:"Save my work" }).locator("input").uncheck(); await p.locator("#modalClose").click();
+    await p.locator("#moreBtn").click(); await p.locator("#settingsBtn").click(); await p.locator("#modalBody label.check", { hasText:"Save my work" }).locator("input").uncheck(); await p.locator("#modalClose").click();
     const was = (await V.now(p)).all; await V.nudge(p); await V.saved(p); await V.reload(p);
     check((await V.now(p)).all === was, "with saving off, changes are not kept");
-    await p.locator("#settingsBtn").click(); check(!(await p.locator("#modalBody label.check", { hasText:"Save my work" }).locator("input").isChecked()), "and it stays off the next time");
+    await p.locator("#moreBtn").click(); await p.locator("#settingsBtn").click(); check(!(await p.locator("#modalBody label.check", { hasText:"Save my work" }).locator("input").isChecked()), "and it stays off the next time");
     await p.locator("#modalBody button", { hasText:"Clear saved work" }).click(); await p.waitForFunction(() => /cleared/.test(document.querySelector("#notice").textContent)); const d = await V.db(p);
     check(!d.heads.length && !d.pics.length, "Clear saved work leaves nothing", `${d.heads.length} projects, ${d.pics.length} pictures`);
   }],

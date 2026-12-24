@@ -705,9 +705,12 @@ function pageCoverage() {
     const exp = await page.evaluate(async () => {
       const MF = window.MakerForge, parts = MF.exportParts(), zip = await MF.paint.buildZip(parts, "vase"), u8 = await zip.file("model-bambu.3mf").async("uint8array");
       // the filament each triangle in the file prints in: its paint, or its part's own filament (a brim too)
-      const c = {}; parts.forEach(p => { const n = p.idx.length / 3; for (let t = 0; t < n; t++){ const v = p.paint && p.paint[t] !== 255 ? p.paint[t] : p.slot; c[v] = (c[v] || 0) + 1; } });
+      // (and the slivers with two corners closer than the file's 0.0001 mm, which are nothing once it is written: only those may be missing)
+      const c = {}, thin = {}, near = (p, a, b) => Math.hypot(...[0, 1, 2].map(k => p.pos[3*a + k] - p.pos[3*b + k])) < 2e-4;
+      parts.forEach(p => { const n = p.idx.length / 3; for (let t = 0; t < n; t++){ const v = p.paint && p.paint[t] !== 255 ? p.paint[t] : p.slot, [a, b, d] = p.idx.slice(3*t, 3*t + 3); c[v] = (c[v] || 0) + 1;
+        if (near(p, a, b) || near(p, b, d) || near(p, a, d)) thin[v] = (thin[v] || 0) + 1; } });
       let b = ""; for (let i = 0; i < u8.length; i += 0x8000) b += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
-      return { b64: btoa(b), counts: JSON.stringify(c), parts: parts.map(p => `${p.name} ${p.slot} ${p.idx.length / 3}`).join(", ") };
+      return { b64: btoa(b), counts: JSON.stringify(c), thin, parts: parts.map(p => `${p.name} ${p.slot} ${p.idx.length / 3}`).join(", ") };
     });
     const f3 = path.join(OUT, "painted.3mf"); fs.writeFileSync(f3, Buffer.from(exp.b64, "base64"));
     await page.evaluate(() => { const sel = document.querySelector("#objectSel"); sel.value = "stl"; });
@@ -717,11 +720,12 @@ function pageCoverage() {
     // the opened file only: a picture still on the project is laid on the new model as a fresh decal
     const back = await page.evaluate(() => { const MF = window.MakerForge, c = {};
       MF.parts.filter(p => "importPaint" in p).forEach(p => { const n = p.solid.idx.length / 3; for (let t = 0; t < n; t++){ const v = p.paint && p.paint[t] !== 255 ? p.paint[t] : p.slot; c[v] = (c[v] || 0) + 1; } });
-      return { type:MF.state.base.type, counts:JSON.stringify(c), parts:MF.parts.map(p => `${p.name} ${p.slot} ${p.solid.idx.length / 3}`).join(", ") }; });
+      return { type:MF.state.base.type, counts:JSON.stringify(c), open:MF.parts.filter(p => "importPaint" in p).reduce((a, p) => a + MF.core.checkMesh(p.solid).open, 0), parts:MF.parts.map(p => `${p.name} ${p.slot} ${p.solid.idx.length / 3}`).join(", ") }; });
     fs.unlinkSync(f3);
-    if (back.type !== "stl" || back.counts !== exp.counts) findings.push({ where:"painted 3mf", what:`exported ${exp.counts} (${exp.parts}), read back ${back.counts} (${back.type}: ${back.parts})` });
+    const [went, came] = [exp.counts, back.counts].map(t => JSON.parse(t)), kept = Object.keys({ ...went, ...came }).every(k => { const lost = (went[k] || 0) - (came[k] || 0); return lost >= 0 && lost <= (exp.thin[k] || 0); });
+    if (back.type !== "stl" || !kept || back.open) findings.push({ where:"painted 3mf", what:`exported ${exp.counts} (${exp.parts}), read back ${back.counts} (${back.type}: ${back.parts})` });
     await shot(page, "paint-reimported", "A painted Bambu 3mf opened again: the paint is kept");
-    notes.push(`painter: a mouse stroke of ${brushed.pts} points; a painted 3mf read back ${back.counts === exp.counts ? "with every triangle's colour" : "DIFFERENT"}`);
+    notes.push(`painter: a mouse stroke of ${brushed.pts} points; a painted 3mf read back ${kept && !back.open ? "with every triangle's colour" : "DIFFERENT"}`);
   }
   // ---------- colour from a photo: a plain figure, then a photo of its front and one of its back (Session 16) ----------
   {

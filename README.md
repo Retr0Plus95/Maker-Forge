@@ -5,19 +5,19 @@
 Free and open source (MIT). One HTML file: no install, no account, no uploads. It runs on your own computer, tablet or phone, even offline.
 
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-2a9d8f)](LICENSE)
-[![Version 0.73.4](https://img.shields.io/badge/version-0.73.4-1f6f8b)](CHANGELOG.md)
+[![Version 0.74.0](https://img.shields.io/badge/version-0.74.0-1f6f8b)](CHANGELOG.md)
 [![Runs in the browser](https://img.shields.io/badge/runs%20in-your%20browser-e9c46a)](#get-started-in-a-minute)
 [![Exports 3MF, STL, OBJ](https://img.shields.io/badge/exports-3MF%20·%20STL%20·%20OBJ-d1495b)](#printers-and-slicers)
 
 **[Get started](#get-started-in-a-minute)** · **[User manual](MANUAL.md)** · **[What's new](CHANGELOG.md)** · **[Examples](#what-you-can-make)** · **[FAQ](#questions)**
 
-![Maker Forge with the iron-on patch example: the settings on the left, the 3D preview in the middle and the Start from sidebar on the right](docs/manual/overview.jpg)
+![Maker Forge with the iron-on patch example: the groups of settings and their sections on the left, and the 3D preview](docs/manual/overview.jpg)
 
 ---
 
 ## What you can make
 
-Every button in the **Start from** sidebar opens with a finished example, so you can see what it makes before you add anything. Drop in your own picture and it takes the example's place. Any object can carry text, an icon or (new in 0.56) a QR code from the Art tab, and **Fix what it can** on the Export tab runs the fixes each object knows. Your printer's fits (the calibration test prints) are kept per material and used everywhere.
+Every picture in **Start from** opens with a finished example, so you can see what it makes before you add anything. Drop in your own picture and it takes the example's place. Any object can carry text, an icon or (new in 0.56) a QR code from the Art tab, and **Fix what it can** on the Export tab runs the fixes each object knows. Your printer's fits (the calibration test prints) are kept per material and used everywhere.
 
 ![Eighteen examples: a mountain patch, a winged car badge, a phone case with a retro sunset, a hot-air balloon jigsaw, an LED-heart circuit board, a bobble head, a Christmas ornament, a pixel cat on plastic canvas, a lighthouse lithophane, a sunset lightbox, a honey-bee coaster, a contour-map plaque, a whale puzzle, a forest tea light, a painted vase, a painted planet, a project box with a logo and a cactus pot](docs/images/examples-gallery.jpg)
 
@@ -30,6 +30,10 @@ Every button in the **Start from** sidebar opens with a finished example, so you
 | **Blooming flower lamps** | A few choices | Touch it and the petals open and light up; a tulip, a rose or a lotus; it holds itself open or closed with the servo off; four servos or your own; the board's USB, a USB-C socket, a DC jack or a battery with its charge board and switch; the sketch for the board |
 | **Bird houses with a camera** | The bird | Sized for blue tits to starlings, or an open front; the front slides out for cleaning; a loft under the roof for an ESP32-CAM looking down at the nest, a motion sensor, an 18650 battery or USB-C power and a solar panel; how long the battery lasts; the camera's sketch |
 | **Arrow nocks** (the owner's own design) | Your shafts and bowstring | Slip-over, tapered or push-in, shaft sizes from 5 mm to 3/8 in; crush ribs or glue grooves; the throat's snap and lead-in; flats and a tapered head; the cock-vane ridge at any angle; initials and arrow numbers, engraved or raised; upright, tilted or on its side; a fit test; the weight in grains |
+| **Wall hooks and shelf brackets** | What they will hold, in kilos | Thickness worked out from the load, for PLA, PETG or ASA; screws, foam tape or over a door; a pair of brackets nested on one bed |
+| **Flowerpots, plant labels** | The plant's pot size; names | Drain holes and a saucer with ribs; round, square, six or twelve sides, ribbed, twisted; labels with names in a second colour |
+| **Bins and drawer trays** | Your drawer's size | Fits Gridfinity (42 mm): compartments, a scoop front, names on a ledge in a second colour, magnets, a stacking lip; baseplates in pieces for your bed; trays that fill a drawer |
+| **Cable holders, wall plates** | The cable's thickness | Up to ten cables; plates for European, UK and US wall boxes, for low voltage |
 | **Fix-it parts** | Sizes from your calipers | Knobs for D or round shafts, leg caps and tube plugs, shelf supports, battery covers, cable clips, spacers and washers, an inline fuse holder, up to 24 at a time |
 | **Business cards** | Your name and details, and a logo | Bank-card size or any other; QR codes (a link, a contact card, Wi-Fi and more) read straight from the print; an NFC tag sealed inside; borders, bands and 15 patterns; flush colours face down, raised or engraved; a card for each name in a list |
 | **Iron-on and sew-on patches** | A logo or drawing | Thin and flexible in TPU |
@@ -69,7 +73,7 @@ Every button in the **Start from** sidebar opens with a finished example, so you
 
 | Start from: every button shows its example | Art: your picture split into your filaments |
 | --- | --- |
-| ![The Start from sidebar with a 3D picture on every button](docs/manual/start-sidebar.jpg) | ![The Art tab with the mountain patch split into navy, cream, marigold and teal](docs/manual/art-tab.jpg) |
+| ![The Start from window: categories on the left, and a 3D picture on every button](docs/manual/start-sidebar.jpg) | ![The Art tab with the mountain patch split into navy, cream, marigold and teal](docs/manual/art-tab.jpg) |
 | **Business card**: the front, face down on the bed | **The back**: a contact card's QR code on a banknote pattern |
 | ![A black business card with a gold border, a flame logo, a gold name, details with icons and a QR code](docs/images/business-card.jpg) | ![The back of the card: a cream QR code patch on a red guilloche pattern, with Scan to save my details under it](docs/images/business-card-back.jpg) |
 | **Lit letters**: hollow, for an LED strip, with faces that drop in | **Neon style**: a groove for LED neon strip on a board round the text |
@@ -88,6 +92,8 @@ Every button in the **Start from** sidebar opens with a finished example, so you
 | ![Three arrow nocks on their shafts, and a fit test of five with engraved numbers](docs/images/arrow-nocks.jpg) | ![Maker Forge in the Retr0+ colours, with the perfboard behind the model](docs/images/look-retro.jpg) |
 | **From the workshop**: the owner's RGB lamp controller box and bench supply case, as quick starts | **Fume extractor**: the owner's Sir Sucks-a-Lot, one or two fans, a carbon filter, a display and a knob |
 | ![The owner's three boxes: the RGB lamp controller's box, and the bench supply's left and right halves with their lids](docs/images/workshop-boxes.jpg) | ![The fume extractor put together, orange with a white front panel, and its four parts laid out to print](docs/images/fume-extractor.jpg) |
+| **Home and garden**: hooks and brackets worked out from the load, pots, labels | **Bins and drawer trays**: they fit Gridfinity, or fill your drawer |
+| ![A wall hook, a pair of shelf brackets, a flowerpot in its saucer, plant labels, a cable holder and a wall plate](docs/images/home-garden.jpg) | ![A storage bin with two compartments, a baseplate, and drawer trays](docs/images/bins-trays.jpg) |
 | **Phone case** with a picture inlaid in the back | **Paint** any model: a fade, stripes and bands |
 | ![A phone case turned over to show a retro sunset inlaid in its back](docs/images/phone-case-example.jpg) | ![The Paint tab with a vase painted in teal, gold and apricot](docs/manual/paint-tab.jpg) |
 | **Trace a part** from a photo on paper | **Lightbox** with a backlit colour panel, frame and stand |

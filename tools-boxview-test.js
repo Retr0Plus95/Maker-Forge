@@ -72,7 +72,7 @@ const check = (ok, what, got) => { console.log(`${ok ? "  ok  " : "  FAIL"} ${wh
   console.log("\nthe parts catalogue");
   {
     await fresh({ w:160, d:110, h:50, lid:"screw" });
-    [...document.querySelectorAll("#secrail button")].find(b => b.dataset.title === "Board mounts").click(); await sleep(30);
+    MF.ui.open("Board mounts"); await sleep(30);
     await press(/^Browse the parts, with pictures$/);
     const M = document.querySelector("#modal"), cards = () => M.querySelectorAll(".partcard");
     check(!M.hidden && cards().length >= 100 && cards()[0].querySelector("svg rect"), "Browse the parts lists every board, module and battery, each drawn", cards().length);
@@ -86,7 +86,7 @@ const check = (ok, what, got) => { console.log(`${ok ? "  ok  " : "  FAIL"} ${wh
     check(E().more.length === 2 && !document.querySelector("#modal").hidden && /3 added/.test(M.textContent) && !I().warn.some(w => /overlaps/.test(w.t)), "Add to the box adds it where there is room, and the window stays open to add more", E().more.map(m => m.kind).join(","));
     // the openings' drawings are the holes they cut
     document.querySelector("#modalClose").click();
-    [...document.querySelectorAll("#secrail button")].find(b => b.dataset.title === "Openings").click(); await sleep(30);
+    MF.ui.open("Openings"); await sleep(30);
     await press(/^Browse the openings, with pictures$/);
     check(M.querySelectorAll(".partcard").length >= 140 && M.querySelectorAll(".partcard path.pc-cut").length >= 140, "Browse the openings draws every opening as the hole it cuts", M.querySelectorAll(".partcard").length);
     const fsel = [...M.querySelectorAll("select")].find(s => [...s.options].some(o => o.value === "back")); fsel.value = "back"; fsel.onchange();
@@ -167,7 +167,7 @@ const check = (ok, what, got) => { console.log(`${ok ? "  ok  " : "  FAIL"} ${wh
     check(!I().warn.some(x => /crosses|overlaps/.test(x.t)) && !/middle/.test(document.querySelector("#notice").textContent), "a power supply too big for any room: the box grows both ways for it", size().join(" × "));
     // a copied opening put first would push others out: it finds a free place instead
     await fresh({ w:110, d:107, h:60, lid:"screw", cut:[{ kind:"usba", face:"front", u:-6, v:13 }, { kind:"pilotp3", face:"front", u:14, v:13 }, { kind:"pilotp3", face:"front", u:24, v:13 }, { kind:"pilotp3", face:"front", u:34, v:13 }] });
-    [...document.querySelectorAll("#secrail button")].find(b => b.dataset.title === "Openings").click(); await sleep(30);
+    MF.ui.open("Openings"); await sleep(30);
     await press(/^Duplicate$/);
     check(E().cut.length === 5 && !I().left.length, "a copied USB-A on a busy front pushes nothing out", `left out: ${I().left.length}`);
     // a bigger box that does not help: back to its size, and says so

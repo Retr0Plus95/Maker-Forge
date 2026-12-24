@@ -22,9 +22,10 @@ async function visitor(b, name, run, first = html){
     return r.fulfill({ status:200, contentType:"application/javascript", headers:{ "access-control-allow-origin":"*" }, body:fs.readFileSync(path.join(NM, l[1])) }); });
   await ctx.route(AT + "**", r => new URL(r.request().url()).pathname === "/" ? r.fulfill({ status:200, contentType:"text/html", body:V.html }) : r.fulfill({ status:404, body:"" }));
   V.ready = p => p.waitForFunction(() => window.MakerForge && MakerForge.rev > 0 && !MakerForge.busy, null, { timeout:40000 });
-  V.page = async (hash = "", before) => { const p = await ctx.newPage(); p.setDefaultTimeout(30000); p.on("pageerror", e => V.errors.push(e.message)); if (before) await p.addInitScript(before); await p.goto(AT + hash); await V.ready(p); return p; };
+  V.page = async (hash = "", before) => { const p = await ctx.newPage(); p.setDefaultTimeout(30000); p.on("pageerror", e => V.errors.push(e.message)); if (before) await p.addInitScript(before); await p.goto(AT + hash); await V.ready(p); await V.shut(p); return p; };
+  V.shut = p => p.evaluate(() => { const u = MakerForge.ui; if (u) u.starts(false); });      // Start from opens by itself the first time
   V.saved = async p => { await p.waitForTimeout(100); await p.waitForFunction(() => MakerForge.work.idle, null, { timeout:15000 }); };      // idle: no change waiting, no picture being written out, no save under way
-  V.reload = async p => { await p.reload(); await V.ready(p); };
+  V.reload = async p => { await p.reload(); await V.ready(p); await V.shut(p); };
   V.tab = (p, k) => p.evaluate(k => [...document.querySelectorAll("#tabs button")].find(b => b.dataset.k === k).click(), k);
   V.board = async p => { await p.evaluate(() => { const s = document.querySelector("#objectSel"); s.value = "board"; s.dispatchEvent(new Event("change")); }); await p.waitForTimeout(400); await V.ready(p); await V.tab(p, "art"); };
   // a photo-like picture: smooth shapes with some grain, about 1.5 MB as the app keeps it, a different one for each seed
@@ -205,10 +206,10 @@ const VISITS = [
     for (let i = 0; i < 2; i++){ await V.press(p, " · "); await p.waitForTimeout(500); await V.ready(p); }
     const n2 = await p.evaluate(() => MakerForge.work.info.recent.length); check(n2 <= n + 1, "looking through the recent list does not fill it with copies", `${n} → ${n2}`);
     // your own switch, and Clear
-    await p.locator("#settingsBtn").click(); await p.locator("#modalBody label.check", { hasText:"Save my work" }).locator("input").uncheck(); await p.locator("#modalClose").click();
+    await p.locator("#moreBtn").click(); await p.locator("#settingsBtn").click(); await p.locator("#modalBody label.check", { hasText:"Save my work" }).locator("input").uncheck(); await p.locator("#modalClose").click();
     const was = (await V.now(p)).all; await V.nudge(p); await V.saved(p); await V.reload(p);
     check((await V.now(p)).all === was, "with saving off, changes are not kept");
-    await p.locator("#settingsBtn").click(); check(!(await p.locator("#modalBody label.check", { hasText:"Save my work" }).locator("input").isChecked()), "and it stays off the next time");
+    await p.locator("#moreBtn").click(); await p.locator("#settingsBtn").click(); check(!(await p.locator("#modalBody label.check", { hasText:"Save my work" }).locator("input").isChecked()), "and it stays off the next time");
     await p.locator("#modalBody button", { hasText:"Clear saved work" }).click(); await p.waitForFunction(() => /cleared/.test(document.querySelector("#notice").textContent)); const d = await V.db(p);
     check(!d.heads.length && !d.pics.length, "Clear saved work leaves nothing", `${d.heads.length} projects, ${d.pics.length} pictures`);
   }],

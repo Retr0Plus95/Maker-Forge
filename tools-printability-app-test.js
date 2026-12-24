@@ -109,7 +109,7 @@ async function setFile(input, name, bytes, type) {
 
   console.log("\nExport tab");
   [...document.querySelectorAll("#tabs button")].find(b => b.dataset.k === "export").click(); await sleep(100);
-  const pages = [...document.querySelectorAll("#secrail button")].map(b => b.getAttribute("aria-label") || b.title || b.textContent);
+  const pages = MF.ui.pages;
   check(pages.some(t => /Printability/i.test(t)), "has a Printability page", pages.join(" | "));
   const opt = [...document.querySelectorAll("#panel button")].find(b => /Optimize for printing/.test(b.textContent));
   check(!!opt, "with an Optimize button");

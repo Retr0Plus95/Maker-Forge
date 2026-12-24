@@ -232,7 +232,7 @@ async function settle() {
     if (st().paint.ops.length + st().items.length !== n) { MF.rebuild(false); await settle(); }
   };
   const toTab = k => $$("#tabs button").find(b => b.dataset.k === k).click();
-  const toPage = t => { const b = $$("#secrail button").find(b => b.dataset.title === t); if (b) b.click(); return !!b; };
+  const toPage = t => MF.ui.open(t);
   const painted = () => { const c = {}; MF.parts.forEach(p => p.paint && p.paint.forEach(v => c[v] = (c[v] || 0) + 1)); return c; };
   console.log("\nthe Paint tab");
   await choose("turned", true);
@@ -244,7 +244,7 @@ async function settle() {
   await choose("turned");
   check(!st().paint.ops.length, "and the example's paint goes quietly when it is taken away", st().paint.ops.length);
   toTab("paint"); await sleep(60);
-  check($$("#secrail button").map(b => b.dataset.title).join("|") === "Paint|Auto colour|Brush and fill|Paint list|Layers and colour changes|Paint detail", "six pages", $$("#secrail button").map(b => b.dataset.title).join(", "));
+  check([...MF.ui.pages].sort().join("|") === "Auto colour|Brush and fill|Layers and colour changes|Paint|Paint detail|Paint list", "six pages", MF.ui.pages.join(", "));
   const vis = [...document.querySelectorAll("#panel > .section")].find(d => !d.hidden);
   check(vis.querySelectorAll(".pswatch[role=radio]").length === st().slots.length, "a big swatch per loaded filament", vis.querySelectorAll(".pswatch[role=radio]").length);
   const methods = ["height", "gradient", "stripes", "dir", "shells", "regions", "noise", "curve", "swap"];

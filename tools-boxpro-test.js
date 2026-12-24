@@ -176,7 +176,7 @@ const KICAD = `(kicad_pcb (version 20221018) (generator pcbnew)
     await fresh({ w:160, d:120, h:110, lid:"screw", board:"uno", boardX:-30, edge:"chamfer", texture:"hex", band:true,
       more:[{ kind:"lipo906090", x:30, y:-20, strapBy:"loops", watts:1.5 }, { kind:"pi", x:0, y:60, face:"back", side:"out", h:20 }, { kind:"relay1", x:150, y:0 }],
       levels:[{ z:70, t:2, hold:"brackets", bracketWalls:"frontback" }] });
-    [...document.querySelectorAll("#secrail button")].find(b => b.dataset.title === "Board mounts").click(); await sleep(30);
+    MF.ui.open("Board mounts"); await sleep(30);
     await press(/^Add this board's ports$/);
     E().wires = [{ from:"main", fromPin:"", to:E().cut[0].id || (E().cut[0].id = "abc123"), toPin:"", colour:"black" }]; MF.rebuild(false); await settle(); await make();     // (ids are given as the panel is drawn)
     const before = JSON.stringify({ more:E().more.map(m => [m.strapBy, m.face, m.side, m.watts, m.x]), lvl:E().levels.map(l => l.bracketWalls), cut:E().cut.map(c => [c.auto, c.board, c.port, c.id]), w:E().wires, st:[E().edge, E().texture, E().band] });

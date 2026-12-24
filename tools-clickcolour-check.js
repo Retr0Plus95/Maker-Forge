@@ -24,7 +24,7 @@ const LIBS = [[/three@[\d.]+\/build\/three\.min\.js/, NM + "/three/build/three.m
   page.on("pageerror", e => console.log("PAGE ERROR", e.message)); page.on("console", m => { if (m.type() === "error" || m.type() === "warning") console.log("console:", m.text().slice(0, 300)); });
   await page.addInitScript(() => { try { localStorage.clear(); } catch(e){} });
   await page.goto("file://" + PAGE);
-  await page.waitForFunction(() => window.MakerForge && window.MakerForge.rev > 0 && !window.MakerForge.busy, null, { timeout:60000 });
+  await page.waitForFunction(() => window.MakerForge && window.MakerForge.rev > 0 && !window.MakerForge.busy, null, { timeout:60000 }); await page.evaluate(() => { const u = window.MakerForge.ui; if (u) u.starts(false); });     // Start from opens by itself the first time
   const settle = () => page.evaluate(async () => { const MF = window.MakerForge, sleep = ms => new Promise(q => setTimeout(q, ms)), r0 = MF.rev; for (let i = 0; i < 40 && MF.rev === r0 && !MF.busy; i++) await sleep(30); for (let i = 0; i < 4000; i++){ if (!MF.busy){ await sleep(80); if (!MF.busy) break; } await sleep(25); } });
   const obj = L.join("\n"), png = pngB64; const errs = []; page.on("pageerror", e => errs.push(e.message));
   await page.evaluate(async ([obj, png]) => { const MF = window.MakerForge; MF.state.printer.colors = 6;
@@ -36,7 +36,7 @@ const LIBS = [[/three@[\d.]+\/build\/three\.min\.js/, NM + "/three/build/three.m
   await settle();
   // the click tool, a click on the shirt with the mouse
   await page.evaluate(() => { const cv = document.querySelector("canvas.photoPrev"); let el = cv; while (el && !el.dataset.page && el.id !== "panel") el = el.parentElement;
-    const rb = [...document.querySelectorAll("#secrail button")]; const want = rb.find(b => b.dataset.title === "Auto colour"); if (want) want.click(); });
+    window.MakerForge.ui.open("Auto colour"); });
   await page.waitForTimeout(300);
   await page.evaluate(() => { [...document.querySelectorAll("#panel .seg.tool button")].find(b => /Click to colour/.test(b.textContent)).click(); });
   await page.waitForTimeout(300);

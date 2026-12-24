@@ -41,7 +41,7 @@ async function addPicture(MF) {           // the same two-colour badge the smoke
   if (what !== "presets") for (const v of $$("#objectSel option").map(o => o.value).filter(v => v !== "stl" && v !== "none")) {
     const s = document.querySelector("#objectSel"); s.value = v; s.dispatchEvent(new win.Event("change")); await settle(); await report("object " + v);
   }
-  if (what !== "objects") for (const k of $$("#presetGallery button").map(b => b.dataset.k)) {
+  if (what !== "objects") for (const k of $$("#presetGallery button.preset").map(b => b.dataset.k)) {
     $$("#presetGallery button").find(b => b.dataset.k === k).click(); await settle(); await report("preset " + k);
   }
   const errs = env.errors.filter(e => !/navigation|Not implemented: HTMLMediaElement/.test(e));

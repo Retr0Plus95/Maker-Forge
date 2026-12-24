@@ -23,7 +23,7 @@ async function start(browser, size, touch) {
   const ctx = await browser.newContext({ viewport: size, hasTouch: !!touch }), page = await ctx.newPage(), errs = [];
   await page.route(/cdn\.jsdelivr\.net/, r => { const l = LIBS.find(([re]) => re.test(r.request().url())); return l ? r.fulfill({ status: 200, contentType: "application/javascript", body: fs.readFileSync(path.join(NM, l[1])) }) : r.abort(); });
   page.on("pageerror", e => errs.push(e.message));
-  await page.goto("file://" + file); await page.waitForFunction(() => window.MakerForge && window.MakerForge.rev > 0 && !window.MakerForge.busy, null, { timeout: 60000 });
+  await page.goto("file://" + file); await page.waitForFunction(() => window.MakerForge && window.MakerForge.rev > 0 && !window.MakerForge.busy, null, { timeout: 60000 }); await page.evaluate(() => { const u = window.MakerForge.ui; if (u) u.starts(false); });     // Start from opens by itself the first time
   const settle = () => page.evaluate(async () => { const MF = window.MakerForge, sleep = ms => new Promise(q => setTimeout(q, ms)); for (let i = 0; i < 2400; i++) { if (!MF.busy) { await sleep(60); if (!MF.busy) return; } await sleep(25); } });
   const r0 = await page.evaluate(() => window.MakerForge.rev); await page.setInputFiles("#stlInput", stl); await page.waitForFunction(r => window.MakerForge.rev > r && !window.MakerForge.busy, r0, { timeout: 120000 }); await settle();
   await page.evaluate(() => { [...document.querySelectorAll("#tabs button")].find(b => b.dataset.k === "paint").click(); document.getElementById("vFront").click(); }); await settle();

@@ -112,7 +112,7 @@ function coreTests(C){
 
 async function appTests({ win, document, MF, C, settle, sleep }){
   const $$ = s => [...document.querySelectorAll(s)];
-  $$(".objcard").find(b => b.dataset.k === "fume").click(); await settle();
+  $$("#presetGallery .objcard").find(b => b.dataset.k === "fume").click(); await settle();
   [...document.querySelectorAll("#tabs button")].find(b => b.dataset.k === "make").click(); await sleep(30);
   const closed = () => MF.parts.length === 4 && MF.parts.every(p => { const r = C.checkMesh(p.solid); return r.open === 0 && !r.nan && C.signedVolume(p.solid) > 0; });
   const sig = () => MF.parts.map(p => p.name + ":" + p.solid.idx.length + ":" + C.signedVolume(p.solid).toFixed(2)).join("|");

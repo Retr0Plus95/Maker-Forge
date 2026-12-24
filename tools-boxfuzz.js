@@ -55,7 +55,7 @@
     wire: () => click(/^Add a wire$/), style: () => seg(pick(["Square lid edge","Chamfered","Rounded","Plain walls","Grooves","Hexagons"])), band: () => tick(/A band of another colour/),
     holders: async () => { if (rnd() < 0.5) return; await tick(/^Print a fit test first/); await seg(pick(["A small box","The holders, on a card"])); if (rnd() < 0.7) await tick(/^Print a fit test first/); },
     // the plan of the inside (Session 62): pick a part, then a key
-    planKey: async () => { const b = [...document.querySelectorAll("#secrail button")].find(x => x.dataset.title === "Plan of the inside"); if (!b) return; b.click(); await sleep(20);
+    planKey: async () => { if (!MF.ui.open("Plan of the inside")) return; await sleep(20);
       const svg = document.querySelector("#panel .boxplan"), g = svg && [...svg.querySelectorAll(".pl-part")]; if (!g || !g.length) return;
       pick(g).dispatchEvent(new win.Event("pointerdown", { bubbles:true })); svg.dispatchEvent(new win.Event("pointerup", { bubbles:true })); await settle();
       const s2 = document.querySelector("#panel .boxplan"); if (s2){ s2.dispatchEvent(new win.KeyboardEvent("keydown", { key:pick(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","r","d","Delete"]), shiftKey:rnd() < 0.3, bubbles:true })); await settle(); } },

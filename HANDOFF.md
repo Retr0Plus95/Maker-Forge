@@ -4333,6 +4333,24 @@ because `test:aimodel` failed on a busy computer). `buildNow` waits its turn; op
 check from disk and under the website's rules, the parts, paint-move and style checks. Run two `tools-browser-check.js` one after the other, not at once: they share the `browser-check/` folder. The project test's photo frame needs 11 of its 15
 seconds, so it can fail on a busy computer. Not checked: Firefox, Safari, a real phone, a slicer, a print; click to colour in Chromium (its two files are not here).
 
+## Session 100, fourth part: fewer colour changes (v0.73.4, roadmap 0.75 "Fewer swaps")
+
+**The Layers page offers what saves most** (`fewerChanges`). `mergeSavers` reads the layers' colours alone (`changesWith`), so it can run after every stroke: a filament goes into another used one with more surface, if it covers 3% or less, or
+the two are near in colour. `trySavers` works on the mesh and only when asked: `paintTidy` (specks, smallest first, so specks beside each other grow together before they are judged) and `layWays` (the six ways to lay the model down: changes, size,
+overhang, footing). A way is offered with a fifth fewer changes at least, when it fits the bed and stands as well as now; of ways about as good the one that hangs over least, and on its back before on its face. Not for objects laid out in parts.
+**The count was wrong for flat tops.** `layerSlots` took the triangles that cross a layer's middle, so paint on a flat top or underside counted for nothing (a plate painted in 4 colours: 0 changes). It now goes through 5 layers under a top and
+3 over an underside, the slicers' usual solid layers, but not out of the part it is on, and only for faces that really lie flat (a stripe cut into a wall leaves slivers lower than a layer: seven stripes went from 14 changes to 22). The pauses by hand (`pauseColours`) read the same layers.
+**0.73.3 lost small details of coloured models.** `photoPalette` gives nothing under 0.4% of the surface a colour of its own (made for a photo's background rims). A mouth got over that line only with its blended rim, which 0.73.3 took away. Two
+changes: `calmFrom` also keeps the middle of a detail too small to be even anywhere (all of the change round it goes one way; looked at three triangles far, because round a corner of an outline the nearest ones can be alike), and
+`paletteDetails` adds patches of 0.8 mm² (or 0.02% of the surface) clearly unlike every palette colour, the most striking first, while there is room or two near colours can share one. Light and shade of one paint (`sameShade`) is no detail, and
+grain alone takes no filament (tested).
+**The Layers page follows the paint** (`refreshLayersPage`, called with the paint summary).
+
+**Tested.** On the final 0.73.4 build: smoke, project, paint, parts, strokes, together, the new `tools-fewer-test.js`, aimodel, memo, card, icon maker, print, workshop, rough, the fingerprints (unchanged), the audit of every object, the save check,
+the browser check from disk and under the website's rules, and the parts check (three pages at a time now: six at once made one too slow to follow the mouse). On the build before the last change to `layerSlots` (nothing else differs): photo, sharp,
+click to colour (Node), speed, cut, join, art, look, relief, sign, frame, paint-move, style. The project test's photo frame took 11.0 s here and 11.2 s in 0.73.2, but 15.1 s once, over its limit of 15: the computer varies, the app did not get
+slower. The number of solid layers under a flat top (5 and 3) is the slicers' usual setting, not read from the user's profile. Not checked: Firefox, Safari, a real phone, a slicer's own count of the changes, a print.
+
 **Left from 0.75:** names for the parts found; a painted 3MF's own filaments as colours for the parts (`importPaint` is not used for this yet).
 
 

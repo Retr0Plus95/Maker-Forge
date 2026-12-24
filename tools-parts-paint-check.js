@@ -130,6 +130,30 @@ async function colours(browser) {
   ok(n.pal === 2 && n.used === 2, "it opened in two filaments, none for the line in between", `${n.pal} colours`); ok(n.size && +n.size[1] <= 8, "with a handful of sizes to go through", n.size && n.size[0]);
   ok(!o.errs.length, "no errors", o.errs.join("; ") || undefined); await o.ctx.close(); return ["\na model with its own colours", out];
 }
+// fewer colour changes (Session 100): a standing sign with a picture on its front, what the Layers page offers, and each offer pressed with the mouse
+async function fewer(browser) {
+  const o = await start(browser, { width: 1400, height: 900 }), { page, settle, pic } = o, out = [], ok = (...a) => out.push(a);
+  await page.evaluate(async () => {
+    const W = 120, H = 80, v = [], f = [], near = (x, z, a, b, r) => Math.hypot(x - a, z - b) < r;
+    const col = (x, z) => near(x, z, 30, 20, 9) ? "0.76 0.18 0.12" : near(x, z, 9, 16, 1.4) || near(x, z, 51, 25, 1.4) ? "0.87 0.36 0.28" : near(x, z, 12, 34, 0.6) || near(x, z, 50, 5, 0.6) ? "0.07 0.39 0.25" : "0.95 0.94 0.9";
+    const at = (i, j, back) => 1 + (back ? (W + 1) * (H + 1) : 0) + j * (W + 1) + i;
+    for (const y of [0, 6]) for (let j = 0; j <= H; j++) for (let i = 0; i <= W; i++) v.push(`v ${i / 2} ${y} ${j / 2} ${y ? "0.95 0.94 0.9" : col(i / 2, j / 2)}`);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { f.push(`f ${at(i, j)} ${at(i + 1, j)} ${at(i + 1, j + 1)}`, `f ${at(i, j)} ${at(i + 1, j + 1)} ${at(i, j + 1)}`, `f ${at(i, j, 1)} ${at(i + 1, j + 1, 1)} ${at(i + 1, j, 1)}`, `f ${at(i, j, 1)} ${at(i, j + 1, 1)} ${at(i + 1, j + 1, 1)}`); }
+    const side = (a, b, c, d) => f.push(`f ${a} ${b} ${c}`, `f ${a} ${c} ${d}`);
+    for (let i = 0; i < W; i++) { side(at(i, 0), at(i, 0, 1), at(i + 1, 0, 1), at(i + 1, 0)); side(at(i, H), at(i + 1, H), at(i + 1, H, 1), at(i, H, 1)); }
+    for (let j = 0; j < H; j++) { side(at(0, j), at(0, j + 1), at(0, j + 1, 1), at(0, j, 1)); side(at(W, j), at(W, j, 1), at(W, j + 1, 1), at(W, j + 1)); }
+    await window.MakerForge.paint.importModel(new File([v.concat(f).join("\n")], "sign.obj")); }); await page.waitForTimeout(300); await settle();
+  await page.evaluate(() => { [...document.querySelectorAll("#tabs button")].find(b => b.dataset.k === "paint").click(); document.getElementById("vFront").click(); }); await page.waitForTimeout(200); await settle(); await o.still();
+  const count = () => page.evaluate(() => { const L = window.MakerForge.checks.layers; return L ? L.changes : 0; }), press = async (sel, text) => { const b = page.locator(sel, text ? { hasText: text } : undefined).first(); await b.scrollIntoViewIfNeeded({ timeout: 4000 }); await b.click({ timeout: 4000 }); await page.waitForTimeout(500); await settle(); };
+  await pic("fewer-summary"); const c0 = await count(), said = await page.locator("#paintSummary").innerText();
+  ok(/covers (less than )?[\d.]+% and costs about/.test(said), "the paint summary names the colour that costs most for the least", said.split("\n").find(l => /covers/.test(l)));
+  await press('#secrail button[data-title="Layers and colour changes"]'); await pic("fewer-page"); const M = await page.evaluate(() => window.MakerForge.paint.savers.merges());
+  await press("#layersPage .saver button"); const c1 = await count(); ok(M.length && c1 === c0 - M[0].less, "its button on the Layers page saves what it said", `${c0} → ${c1}`);
+  await press("#saverLook"); await pic("fewer-more"); const T = await page.evaluate(() => { const t = window.MakerForge.paint.savers.tried; return { n: t.spots && t.spots.n, way: t.way && { k: t.way.k, changes: t.way.changes } }; });
+  ok(T.way && T.way.changes < 0.3 * c1, "standing, it would rather lie down", T.way ? `on its ${T.way.k}: ${T.way.changes} instead of ${c1}` : "nothing"); await press("#layersPage .saver button", "Turn it"); const c2 = await count(); await pic("fewer-turned"); ok(T.way && c2 === T.way.changes, "turned with one click", `${c2} colour changes`);
+  const wide = await page.evaluate(() => { const b = document.getElementById("layersPage"); return b.scrollWidth - b.clientWidth; }); ok(wide <= 1, "nothing sticks out of the panel", `${wide} px`);
+  ok(!o.errs.length, "no errors", o.errs.join("; ") || undefined); await o.ctx.close(); return ["\nfewer colour changes", out];
+}
 // a shaky hand: the same trembling line drawn with Steady hand off, a little and a lot (Session 100)
 async function steady(browser) {
   const o = await start(browser, { width: 1400, height: 900 }), { page, settle, pic } = o, out = [], ok = (...a) => out.push(a);
@@ -148,7 +172,9 @@ async function steady(browser) {
 }
 (async () => {
   const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
-  try { const only = (process.env.ONLY || "desktop,phone,together,steady,colours").split(","); for (const [title, out] of await Promise.all(Object.entries({ desktop, phone, together, steady, colours }).filter(([k]) => only.includes(k)).map(([, run]) => run(browser)))) { console.log(title); out.forEach(a => check(...a)); } }
+  try { const only = (process.env.ONLY || "desktop,phone,together,steady,colours,fewer").split(","); runs = Object.entries({ desktop, phone, together, steady, colours, fewer }).filter(([k]) => only.includes(k));
+    // three pages at a time: six at once made each too slow to follow the mouse
+    for (let i = 0; i < runs.length; i += 3) for (const [title, out] of await Promise.all(runs.slice(i, i + 3).map(([, run]) => run(browser)))) { console.log(title); out.forEach(a => check(...a)); } }
   catch (e) { console.error(e); fails++; }
   await browser.close(); fs.rmSync(dir, { recursive: true, force: true }); console.log(fails ? `\n${fails} FAILED` : "\nall passed"); process.exit(fails ? 1 : 0);
 })();

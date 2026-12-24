@@ -4178,11 +4178,22 @@
   }
   // a rim of colours in between two others (corners' colours blend over a triangle or two, a picture's over a pixel): calm places keep their colour, and in
   // the rim each triangle takes the colour of a calm place nearby, the one nearest to its own, so the outline comes to lie in the middle of the rim.
+  // A detail can be too small to be calm anywhere (an eye, a thin line): its middle is where the colours go no further, all of the change round it is
+  // towards the surroundings, and it keeps its colour too (a figure's mouth and eyes were taken for rims, v0.73.4).
   // K: three numbers a triangle. Returns the triangle each one's colour is taken from
   function calmFrom(topo, K) {
-    const n = topo.n, nbr = topo.nbr, lim = 1 + 4 * colourGrain(topo, K), from = new Int32Array(n), best = new Float32Array(n).fill(40); let front = [];
+    const n = topo.n, nbr = topo.nbr, lim = 1 + 4 * colourGrain(topo, K), from = new Int32Array(n), best = new Float32Array(n).fill(1e9), ring = new Int32Array(64), mark = new Int32Array(n).fill(-1); let front = [];
     const far = (t, u) => Math.hypot(K[3 * t] - K[3 * u], K[3 * t + 1] - K[3 * u + 1], K[3 * t + 2] - K[3 * u + 2]);
-    for (let t = 0; t < n; t++) { from[t] = t; let m = 0; for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u >= 0) m = Math.max(m, far(t, u)); } if (m < lim) { best[t] = 0; front.push(t); } }
+    // does the change of colour round t go one way only? Looked at three triangles far: round a corner of an outline the nearest ones can all be alike
+    const middle = t => {
+      let m = 1, i0 = 0, g = -1, gd = lim; ring[0] = t; mark[t] = t;
+      for (let step = 0; step < 3; step++) { const m1 = m; for (let i = i0; i < m1; i++) for (let k = 0; k < 3; k++) { const u = nbr[3 * ring[i] + k]; if (u >= 0 && mark[u] !== t && m < 64) { mark[u] = t; ring[m++] = u; const d = far(t, u); if (d > gd) { gd = d; g = u; } } } i0 = m1; }
+      if (g < 0) return false;
+      const x = K[3 * g] - K[3 * t], y = K[3 * g + 1] - K[3 * t + 1], z = K[3 * g + 2] - K[3 * t + 2], stop = -0.15 * gd * gd;
+      for (let i = 1; i < m; i++) { const u = ring[i]; if ((K[3 * u] - K[3 * t]) * x + (K[3 * u + 1] - K[3 * t + 1]) * y + (K[3 * u + 2] - K[3 * t + 2]) * z < stop) return false; }
+      return true;
+    };
+    for (let t = 0; t < n; t++) { from[t] = t; let m = 0; for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u >= 0) m = Math.max(m, far(t, u)); } if (m < lim || middle(t)) { best[t] = 0; front.push(t); } }
     for (let pass = 0; pass < 10 && front.length; pass++) {
       const next = [];
       for (const u of front) for (let k = 0; k < 3; k++) { const t = nbr[3 * u + k]; if (t < 0 || !best[t]) continue; const d = far(t, from[u]); if (d < best[t] - 0.01) { best[t] = Math.max(d, 1e-6); from[t] = from[u]; next.push(t); } }
@@ -4441,7 +4452,7 @@
     for (const p of parts) for (let i = 1; i < p.pos.length; i += 3) if (p.pos[i] > top) top = p.pos[i];
     const n = Math.max(1, Math.min(20000, Math.ceil(top / h))), bits = new Uint32Array(n);
     for (const p of parts) {
-      const P = p.pos, I = p.idx;
+      const P = p.pos, I = p.idx; let foot = -1, head = 0;
       for (let t = 0; t < I.length / 3; t++) {
         const a = P[3 * I[3 * t] + 1], b = P[3 * I[3 * t + 1] + 1], c = P[3 * I[3 * t + 2] + 1];
         const lo = Math.min(a, b, c), hi = Math.max(a, b, c);
@@ -4449,6 +4460,14 @@
         // the layers whose middle this triangle crosses
         const l0 = Math.max(0, Math.ceil(lo / h - 0.5)), l1 = Math.min(n - 1, Math.floor(hi / h - 0.5));
         for (let l = l0; l <= l1; l++) bits[l] |= bit;
+        // paint on a flat top or underside crosses no layer's middle, but slicers carry it through the solid layers there (5 under a top, 3 over
+        // an underside, their usual settings): a plate painted on its top was counted as one colour (Session 100)
+        if (p.paint && hi - lo < 0.25 * h) {
+          const i = 3 * I[3 * t], j = 3 * I[3 * t + 1], k = 3 * I[3 * t + 2], ux = P[j] - P[i], uy = P[j + 1] - P[i + 1], uz = P[j + 2] - P[i + 2], vx = P[k] - P[i], vy = P[k + 1] - P[i + 1], vz = P[k + 2] - P[i + 2];
+          const up = uz * vx - ux * vz; if (!(Math.abs(up) > 0.9 * Math.hypot(uy * vz - uz * vy, up, ux * vy - uy * vx))) continue;      // a low sliver of a wall, cut by a stripe, is no top
+          if (foot < 0) { foot = Infinity; head = 0; for (let q = 1; q < P.length; q += 3) { if (P[q] < foot) foot = P[q]; if (P[q] > head) head = P[q]; } foot = Math.max(0, Math.round(foot / h)); head = Math.min(n - 1, Math.round(head / h) - 1); }
+          const m = Math.round((lo + hi) / 2 / h); if (up > 0) for (let l = Math.max(foot, m - 5); l < Math.min(m, head + 1); l++) bits[l] |= bit; else for (let l = Math.max(foot, m); l <= Math.min(head, m + 2); l++) bits[l] |= bit;
+        }
       }
     }
     return bits;
@@ -4504,6 +4523,74 @@
       }
     }
     return { changes, busiest, at };
+  }
+  // ---- fewer colour changes (Session 100) ----
+  // the colour changes left when everything in one filament prints in another. bits: layerSlots
+  function changesWith(bits, from, to) {
+    const b = Uint32Array.from(bits), f = 1 << from, t = 1 << to;
+    for (let l = 0; l < b.length; l++) if (b[l] & f) b[l] = (b[l] & ~f) | t;
+    return colourChanges(b).changes;
+  }
+  // spots of a colour smaller than `min` (mm²) take the colour they share most of their edge with, the smallest first, so specks beside
+  // each other grow together before they are judged. A separate piece all in one colour stays. base: the colour of unpainted triangles.
+  // Returns how many spots went (slivers left by a cut go too, uncounted: nobody can see them)
+  function paintTidy(solid, topo, paint, base, min) {
+    const n = topo.n, nbr = topo.nbr, P = solid.pos, I = solid.idx, col = t => paint[t] === LEAVE ? base : paint[t];
+    const of = new Int32Array(n).fill(-1), area = [], first = [], stack = [];
+    for (let s = 0; s < n; s++) {
+      if (of[s] >= 0) continue;
+      const id = area.length, c = col(s); let a = 0; of[s] = id; stack.push(s);
+      while (stack.length) { const t = stack.pop(); a += topo.area[t]; for (let k = 0; k < 3; k++) { const u = nbr[3 * t + k]; if (u >= 0 && of[u] < 0 && col(u) === c) { of[u] = id; stack.push(u); } } }
+      area.push(a); first.push(s);
+    }
+    const m = area.length, small = []; for (let i = 0; i < m; i++) if (area[i] < min) small.push(i);
+    if (!small.length || m < 2) return 0;
+    // how much edge each spot shares with the ones round it
+    const edge = new Map(), up = Int32Array.from({ length: m }, (_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+    const look = i => { let e = edge.get(i); if (!e) edge.set(i, e = new Map()); return e; }, isSmall = new Uint8Array(m); for (const i of small) isSmall[i] = 1;
+    for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) {
+      const u = nbr[3 * t + k]; if (u < 0 || of[u] === of[t] || !isSmall[of[t]]) continue;
+      const a = 3 * I[3 * t + k], b = 3 * I[3 * t + (k + 1) % 3], e = look(of[t]); e.set(of[u], (e.get(of[u]) || 0) + Math.hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]));
+    }
+    const now = Array.from(first, t => paint[t]), shown = i => now[i] === LEAVE ? base : now[i]; let gone = 0, any = false; const seen = Math.min(0.01, min / 50);
+    small.sort((a, b) => area[a] - area[b] || a - b);
+    for (const i of small) {
+      const r = root(i); if (r !== i || area[r] >= min) continue;       // it has grown with a neighbour meanwhile
+      const by = new Map(), e = edge.get(i) || new Map();
+      for (const [j, l] of e) { const q = root(j); if (q !== i) by.set(shown(q), (by.get(shown(q)) || 0) + l); }
+      let best = -1, bl = 0; for (const [c, l] of by) if (l > bl + 1e-9 || (Math.abs(l - bl) <= 1e-9 && c < best)) { bl = l; best = c; }
+      if (best < 0) continue;
+      // it joins every spot of that colour it touches; the biggest of them carries on
+      const same = [...new Set([...e.keys()].map(root))].filter(q => q !== i && shown(q) === best); let big = same[0]; for (const q of same) if (area[q] > area[big]) big = q;
+      any = true; if (area[i] >= seen) gone++;
+      for (const q of [i, ...same]) if (q !== big) { up[q] = big; area[big] += area[q]; const f = edge.get(q); if (f && area[big] < min) { const g = look(big); for (const [j, l] of f) g.set(j, (g.get(j) || 0) + l); } }
+    }
+    if (any) for (let t = 0; t < n; t++) { const c = shown(root(of[t])); if (c !== col(t)) paint[t] = c; }
+    return gone;
+  }
+  // the six ways to lay a model down (parts as in layerSlots): for each, how to turn it, the colour changes, the size, what hangs over (mm²)
+  // and what stands on the bed (mm²)
+  const LAY = [["now", [1,0,0, 0,1,0, 0,0,1]], ["back", [1,0,0, 0,0,1, 0,-1,0]], ["face", [1,0,0, 0,0,-1, 0,1,0]], ["left", [0,-1,0, 1,0,0, 0,0,1]], ["right", [0,1,0, -1,0,0, 0,0,1]], ["over", [1,0,0, 0,-1,0, 0,0,-1]]];
+  function layWays(parts, h) {
+    h = Math.max(0.02, +h || 0.2);
+    return LAY.map(([k, R]) => {
+      const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity], up = [R[3], R[4], R[5]];
+      const list = parts.map(p => {
+        const P = p.pos, Q = new Float32Array(P.length);
+        for (let i = 0; i < P.length; i += 3) for (let j = 0; j < 3; j++) { const v = R[3 * j] * P[i] + R[3 * j + 1] * P[i + 1] + R[3 * j + 2] * P[i + 2]; Q[i + j] = v; if (v < mn[j]) mn[j] = v; if (v > mx[j]) mx[j] = v; }
+        return { pos: Q, idx: p.idx, paint: p.paint, slot: p.slot };
+      });
+      let over = 0, foot = 0;
+      for (const p of list) {
+        const P = p.pos, I = p.idx; for (let i = 1; i < P.length; i += 3) P[i] -= mn[1];
+        for (let t = 0; t < I.length; t += 3) {
+          const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+          const ny = uz * vx - ux * vz, l = Math.hypot(uy * vz - uz * vy, ny, ux * vy - uy * vx); if (!(l > 0) || ny / l > -0.7072) continue;
+          if (Math.max(P[a + 1], P[b + 1], P[c + 1]) < 1.5 * h) foot += l / 2; else over += l / 2;
+        }
+      }
+      return { k, R, up, changes: colourChanges(layerSlots(list, h)).changes, size: [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]], over, foot };
+    });
   }
   // ---- colour from photos ----
   // A plain model and a coloured photo of the same model: the photo is lined up with the model's
@@ -6225,6 +6312,45 @@
     const out = [];
     for (const c of pal) { const d = out.find(q => q.keys.some(a => c.keys.some(b => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < (min || 5)))); if (d) d.keys = d.keys.concat(c.keys).slice(0, 24); else out.push(Object.assign({}, c, { keys: c.keys.slice() })); }
     return out;
+  }
+  // light and shade of one paint? (the same tests as photoPalette's)
+  function sameShade(p, q) {
+    const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }, a = p.map(lin), b = q.map(lin), r = a.map((v, c) => (v + 0.01) / (b[c] + 0.01)), R = (r[0] + r[1] + r[2]) / 3;
+    if (R > 0.3 && R < 1 / 0.3 && r.every(v => Math.abs(v / R - 1) < 0.22)) return true;
+    const A = a[0] + a[1] + a[2] + 1e-6, B = b[0] + b[1] + b[2] + 1e-6, x = a.map(v => v / A), y = b.map(v => v / B), strong = v => Math.max(...v) - Math.min(...v) > 0.25;
+    return strong(x) && strong(y) && Math.abs(x[0] - y[0]) + Math.abs(x[1] - y[1]) + Math.abs(x[2] - y[2]) < 0.1 && Math.min(A, B) > 0.08 * Math.max(A, B);
+  }
+  // the small things a palette left out (photoPalette gives nothing under 0.4% a colour of its own): patches clearly unlike every colour in it and big
+  // enough to print, the most striking first, while there is room for them among k colours, or two colours near each other can share one
+  function paletteDetails(topo, rgb, pal, k) {
+    const n = topo.n, nbr = topo.nbr, K = keysOf(rgb, n), d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), at = t => [K[3 * t], K[3 * t + 1], K[3 * t + 2]];
+    // how unlike every colour of the palette one is; a palette colour is known by what it prints as, not by its keys: those hold what it swallowed
+    const key = c => photoKey(...srgbToLab(...c)); let memo = new Map(), mine = pal.map(c => key(c.rgb));
+    const off = c => { const id = (c[0] >> 1) << 14 | (c[1] >> 1) << 7 | (c[2] >> 1); let m = memo.get(id); if (m === undefined) { const q = key(c); m = Infinity; pal.forEach((p, i) => { m = Math.min(m, sameShade(c, p.rgb) ? 0 : d3(q, mine[i])); }); memo.set(id, m); } return m; };
+    const min = Math.min(0.8, 0.0002 * topo.total), seen = new Uint8Array(n), found = [], stack = [];
+    for (let s = 0; s < n; s++) {
+      if (seen[s]) continue; const q = at(s); if (off([rgb[3 * s], rgb[3 * s + 1], rgb[3 * s + 2]]) < 22) { seen[s] = 1; continue; }
+      let a = 0; const sum = [0, 0, 0]; seen[s] = 1; stack.push(s);
+      while (stack.length) { const t = stack.pop(), w = topo.area[t]; a += w; for (let j = 0; j < 3; j++) sum[j] += w * rgb[3 * t + j]; for (let j = 0; j < 3; j++) { const u = nbr[3 * t + j]; if (u >= 0 && !seen[u] && d3(at(u), q) < 12) { seen[u] = 1; stack.push(u); } } }
+      if (a < min) continue;
+      const c = sum.map(v => v / a), e = key(c), g = found.find(x => d3(x.key, e) < 15);
+      if (g) { g.rgb = g.rgb.map((v, j) => (v * g.area + c[j] * a) / (g.area + a)); g.area += a; g.key = key(g.rgb); } else found.push({ rgb: c, key: e, area: a });
+    }
+    pal = pal.map(c => Object.assign({}, c, { keys: c.keys.slice() }));
+    for (const g of found) g.much = g.area * off(g.rgb);
+    found.sort((a, b) => b.much - a.much);
+    for (const g of found.slice(0, 16)) {
+      memo = new Map(); mine = pal.map(c => key(c.rgb)); const d = off(g.rgb); if (d < 22) continue;
+      if (pal.length >= k) {
+        let bi = -1, bj = -1, bd = Math.min(20, d / 2);
+        for (let i = 0; i < pal.length; i++) for (let j = i + 1; j < pal.length; j++) { const e = d3(mine[i], mine[j]); if (e < bd) { bd = e; bi = i; bj = j; } }
+        if (bi < 0) continue;
+        pal[bi].share += pal[bj].share; pal[bi].keys = pal[bi].keys.concat(pal[bj].keys).slice(0, 24); pal.splice(bj, 1);
+      }
+      for (const c of pal) { const left = c.keys.filter(e => d3(e, g.key) > 12); if (left.length) c.keys = left; }
+      pal.push({ rgb: g.rgb.map(Math.round), share: g.area / topo.total, keys: [g.key] });
+    }
+    return pal;
   }
   // which palette colour each triangle takes, then passes of "the colour most of its neighbours have"
   // (by area) to clear single stray triangles
@@ -9239,7 +9365,7 @@
     seededRandom, jigsawGrid, jigsawCut, jigsawEdge, jigsawPiece, jigsawSVG, jigsawCutLines, ringField, ringDistance, outlineBand, strokeText,
     gridAround, heightSheet,
     meshEditor, meshTopology, paintCode, paintDecode, triangleGrid, paintHeights, stripeCuts, paintStripes, paintDirection, gradientCuts, gradientLayers, paintGradient, paintSwap, meshShells, paintShells,
-    EdgeMap, paintMesh, meshRegions, paintRegions, paintNoise, paintPictureWrap, paintCurvature, curvatureClasses, calmColours, palApart, meshParts, partClosed, partScore, partStops, partGuess, partHas, partNode, partSpot, partTris, partShape, partTwins, partSplit, partColours, labelValues, valuesInside, nearestFace, layerSlots, pauseColours, colourChanges, paintBrush, brushTris, strokeField, strokeTris, paintStroke, areaField, pictureUV, pictureWrapUV, pictureFields, symmetryCopies, areaTris, paintFill, fillTris, paintPicture, parseOBJ, parse3MFModel,
+    EdgeMap, paintMesh, meshRegions, paintRegions, paintNoise, paintPictureWrap, paintCurvature, curvatureClasses, calmColours, palApart, paletteDetails, changesWith, paintTidy, layWays, meshParts, partClosed, partScore, partStops, partGuess, partHas, partNode, partSpot, partTris, partShape, partTwins, partSplit, partColours, labelValues, valuesInside, nearestFace, layerSlots, pauseColours, colourChanges, paintBrush, brushTris, strokeField, strokeTris, paintStroke, areaField, pictureUV, pictureWrapUV, pictureFields, symmetryCopies, areaTris, paintFill, fillTris, paintPicture, parseOBJ, parse3MFModel,
     PHOTO_CAMS, PHOTO_ANGLES, photoCam, photoXY, photoRef, photoUV, PHOTO_K_MAX, srgbToLab, photoMask, photoModelMask, photoView, photoPalette, photoClasses, photoRaster, photoFit, photoFitCloseness, photoFitFull, photoFitClosenessSteps, photoFitFullSteps, paintFromPhotos, photoBend, photoBendApply, graphCut, cheapestLabels, photoLight, photoUnshade, photoLitBy, photoTriNormals, meshBVH, bvhRaycast,
     samInput, samPrompt, samMask, maskRLE, maskFromRLE, photoMaskTris,
     photoNetInput, photoNetOutput, photoMaskFromMap, keepFigure, cutoutWithMap, edgeOpacity, pictureBackground, cutoutByColour, plateColour, cutoutCombine, photoFixMap, photoFixMask,

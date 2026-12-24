@@ -83,6 +83,16 @@ const coloured = ({ f, T, cls }, grain, plain) => {
   const red = share(calm, few)[few.findIndex(c => c.rgb[1] < 100)], want = (1 - Math.sqrt(1 - 0.16)) / 2;
   check(pal.length === 4 && few.length === 2, "a cream ball with a red patch opens in two filaments, not four", `${pal.length} → ${few.length}`); check(Math.abs(red / want - 1) < 0.12, "and the patch keeps its size", `${pct(red)} of the ball, drawn as ${pct(want)}`);
   const near = [{ rgb: [1, 1, 1], keys: [[10, 0, 0]] }, { rgb: [2, 2, 2], keys: [[13, 0, 0]] }, { rgb: [3, 3, 3], keys: [[16, 0, 0]] }]; check(C.palApart(near).length === 1 && near[0].keys.length === 1 && C.palApart([near[0], { rgb: [9, 9, 9], keys: [[16, 0, 0]] }]).length === 2, "two you can tell apart stay two, and the list given is left as it was"); }
+{ // small things: a mouth and two eyes on a face, on a sheet of half-millimetre triangles with colours at the corners; with and without a grainy texture
+  const step = 0.5, W = 120, H = 80, rnd = C.seededRandom(11), make = (dots, noise) => { const pos = [], idx = [], col = [], at = (i, j) => j * (W + 1) + i;
+    for (let j = 0; j <= H; j++) for (let i = 0; i <= W; i++) { const x = i * step, z = j * step; let c = [242, 240, 230]; pos.push(x, 0, z); for (const [a, b, r, q] of dots) if (Math.hypot(x - a, z - b) < r) c = q; const g = noise * (rnd() - 0.5); col.push(c.map(v => Math.max(0, Math.min(255, v + g)))); }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) idx.push(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j), at(i + 1, j + 1), at(i, j + 1));
+    const s = { pos: Float32Array.from(pos), idx: Uint32Array.from(idx) }, T = C.meshTopology(s), rgb = C.calmColours(T, C.modelTriColours(s, null, s, { cc: idx.flatMap(v => col[v]), tex: [] })), pal = C.paletteDetails(T, rgb, C.palApart(C.modelPalette(T, rgb, 4)), 4), lab = C.modelColourLabels(T, rgb, pal, 2);
+    return { pal, area: c => { const k = pal.findIndex(p => Math.hypot(...p.rgb.map((v, i) => v - c[i])) < 45); let a = 0; if (k >= 0) for (let t = 0; t < T.n; t++) if (lab[t] === k) a += T.area[t]; return a; } }; };
+  const skin = [240, 190, 150], red = [194, 46, 31], black = [20, 20, 20], face = r => [[30, 20, 15, skin], [25, 24, r, black], [35, 24, r, black], [30, 14, 2, red]];
+  for (const r of [1, 0.7]) { const f = make(face(r), 0), eyes = 2 * Math.PI * r * r; check(f.pal.length === 4 && Math.abs(f.area(red) / 12.6 - 1) < 0.3 && f.area(black) > 0.5 * eyes, `a face's mouth and its eyes, ${2 * r} mm across, keep their colours`, `mouth ${f.area(red).toFixed(1)} of 12.6 mm², eyes ${f.area(black).toFixed(1)} of ${eyes.toFixed(1)}`); }
+  const g = make(face(1), 40); check(g.pal.length <= 5 && g.area(red) > 7, "on a grainy texture too", `${g.pal.length} colours, mouth ${g.area(red).toFixed(1)} mm²`);
+  const plain = make([[30, 20, 15, skin]], 60); check(plain.pal.length === 2, "and grain alone takes no filament", `${plain.pal.length} colours`); }
 
 console.log("\nsmooth borders between parts");
 { const { f, T, cls, R, area, own } = figures[0], p = f.names.indexOf("left arm"), S = C.partStops(R, own[p][own[p].length >> 1]), v1 = S.map(s => iouOf(T, cls, area[p], C.partTris(R, T, s.node), p)), g = S[v1.indexOf(Math.max(...v1))], lab = new Uint8Array(T.n); for (const t of C.partTris(R, T, g.node)) lab[t] = 1;

@@ -671,6 +671,7 @@ GLB files are measured in metres; the app turns them into millimetres. A model t
 - **Colour fade**: one filament fading into another, layer by layer.
 - **Stripes**, **tops and sides**, **separate pieces**, **smooth areas** split at sharp edges.
 - **Edges and hollows**: ridges in one colour and hollows in another, for worn paint, stone and wood.
+- **Clean up specks**: spots smaller than you choose take the colour around them. Good after a photo or a model's own colours.
 - **A picture**, projected through the model, wrapped round it like a label, or over it like a map on a globe.
 - **Random blobs**, for camouflage or planets.
 - **From a photo of the model**: drop a photo of a real figure and the app lines it up and colours the model from it. If the background is busy, **Find the figure with AI** (a one-time download of about 19 MB) finds it for you. If the AI finds no clear figure in a photo, the outline found by its colours stays, and the card says so.
@@ -736,6 +737,13 @@ Keys **1** to **8** pick a filament, **−** and **+** (or **[** and **]**) make
 
 ![The same strokes on coarse triangles: jagged on the left, smooth with Sharp edges on the right](docs/images/paint-sharp.jpg)
 
+
+**Fewer colour changes.** Every change of filament flushes some of it and takes about a minute, layer after layer. The **Layers and colour changes** page counts them and offers what would save the most, each with a button and what it saves:
+
+- a colour that hardly shows but costs a lot goes into a colour beside it;
+- **Look for more ways to save** tries the model without its smallest specks and laid down the other ways. A sign with its picture on the front takes a few changes lying on its back and hundreds standing. If more would hang over and need support, it says so.
+
+When no layer has more than one colour it says that too: such a print needs no AMS, only a new spool at the heights it lists. Undo (Ctrl+Z) takes any of these back.
 
 The paint goes into the 3mf files as slicer paint, so there is nothing to paint again in Bambu Studio, OrcaSlicer or PrusaSlicer.
 
@@ -859,7 +867,7 @@ On a Mac, use Cmd instead of Ctrl.
 - **Bobble heads**: print the spring in TPU. The head prints standing on the flat under its chin: since 0.64.2 it's **shaped to print** underneath (a cone under the chin, a skirt under a cap's brim), so it needs no support; choose **Round** under **Head extras** for a perfectly round head, with support. The weight pocket in the base has a pointed roof, so the body needs none either.
 - **Mains boxes**: use a certified, enclosed power supply module, earth the inlet and print in PETG or ASA.
 - **Cookie cutters**: PETG, two walls, no infill. Wash by hand.
-- **Colour changes cost filament.** A picture with many small colour areas across many layers flushes a lot of filament on an AMS. The Paint tab's Layers page shows how much before you print.
+- **Colour changes cost filament.** A picture with many small colour areas across many layers flushes a lot of filament on an AMS. The Paint tab's Layers page shows how much before you print, and what would save the most.
 
 ## 13. When something goes wrong
 

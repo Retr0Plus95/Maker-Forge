@@ -132,6 +132,9 @@ const check = (ok, what, detail) => { console.log(`  ${ok ? "ok  " : "FAIL"} ${w
     await start("Name keychain"); MF.state.base.nameplate.text = "Anna"; await start("Double-sided tag"); check(MF.state.base.nameplate.text === "Anna", "the name you typed comes along");
     const c0 = MF.state.slots.map(s => s.hex).join(); await start("Phone case"); const c1 = MF.state.slots.map(s => s.hex).join(); await start("Gear pair");
     check(c1 !== c0 && MF.state.slots[0].name !== "Black TPU", "a quick start's own colours leave with it", `${c0} → ${c1} → ${MF.state.slots.map(s => s.hex).join()}`);
+    for (let i = 0; i < 200 && !MF.print; i++) await sleep(20); await sleep(150);
+    const own = MF.checks.list.find(l => /doesn't use/.test(l.t)), pill = document.querySelector("#checkPill");
+    check(own && own.k === "ok" && /^Ready to print/.test(pill.textContent) && pill.className === "pill", "a loaded filament the design doesn't use is said, not counted as something to check", `${own && own.t}; ${pill.textContent}`);
   }
 
   console.log(fails ? `\n${fails} failed` : "\nall passed");

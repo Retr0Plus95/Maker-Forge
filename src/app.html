@@ -14208,7 +14208,8 @@ function runChecks(){
     list.push({ k:"warn", t:"A colour layer is under two layers thick", s:`At ${P.layer} mm layers, colours thinner than ${(P.layer*2).toFixed(2)} mm look patchy.` });
   if (modelParts.length){ if (printFresh()) list.push(...printChecks(printInfo)); else schedulePrintability(); }
   const unused = state.slots.map((s,i)=>i).filter(i=>!usedSlots.has(i));
-  if (unused.length) list.push({ k:"warn", t:"Unused filaments", s:`Slot${unused.length>1?"s":""} ${unused.map(i=>i+1).join(", ")} are not used. Remove them to avoid pointless filament changes.` });
+  // a filament nothing prints with costs no change and no time: said, not warned about (Session 99; it made most plain designs say "1 to check")
+  if (unused.length) list.push({ k:"ok", t:unused.length > 1 ? "Filaments this design doesn't use" : "A filament this design doesn't use", s:`Slot${unused.length > 1 ? "s" : ""} ${unused.map(i=>i+1).join(", ")}. No change and no time is spent on ${unused.length > 1 ? "them" : "it"}; remove ${unused.length > 1 ? "them" : "it"} under Colours if you like.` });
 
   const rows = state.slots.map((s,i)=>{
     const matd = (MATERIALS[s.mat]||MATERIALS.PLA).d, cm3 = vols[i]/1000, grams = cm3*matd;

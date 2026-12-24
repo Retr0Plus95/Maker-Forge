@@ -21,6 +21,7 @@ A cleaner Maker Forge, sorted by what things are for. And things for the house: 
 
 **Better**
 - The view's tools have names: View, Turn over, Measure, Cut open, Show, Picture. The size and what needs checking are always in sight.
+- **Ready to print** means it: a filament you have loaded but don't use no longer counts as something to check. It costs nothing.
 - **Reset this section** puts ticks back too, not only sliders. **Start this object over** goes back to how the quick start began.
 - On a phone the settings, the groups and the model have more room.
 

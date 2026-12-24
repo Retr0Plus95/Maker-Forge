@@ -10869,7 +10869,7 @@ function helperMain(){
         }
         r = { lights, shaded, lab, info }; tr = shaded.filter(Boolean).map(q => q.buffer).concat(lab ? [lab.buffer] : []);
       }
-      else if (fn === "parts"){ r = PRCore.meshParts(args[0], args[1]); tr = Object.values(r).filter(v => ArrayBuffer.isView(v)).map(v => v.buffer); }
+      else if (fn === "parts"){ r = PRCore.meshParts(args[0], args[1], args[2]); tr = Object.values(r).filter(v => ArrayBuffer.isView(v)).map(v => v.buffer); }
       else if (fn === "paintMesh"){ r = PRCore.paintMesh(...args); const all = o => Object.values(o).flatMap(v => ArrayBuffer.isView(v) ? [v.buffer] : v && typeof v === "object" ? all(v) : []); tr = [...new Set(all(r))]; }
       else if (fn === "ping") r = "pong";
       else throw new Error("no such job: " + fn);
@@ -12306,7 +12306,7 @@ function photoLabels(pc, o){
   if (views.length && o.pal.length){
     const tmp = new Uint8Array(n).fill(PAINT_LEAVE);
     info = C.paintFromPhotos(pc.solid, pc.topo, tmp, views, { slots:o.pal.map((_, i) => i), fill:o.fill, speck:o.speck, smooth:o.smooth, shape:o.shape !== false,
-      parts:o.parts === true && o.shape !== false && o.fill ? (partCanon(pc).solid === pc.solid ? partsOf(pc) : null) || C.meshParts(pc.solid, pc.topo) : null });
+      parts:o.parts === true && o.shape !== false && o.fill ? (partCanon(pc).solid === pc.solid && !pc.colourOf ? partsOf(pc) : null) || C.meshParts(pc.solid, pc.topo) : null });
     for (let t=0;t<n;t++) if (tmp[t] !== PAINT_LEAVE) lab[t] = tmp[t];
   }
   r = { lab, info, views:views.length, pal:o.pal.length };
@@ -12479,6 +12479,7 @@ function runPaintOps(p, pc, ops, B, from){
     else if (o.k === "dir") C.paintDirection(topo, paint, { up:S(o.up), side:S(o.side), down:S(o.down), angle:o.angle });
     else if (o.k === "gradient") C.paintGradient(topo, paint, { from:+o.from, to:+o.to, layer:o.layer || state.printer.layer || 0.2, a:S(o.a), b:S(o.b), below:o.ends !== false, above:o.ends !== false, max:300 });
     else if (o.k === "swap"){ if (paintSlotOk(o.from) && paintSlotOk(o.to)) C.paintSwap(paint, o.from, o.to, p.slot); }
+    else if (o.k === "tidy") C.paintTidy(pc.solid, topo, paint, p.slot, +o.min || 1);
     else if (o.k === "shells") C.paintShells(topo, paint, (o.slots||[]).map(S));
     else if (o.k === "regions") C.paintRegions(topo, paint, { angle:o.angle, slots:(o.slots||[]).map(S), minArea:4 });
     else if (o.k === "noise") C.paintNoise(topo, paint, { slots:(o.slots||[]).map(S), scale:o.scale, seed:o.seed });
@@ -12585,7 +12586,7 @@ const opCopies = o => o.copies || (o.k === "fill" ? C.symmetryCopies([o.p], o.n 
 const spotCopies = (p, q, facing, o) => p.own ? ownCopies(p, Object.assign({}, o, ownTag(p)), [toOwn(p, q)], facing) : C.symmetryCopies([q], facing, o.mirror, o.radial);
 
 /* ---- the parts of a model (Session 98) ----
-   C.meshParts groups the model into a tree of possible parts (an eye in a face in a head), from its shape alone. A painted part
+   C.meshParts groups the model into a tree of possible parts (an eye in a face in a head), from its shape, and from its own colours when it came with any (canonColours). A painted part
    is remembered by a spot on it and its share of the model's surface, not by triangles: at = [[x,y,z, nx,ny,nz, share, model part], …].
    Everything is worked out on pc.canon, the mesh at normal detail before any cut (pc itself, mostly), then handed on to
    the finer mesh and to the one cut along the paint's edges. Past partsHelperMin triangles the helper thread finds the
@@ -12596,15 +12597,31 @@ function partsOf(pc){
   const c = partCanon(pc); if (c.parts) return c.parts;
   if (!partsNow && !c.onPage && c.topo.n >= partsHelperMin){
     if (c.job) return null;
-    const q = c.topo; c.job = onHelper("parts", [{ pos:c.solid.pos, idx:c.solid.idx }, { n:q.n, total:q.total, cen:q.cen, nrm:q.nrm, area:q.area, nbr:q.nbr }]);
-    if (c.job){
+    const q = c.topo, job = c.job = onHelper("parts", [{ pos:c.solid.pos, idx:c.solid.idx }, { n:q.n, total:q.total, cen:q.cen, nrm:q.nrm, area:q.area, nbr:q.nbr }, canonColours(pc, c)]);
+    if (job){
       partJobsOut++;
-      c.job.then(R => { c.parts = c.parts || R; }).catch(err => { c.tries = (c.tries || 0) + 1; if (!/replaced/.test(err.message) || c.tries > 3) c.onPage = true; })
-        .finally(() => { c.job = null; partJobsOut--; if (paintOps().some(opUsesParts)) repaint(true); paintDock(); });
+      job.then(R => { if (c.job === job) c.parts = c.parts || R; }).catch(err => { c.tries = (c.tries || 0) + 1; if (!/replaced/.test(err.message) || c.tries > 3) c.onPage = true; })
+        .finally(() => { if (c.job === job) c.job = null; partJobsOut--; if (paintOps().some(opUsesParts)) repaint(true); paintDock(); });
       return null;
     }
   }
-  return c.parts = C.meshParts(c.solid, c.topo);
+  return c.parts = C.meshParts(c.solid, c.topo, canonColours(pc, c));
+}
+// the colours a model came with (Session 100), one for each triangle of the mesh its parts are found on; null when it has none
+function canonColours(pc, c){
+  const b = pc.base || pc, own = b.colourOf; if (!own) return null;
+  if (!c.rgb){
+    let src = b.src || null; if (c.map){ src = new Int32Array(c.topo.n); for (let t=0;t<c.map.length;t++) src[c.map[t]] = b.src ? b.src[t] : t; }
+    c.rgb = C.modelTriColours(c.solid, src, own.solid, modelColourData(own.ic));
+  }
+  return c.rgb;
+}
+// a mesh is kept by its shape: when a model of the same shape comes with other colours, what was made from the old ones goes
+function ownColours(p, pc){
+  if (p.importColour ? pc.colourOf && pc.colourOf.ic === p.importColour : !pc.colourOf) return;
+  pc.colourOf = p.importColour ? { ic:p.importColour, solid:p.solid0 || p.solid } : null;
+  pc.modelRgb = pc.modelCalm = pc.model = pc.cutAt = pc.masks = pc.sharp = pc.live = pc.painted = null; p.paintSig = null;
+  if (pc.canon) pc.canon.parts = pc.canon.rgb = pc.canon.nodes = pc.canon.masks = pc.canon.split = pc.canon.job = null;
 }
 const partKey = at => JSON.stringify(at), partLayerKey = o => "all:" + JSON.stringify([o.count, o.slots, o.turn || 0]);
 const keepFew = (map, k, v, max) => { map.set(k, v); if (map.size > max) map.delete(map.keys().next().value); return v; };
@@ -12760,7 +12777,7 @@ function paintPlan(ops, targets){
   return { targets, L, cuts, E1:partsEdge, key:(isFinite(L) ? L.toFixed(3) : "-") + "|" + cuts.join(",") };
 }
 // steps whose paint follows from themselves and the mesh alone (a photo or a picture can still arrive or change)
-const STEPS_ALONE = new Set(["brush","fill","part","parts","area","swap","height","stripes","dir","gradient","shells","regions","noise"]);
+const STEPS_ALONE = new Set(["brush","fill","part","parts","area","swap","tidy","height","stripes","dir","gradient","shells","regions","noise"]);
 const solidFacts = new WeakMap(), factsOf = s => { let f = solidFacts.get(s); if (!f) solidFacts.set(s, f = { b:C.solidBounds(s), area:null }); return f; };
 const solidArea = s => { const f = factsOf(s); if (f.area == null){ const P = s.pos, I = s.idx; let a = 0; for (let i=0;i<I.length;i+=3){ const p = 3*I[i], q = 3*I[i+1], r = 3*I[i+2], ux = P[q]-P[p], uy = P[q+1]-P[p+1], uz = P[q+2]-P[p+2], vx = P[r]-P[p], vy = P[r+1]-P[p+1], vz = P[r+2]-P[p+2]; a += Math.hypot(uy*vz-uz*vy, uz*vx-ux*vz, ux*vy-uy*vx)/2; } f.area = a; } return f.area; };
 // can this step reach this part at all? (by boxes: a yes may still paint nothing)
@@ -12795,7 +12812,7 @@ function applyPaint(repaintOnly){
   modelParts.forEach(p => {
     const target = targets.includes(p);
     // the steps that fall on this part (Session 100: a part nothing is painted on, and the brush has not been on, stays as it was built)
-    let mine = target ? ops.map(o => opFor(p, o)).filter(o => o && opTouches(p, o)) : []; if (mine.every(o => o.k === "swap" && o.from !== p.slot)) mine = [];
+    let mine = target ? ops.map(o => opFor(p, o)).filter(o => o && opTouches(p, o)) : []; if (mine.every(o => o.k === "tidy" || (o.k === "swap" && o.from !== p.slot))) mine = [];
     if (!p.importPaint && !mine.length && !(target && paintPrepared && (targets.length === 1 || paintAsked.has(p.solid0)))){
       if (p.paint){ p.solid = p.solid0; p.paint = null; p.paintSig = null; if (p.geom !== baseGeom) p.geom.dispose(); p.geom = solidToGeometry(p.solid); geomChanged = true; }
       p.pc = null; if (target) count({ tris:p.solid0.idx.length/3, painted:0, area:{ [p.slot]:solidArea(p.solid0) } });
@@ -12807,6 +12824,7 @@ function applyPaint(repaintOnly){
       if (hit){ pc = hit; paintByContent.delete(ck); paintByContent.set(ck, hit); paintCache.set(p.solid0, pc); }
       else keepFine(p.solid0, pc = Object.assign(C.paintMesh(p.solid0, L, E1, target ? cuts : [], PAINT_MAX_TRIS), { key, grid:null }), target);
     }
+    ownColours(p, pc);
     let use = pc;
     let sk = state.paint.sharp !== false && target ? sharpKey(mine) : "";
     if (sk && mine.some(opUsesParts) && !partsOf(pc)) sk += "|parts to come";      // cut again once the helper has found them
@@ -13537,6 +13555,13 @@ async function exactModel(){
   while (busy) await new Promise(r => setTimeout(r, 30));
   clearTimeout(timer); clearTimeout(exactTimer);          // a rough build that finished meanwhile armed its exact one again
   if (modelRough || rebuildPending){ rebuildPending = false; await rebuildAll(false); }
+}
+// builds what is set now and returns when that model is there. rebuildAll alone, during another build, only asks for one more and returns at once:
+// a coloured model opened just then came in without its colours (v0.73.3)
+async function buildNow(resetItems){
+  while (busy){ queued = true; await new Promise(r => setTimeout(r, 10)); }
+  clearTimeout(timer); clearTimeout(exactTimer); rebuildPending = false;
+  await rebuildAll(resetItems);
 }
 async function rebuildAll(resetItems, mode){
   if (busy){ queued = true; return new Promise(r => buildWaiters.push(r)); }      // done when the build after this one is
@@ -19537,7 +19562,7 @@ function removeSlot(i){
 const PAINT_METHODS = [
   ["model","The model's own colours","For a model that comes with colours, like one from an AI model maker (a GLB, or an OBJ with its colours or pictures): its colours, in your filaments."],
   ["photo","From a photo of the model","Got a coloured photo of this model? Drop it here: it is lined up with the model and its colours go on, the hidden sides too."],
-  ["parts","Parts of the model","Finds the arms, the ears, the boots from the shape alone and gives each its own colour, matching parts the same one. Then click any part to change it."],
+  ["parts","Parts of the model","Finds the arms, the ears, the boots from the shape, and from its own colours if the model came with any, and gives each a colour, matching parts the same one. Then click any part to change it."],
   ["height","Height bands","Bands of colour from the bottom up, like layers of a cake. The edges are cut straight into the model."],
   ["gradient","Colour fade","Two filaments fade into each other up the model, one layer at a time: sunsets, oceans, flames."],
   ["stripes","Stripes","A colour that repeats every few millimetres up the model, like a candy cane."],
@@ -19547,17 +19572,19 @@ const PAINT_METHODS = [
   ["picture","From a picture","Shines a picture from the Art tab through the model, like a projector, in your loaded filaments."],
   ["noise","Random blobs","Soft random patches: camouflage, marble, stone. Shuffle until you like it."],
   ["curve","Edges and hollows","Ridges and edges in one colour, hollows and cracks in another: worn paint, stone, wood, dirt in the gaps."],
-  ["swap","Swap a colour","Every part of the model in one colour changes to another. Quick recolouring after painting."]
+  ["swap","Swap a colour","Every part of the model in one colour changes to another. Quick recolouring after painting."],
+  ["tidy","Clean up specks","Spots too small to see or to print take the colour around them. Good after a photo or a model's own colours: fewer colour changes too."]
 ];
-const PAINT_OP_NAME = { height:"Height bands", gradient:"Colour fade", swap:"Swap a colour", stripes:"Stripes", dir:"Tops and sides", shells:"Separate pieces", regions:"Smooth areas",
+const PAINT_OP_NAME = { height:"Height bands", gradient:"Colour fade", swap:"Swap a colour", tidy:"Clean up specks", stripes:"Stripes", dir:"Tops and sides", shells:"Separate pieces", regions:"Smooth areas",
   picture:"Picture", noise:"Random blobs", brush:"Brush stroke", fill:"Fill", photo:"From a photo", area:"Box or lasso", curve:"Edges and hollows", model:"The model's own colours", photoarea:"Clicked on a photo", part:"A part", parts:"Parts of the model" };
 function slotChoices(withKeep){ return [...(withKeep ? [["255","Keep as it is"]] : []), ...state.slots.map((s,i)=>[String(i), `${i+1}. ${s.name}`])]; }
 function paintModelHeight(){ const B = modelBoundsOf(modelParts); return isFinite(B.mx[1]) ? Math.max(1, B.mx[1] - Math.min(0, B.mn[1])) : 50; }
 function newPaintOp(k){
   const H = paintModelHeight(), n = Math.min(3, state.slots.length), sl = [...Array(Math.max(2, n)).keys()].map(i => Math.min(i, state.slots.length-1));
-  if (k === "model"){ const o = { k, colours:clamp(Math.round(state.printer.colors || 4), 2, MAX_SLOTS), pal:[], slots:[], use:"model", smooth:true }; modelPickColours(o); return o.pal.length ? o : null; }
+  if (k === "model"){ const o = { k, colours:clamp(Math.round(state.printer.colors || 4), 2, MAX_SLOTS), pal:[], slots:[], use:"model", smooth:true, rims:false }; modelPickColours(o); return o.pal.length ? o : null; }
   if (k === "height") return { k, slots:sl, cuts:sl.slice(1).map((_,i) => +(H*(i+1)/sl.length).toFixed(1)) };
   if (k === "gradient") return { k, a:0, b:Math.min(1, state.slots.length-1), from:+(H*0.25).toFixed(1), to:+(H*0.75).toFixed(1), ends:true };
+  if (k === "tidy") return { k, min:+(1/(modelScale()**2)).toFixed(3) };
   if (k === "swap") return { k, from:0, to:Math.min(1, state.slots.length-1) };
   if (k === "stripes") return { k, slot:Math.min(1, state.slots.length-1), gap:PAINT_LEAVE, from:0, to:+H.toFixed(1), every:Math.max(2, +(H/8).toFixed(1)), width:Math.max(1, +(H/16).toFixed(1)) };
   if (k === "dir") return { k, up:Math.min(1, state.slots.length-1), side:0, down:PAINT_LEAVE, angle:30 };
@@ -19598,6 +19625,7 @@ function paintOpText(o){
   if (o.k === "stripes") return `${nm(o.slot)} every ${o.every} mm`;
   if (o.k === "gradient") return `${nm(o.a)} to ${nm(o.b)}, ${o.from} to ${o.to} mm`;
   if (o.k === "swap") return `${nm(o.from)} becomes ${nm(o.to)}`;
+  if (o.k === "tidy") return `spots under ${o.min} mm²`;
   if (o.k === "dir") return `tops ${nm(o.up)}, sides ${nm(o.side)}, undersides ${nm(o.down)}`;
   if (o.k === "brush") return `${o.slot === PAINT_LEAVE ? "eraser" : nm(o.slot)}, ${+(+o.r).toFixed(2)} mm, ${o.pts.length} points${o.mirror ? ", mirrored" : ""}${o.radial > 1 ? `, ${o.radial} times round` : ""}${o.edge ? ", stops at sharp edges" : ""}${o.in ? ", inside its part" : ""}${paintOnText(o)}`;
   if (o.k === "part") return `${o.slot === PAINT_LEAVE ? "rubbed out" : nm(o.slot)}${o.at.length > 1 ? `, ${o.at.length} parts` : ""}${paintOnText(o)}`;
@@ -19611,6 +19639,74 @@ function paintOpText(o){
   if (o.k === "model") return `${o.pal.length} colours from the model: ${[...new Set(o.slots.filter(s => s !== PAINT_LEAVE))].map(nm).join(", ")}`;
   return (o.slots||[]).map(nm).join(", ");
 }
+/* fewer colour changes (Session 100). Each one says what it saves and is done with a click.
+   First the filaments that cost more than they show: read from the layers' colours alone, so it costs nothing to ask after every stroke */
+function mergeSavers(){
+  const L = lastChecks.layers, A = paintInfo.area; if (!L || L.changes < 8 || !paintOps().length || (state.paint.part ?? -1) !== -1) return [];
+  const used = state.slots.map((s, i) => i).filter(i => L.bits.some(b => b >> i & 1)), lab = state.slots.map(s => C.srgbToLab(...C.hexToRgb(s.hex))), tot = Object.values(A).reduce((a, b) => a + b, 0) || 1, out = [];
+  if (used.length < 2) return [];
+  for (const s of used){
+    const share = (A[s] || 0)/tot, far = t => Math.hypot(lab[s][0]-lab[t][0], lab[s][1]-lab[t][1], lab[s][2]-lab[t][2]);
+    // of the colours it may become, the one that saves most, a near one before a far one
+    let best = null;
+    for (const t of used){
+      const d = far(t); if (t === s || (A[t] || 0) < (A[s] || 0) || !(share <= 0.03 || d <= 12 || (share <= 0.1 && d <= 25))) continue;      // it would be missed
+      const less = L.changes - C.changesWith(L.bits, s, t), good = less*(1 - Math.min(150, d)/200); if (less >= Math.max(4, 0.04*L.changes) && (!best || good > best.good)) best = { from:s, to:t, share, less, good };
+    }
+    if (best) out.push(best);
+  }
+  return out.sort((a, b) => b.less - a.less).slice(0, 3);
+}
+const slotName = s => (state.slots[s] || {}).name || `filament ${s + 1}`;
+const savesText = less => `${Math.round(less*(state.printer.purge ?? 0.4)).toLocaleString()} g and ${fmtTime(less*(state.printer.swap ?? 60))}`;
+const shareText = v => v < 0.001 ? "less than 0.1%" : `${+(100*v).toFixed(v < 0.1 ? 1 : 0)}%`;
+function mergeDo(m){
+  settleHistory();                 // a stroke just before the click stays a step of its own
+  state.paint.ops.push({ k:"swap", from:m.from, to:m.to }); if (paintUI.slot === m.from) paintUI.slot = m.to;
+  paintChanged(); renderTab(); notify(`${slotName(m.from)} is ${slotName(m.to)} now: about ${m.less.toLocaleString()} fewer colour changes. Undo (Ctrl+Z) brings it back.`);
+}
+// then what has to be tried on the model itself, when it is asked for: the specks, and the other ways to lay it down
+const LAY_NAME = { back:"on its back", face:"on its face", left:"on its left side", right:"on its right side", over:"upside down" };
+let tried = { key:"" };
+const triedKey = () => frameKey() + "|" + paintRev + "|" + JSON.stringify([state.printer.layer, state.printer.bed]);
+function trySavers(){
+  const L = lastChecks.layers, h = state.printer.layer || 0.2, sc = modelScale(), list = printedParts(), out = { key:triedKey(), spots:null, way:null }; if (!L) return out;
+  const min = +(1/(sc*sc)).toFixed(3); let spots = 0;
+  const clean = list.map((x, i) => { const p = modelParts[i]; if (!x.paint || !p.pc || (state.paint.part ?? -1) !== -1) return x; const q = Uint8Array.from(p.paint); spots += C.paintTidy(p.pc.solid, p.pc.topo, q, p.slot, min); return { ...x, paint:q }; });
+  if (spots) out.spots = { n:spots, min, less:L.changes - C.colourChanges(C.layerSlots(clean, h)).changes };
+  if (!modelParts.some(p => p.layout || p.plate != null)){
+    const [now, ...ways] = C.layWays(list, h), bed = state.printer.bed || [256,256,256], fits = s => s[1] <= bed[2] && ((s[0] <= bed[0] && s[2] <= bed[1]) || (s[0] <= bed[1] && s[2] <= bed[0]));
+    const good = ways.filter(w => w.changes < 0.8*now.changes && now.changes - w.changes >= 8 && fits(w.size) && w.foot >= 0.5*now.foot).sort((a, b) => a.changes - b.changes || a.over - b.over);
+    // of the ways about as good as the best: the least hanging over (within 1 cm²), then on its back rather than on its face
+    if (good.length){
+      const rank = w => ["back","left","right","over","face"].indexOf(w.k), close = good.filter(q => q.changes <= good[0].changes + 0.1*now.changes), least = Math.min(...close.map(q => q.over));
+      const w = close.filter(q => q.over <= least + 100).sort((x, y) => rank(x) - rank(y))[0]; out.way = { ...w, less:now.changes - w.changes, was:now };
+    }
+  }
+  return out;
+}
+function turnDo(w){
+  settleHistory(); state.model.orient = state.model.orient ? C.mat3Mul(w.R, state.model.orient) : w.R.slice();
+  userMoved = false; refreshScene(); runChecks(); pushHistory(); renderTab();
+  notify(`The model lies ${LAY_NAME[w.k]} now: about ${w.less.toLocaleString()} fewer colour changes. Undo (Ctrl+Z) stands it back.`);
+}
+function saverRow(parent, html, label, fn){ const d = card(parent); d.classList.add("saver"); d.insertAdjacentHTML("beforeend", `<div>${html}</div>`); buttonRow(d, [[label, fn]]); return d; }
+function fewerChanges(p){
+  const L = lastChecks.layers; if (!L || !L.changes) return;
+  p.insertAdjacentHTML("beforeend", `<h3>Fewer colour changes</h3>`);
+  const pz = C.pauseColours(L.bits);
+  if (!pz.mixed && pz.swaps.length <= 12) note(p, `No layer has more than one colour, so this print needs no AMS: any printer can make it, with the spool changed by hand ${pz.swaps.length === 1 ? "once" : pz.swaps.length + " times"} (before the layer at ${pz.swaps.map(w => (w.layer*L.h).toFixed(2)).join(", ")} mm).`);
+  const M = mergeSavers();
+  M.forEach(m => saverRow(p, `<b>${esc(slotName(m.from))}</b> covers ${shareText(m.share)} of the surface and costs about <b>${m.less.toLocaleString()}</b> colour changes: ${savesText(m.less)}.`, `Paint it ${slotName(m.to)}`, () => mergeDo(m)));
+  if (tried.key !== triedKey()){
+    const r = buttonRow(p, [["Look for more ways to save", e => { e.target.textContent = "Trying it out…"; e.target.disabled = true; setTimeout(() => { try { tried = trySavers(); } catch (err){ console.error(err); tried = { key:triedKey(), spots:null, way:null }; } refreshLayersPage(); }, 30); }]]); r.lastChild.id = "saverLook";
+    note(p, "Tries the model without its smallest specks, and laid down the other ways."); return;
+  }
+  const s = tried.spots, w = tried.way;
+  if (s) saverRow(p, `<b>${s.n.toLocaleString()} speck${s.n === 1 ? "" : "s"}</b> of colour ${s.n === 1 ? "is" : "are"} smaller than 1 mm²${s.less >= 1 ? ` and cost${s.n === 1 ? "s" : ""} about <b>${s.less.toLocaleString()}</b> colour changes: ${savesText(s.less)}` : ""}.`, "Clean them away", () => { settleHistory(); state.paint.ops.push({ k:"tidy", min:s.min }); paintChanged(); renderTab(); });
+  if (w) saverRow(p, `Laid down <b>${LAY_NAME[w.k]}</b> it takes about <b>${w.changes.toLocaleString()}</b> colour changes instead of ${w.was.changes.toLocaleString()}: ${savesText(w.less)} less. ${w.over > w.was.over + 50 ? `About ${Math.round((w.over - w.was.over)/100) || 1} cm² more hangs over, so it may need support there.` : "It needs no more support than now."}`, "Turn it", () => turnDo(w));
+  if (!M.length && !s && !w) note(p, "Nothing more to save without changing how it looks: every colour here is needed, and no other way up takes clearly fewer changes.");
+}
 // the colour changes the print has now, and what the last step added (Session 98)
 const costSteps = new Map();                        // colour changes by what they were counted for: this model, printed so, with these steps
 function paintCostText(){
@@ -19623,13 +19719,16 @@ function paintCostText(){
   return `<div class="sub">About <b>${L.changes.toLocaleString()} colour change${L.changes === 1 ? "" : "s"}</b>: ${Math.round(L.grams).toLocaleString()} g flushed and ${fmtTime(L.seconds)} of changing${Math.abs(d) >= 1 ? ` (the last step ${d > 0 ? "added" : "saved"} ${Math.abs(d).toLocaleString()})` : ""}.</div>`;
 }
 function updatePaintSummary(){
-  updatePhotoInfo();
+  updatePhotoInfo(); refreshLayersPage();
   const el = document.getElementById("paintSummary"); if (!el) return;
   const tot = Object.values(paintInfo.area).reduce((a,b)=>a+b, 0);
   if (!paintOps().length){ el.innerHTML = "Nothing painted yet."; return; }
   el.innerHTML = Object.entries(paintInfo.area).sort((a,b)=>b[1]-a[1]).map(([s,a]) =>
     `<span class="pchip"><span class="sw" style="${swatchStyle(+s, (state.slots[s]||{}).hex||"#888")}"></span>${esc((state.slots[s]||{}).name||"")} ${Math.round(100*a/(tot||1))}%</span>`).join("") +
     `<div class="sub">${paintInfo.tris.toLocaleString()} triangles${isFinite(paintInfo.edge) && paintInfo.edge ? `, none longer than ${paintInfo.edge.toFixed(1)} mm` : ""}${paintInfo.capped ? ". The model is big, so the detail was lowered to keep the file small." : "."}</div>` + paintCostText();
+  // a colour that hardly shows but costs a lot: said here, where the painting is done (the rest is on the Layers page)
+  const m = mergeSavers().find(q => q.share <= 0.02 && q.less >= 0.1*lastChecks.layers.changes);
+  if (m){ el.insertAdjacentHTML("beforeend", `<div class="sub">${esc(slotName(m.from))} covers ${shareText(m.share)} and costs about ${m.less.toLocaleString()} of them.</div>`); const r = buttonRow(el, [[`Paint it ${slotName(m.to)}`, () => mergeDo(m)]]); r.lastChild.id = "paintSaver"; }
 }
 function paletteRow(parent){
   const row = document.createElement("div"); row.className = "palette"; row.setAttribute("role","radiogroup"); row.setAttribute("aria-label","Colour to paint with");
@@ -19692,6 +19791,9 @@ function paintOpFields(parent, o){
     numField(parent,{ label:"Fade ends at (mm up)", min:0, max:Math.ceil(H), step:0.2, get:()=>o.to, set:v=>o.to=Math.max(v, o.from + 0.4), onChange:ch });
     checkField(parent, "Solid colours below and above the fade", () => o.ends !== false, v => { o.ends = v; ch(); });
     note(parent, `Each ${state.printer.layer} mm layer in the fade is one filament or the other, so it prints with ${Math.round((o.to - o.from)/(state.printer.layer || 0.2))} colour changes. A 0.12 mm layer height makes the smoothest fade.`);
+  } else if (o.k === "tidy"){
+    numField(parent,{ label:"Clean away spots smaller than (mm²)", min:0.1, max:100, step:0.1, def:1, get:()=>o.min, set:v=>o.min=v, onChange:ch,
+      sub:()=>"A spot of 1 mm² is about as wide as three lines of a 0.4 mm nozzle. Raise it to clean away more." });
   } else if (o.k === "swap"){
     slotSel("Change this colour", () => o.from, v => o.from = v, false);
     slotSel("Into", () => o.to, v => o.to = v, false);
@@ -20096,7 +20198,17 @@ function updatePhotoInfo(){
 }
 // how the colours come out layer by layer: the colour changes, what they waste, and one layer at a time
 const fmtTime = s => s < 90 ? `${Math.round(s)} seconds` : s < 5400 ? `${Math.round(s/60)} minutes` : `${(s/3600).toFixed(1)} hours`;
-function paintLayersPage(p){
+function paintLayersPage(parent){
+  const box = document.createElement("div"); box.id = "layersPage"; parent.appendChild(box); fillLayersPage(box);
+}
+const layersSig = () => JSON.stringify([triedKey(), tried.key, lastChecks.layers && lastChecks.layers.changes, state.printer.colors, state.printer.purge, state.printer.swap, state.slots.map(s => [s.name, s.hex])]);
+// after a stroke or a step the page follows (it kept the count from before until it was opened again, Session 100); not while a number is typed in it
+function refreshLayersPage(){
+  const box = document.getElementById("layersPage"); if (!box || box.dataset.sig === layersSig() || (box.contains(document.activeElement) && document.activeElement.tagName === "INPUT")) return;
+  box.textContent = ""; fillLayersPage(box);
+}
+function fillLayersPage(p){
+  p.dataset.sig = layersSig();
   const L = lastChecks.layers, P = state.printer;
   const again = () => { savePrinterPref(); runChecks(); renderKeepFocus(); };
   if (P.colors <= 1){ note(p, "Your printer is set to load one filament. The Export tab lists the heights to swap the spool by hand. Pick a printer with an AMS or a tool changer on the Colours tab to count colour changes here."); return; }
@@ -20106,7 +20218,9 @@ function paintLayersPage(p){
   c.innerHTML = `<b>About ${L.changes.toLocaleString()} colour change${L.changes === 1 ? "" : "s"}</b> over ${n.toLocaleString()} layers of ${L.h} mm.<br>
     At about ${P.purge ?? 0.4} g and ${P.swap ?? 60} seconds each: about <b>${Math.round(L.grams).toLocaleString()} g of filament wasted</b> and ${fmtTime(L.seconds)} of changing.
     <div class="sub">The busiest layer, ${(L.at * L.h + L.h/2).toFixed(1)} mm up, uses ${L.busiest} filaments: ${esc(names(L.bits[L.at]).join(", "))}.</div>`;
-  if (L.changes > n * 1.5) note(p, "Fewer changes save filament and time: keep small details to a few layers, line colour bands up with the layers (Height bands → Line up with the layers), or change a colour that barely shows into its neighbour (Recolour).");
+  fewerChanges(p);
+  if (L.changes > n * 1.5) note(p, "Also: keep small details to a few layers, and line colour bands up with the layers (Height bands → Line up with the layers).");
+  p.insertAdjacentHTML("beforeend", `<h3>One layer at a time</h3>`);
   if (paintUI.layerZ == null || paintUI.layerZ > n * L.h) paintUI.layerZ = +(L.at * L.h + L.h/2).toFixed(3);
   const layerOf = z => clamp(Math.floor(z / L.h), 0, n - 1);
   numField(p,{ label:"Look at the layer at (mm)", min:0, max:+(n * L.h).toFixed(2), step:L.h, noReset:true, get:()=>paintUI.layerZ, set:v=>paintUI.layerZ = v,
@@ -20621,16 +20735,19 @@ function modelPickColours(o){
   const p = colouredPart(); if (!p){ o.pal = []; o.slots = []; return; }
   const src = p.solid0 || p.solid, ic = p.importColour;
   if (!ic._rgb || ic._rgbOf !== src){ ic._rgb = C.modelTriColours(src, null, src, modelColourData(ic)); ic._rgbOf = src; ic._topo = C.meshTopology(src); }
-  o.pal = C.modelPalette(ic._topo, ic._rgb, o.colours).map(c => ({ rgb:c.rgb, keys:c.keys.map(k => k.map(x => +x.toFixed(2))) }));
+  if (o.rims === false && ic._calmOf !== ic._rgb){ ic._calm = C.calmColours(ic._topo, ic._rgb); ic._calmOf = ic._rgb; }
+  o.pal = (o.rims === false ? C.paletteDetails(ic._topo, ic._calm, C.palApart(C.modelPalette(ic._topo, ic._calm, o.colours)), o.colours) : C.modelPalette(ic._topo, ic._rgb, o.colours)).map(c => ({ rgb:c.rgb, keys:c.keys.map(k => k.map(x => +x.toFixed(2))) }));
   if (o.use === "mine") photoNearestFilaments(o); else photoSetFilaments(o);
 }
-// which of the step's colours each triangle of a part's refined mesh gets, kept with the mesh
+// which of the step's colours each triangle of a part's refined mesh gets, kept with the mesh. rims:false (Session 100): no colours in
+// between along the outlines; a step from an older project does not say so, and paints as it did
 function modelLabels(pc, o, p){
-  const key = JSON.stringify([o.pal, o.smooth !== false]); if (!pc.model) pc.model = new Map();
+  const key = JSON.stringify([o.pal, o.smooth !== false, o.rims === false]); if (!pc.model) pc.model = new Map();
   let lab = pc.model.get(key);
   if (!lab){
     if (!pc.modelRgb) pc.modelRgb = C.modelTriColours(pc.solid, pc.src, p.solid0 || p.solid, modelColourData(p.importColour));
-    lab = C.modelColourLabels(pc.topo, pc.modelRgb, o.pal, o.smooth !== false ? 2 : 0);
+    if (o.rims === false && !pc.modelCalm) pc.modelCalm = C.calmColours(pc.topo, pc.modelRgb);
+    lab = C.modelColourLabels(pc.topo, o.rims === false ? pc.modelCalm : pc.modelRgb, o.pal, o.smooth !== false ? 2 : 0);
     pc.model.set(key, lab); if (pc.model.size > 3) pc.model.delete(pc.model.keys().next().value);
   }
   return lab;
@@ -20697,12 +20814,12 @@ async function importModelFile(file, others){
     }
   }
   state.items.forEach(d=>{ d.place = defaultPlace(); d.solids = null; });
-  userMoved = false; renderTab(); await rebuildAll(false);
+  userMoved = false; renderTab(); await buildNow(false);
   // a model with its own colours opens painted in them, in as many filaments as the printer loads
-  if (own && !again && !paint){
+  if (own && !again && !paint && state.base.type === "stl" && stlData === y){
     const o = newPaintOp("model");
     if (o){ state.paint.ops.push(o); state.paint.on = true; paintChanged(); renderTab();
-      notes.unshift(`This model has its own colours: they are painted on in ${o.pal.length} filaments. Change the number, or use your own filaments, on the Paint tab.`); }
+      notes.unshift(`This model has its own colours: they are painted on in ${o.pal.length} filament${o.pal.length === 1 ? "" : "s"}. Change the number, or use your own filaments, on the Paint tab.`); }
   }
   if (notes.length) notify(notes.join(" "));
   pushHistory();
@@ -20913,6 +21030,7 @@ function cleanPaint(P0){
       case "dir": return { k:"dir", up:slotOrKeep(o.up), side:slotOrKeep(o.side), down:slotOrKeep(o.down), angle:num(o.angle, 1, 89, 30) };
       case "gradient": { const from = num(o.from, -1000, 1000, 0); return { k:"gradient", a:slot(o.a), b:slot(o.b), from, to:Math.max(from + 0.4, num(o.to, -1000, 1000, from + 10)), ends:o.ends !== false }; }
       case "swap": return { k:"swap", from:slot(o.from), to:slot(o.to) };
+      case "tidy": return { k:"tidy", min:num(o.min, 0.01, 1000, 1) };
       case "shells": return { k:"shells", slots:slots(o.slots).filter(v => v !== PAINT_LEAVE) };
       case "regions": return { k:"regions", slots:slots(o.slots).filter(v => v !== PAINT_LEAVE), angle:num(o.angle, 1, 89, 30) };
       case "noise": return { k:"noise", slots:slots(o.slots).filter(v => v !== PAINT_LEAVE), scale:num(o.scale, 0.5, 200, 12), seed:Math.round(num(o.seed, 0, 99999, 1)) };
@@ -20947,7 +21065,7 @@ function cleanPaint(P0){
           return keys.length ? { rgb, keys } : { rgb };
         });
         const sl = slots(o.slots, 8).slice(0, pal.length); while (sl.length < pal.length) sl.push(PAINT_LEAVE);
-        return { k:"model", colours:Math.round(num(o.colours, 2, MAX_SLOTS, 4)), pal, slots:sl, use:one(o.use, ["model","mine"]), smooth:o.smooth !== false };
+        return { k:"model", colours:Math.round(num(o.colours, 2, MAX_SLOTS, 4)), pal, slots:sl, use:one(o.use, ["model","mine"]), smooth:o.smooth !== false, ...(o.rims === false ? { rims:false } : {}) };
       }
       case "photo": {
         // the photos (by picture id), where each was taken from and how it lines up; the colours as lit
@@ -21401,7 +21519,7 @@ async function loadProject(data, kept){            // kept: the pictures' keys, 
     normalizeItem(it); it.solids = null; it._imgKey = ""; it._srcSig = "";
     if (it.asset && assets[it.asset]){ it.src = assets[it.asset].canvas; it.thumb = thumbURL(it.src); it.aspect = it.src.width/Math.max(1, it.src.height); }
   });
-  applyTheme(); renderTab(); renderStarts(); await rebuildAll(true); renderTab();
+  applyTheme(); renderTab(); renderStarts(); await buildNow(true); renderTab();
   logLine("Project opened");
   if (missingModel()) setTimeout(()=>notify(`This project was made with ${missingModel()}, which is not saved with it. Open that file again and its paint and settings come back.`), 400);
   return true;
@@ -21743,7 +21861,7 @@ function applyPreset(key){
     // with them, but only when a size changed that the model uses: a picture laid on it, or the one a cookie
     // cutter is cut from. A puzzle, a lithophane, a box, a phone case or a keychain's picture beside the name
     // was built twice for nothing (Session 28).
-    try { await rebuildAll(false); await new Promise(r=>setTimeout(r,60));
+    try { await buildNow(false); await new Promise(r=>setTimeout(r,60));
       const t = state.base.type, consumed = CONSUMES_ART[t] ? (state.items[state.active] || state.items[0]) : null;
       let changed = false;
       state.items.forEach(d=>{
@@ -21929,7 +22047,7 @@ window.MakerForge = {
   // one solid per colour (Session 68), for the tests
   join: { list: joinList, run: runJoin, fresh: joinFresh, key: joinKey, can: joinCan, exportParts: exportPartsJoined, get info(){ return joinInfo; }, thread: joiner, zip: (parts, title, why) => buildZip(parts, title, why) },
   cut: { hooks: cutHooks, state: cutState, load: cutLoad, info: () => ({ blocked:cutBlocked, flat:flatInfo, drop:cutDrop, preps:cutPreps.length }) },
-  paint: { ui: paintUI, repaint: () => repaint(true),
+  paint: { ui: paintUI, repaint: () => repaint(true), savers: { merges: mergeSavers, get tried(){ return tried; } },
     part: { pick:partPick, hover:partHover, paint:partPaint, step:partStep, twins:partTakeTwins, cost:partCost, of:i => partsOf(modelParts[i].pc), spots:partSpots, tool:pickTool, dock:paintDock,
       get helperMin(){ return partsHelperMin; }, set helperMin(n){ partsHelperMin = n; }, get jobs(){ return partJobsOut; } }, changed: paintChanged, get info(){ return paintInfo; }, flushSharpen, get sharpPending(){ return !!sharpTimer; }, importModel: importModelFile, buildZip, swapText: colourChangesText,
     opFor, place: partPlace, together: togetherAt, get shownTogether(){ return shownTogether(); },

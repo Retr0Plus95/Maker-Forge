@@ -35,6 +35,41 @@ A cleaner Maker Forge, sorted by what things are for. And things for the house: 
 - The buttons that remove a picture or an opening were white squares in dark colours.
 - Some pages had only a letter for a sign, and some had the same one.
 
+## 0.73.4
+
+Fewer colour changes, one click each.
+
+**New**
+- **What would save the most** is on the Paint tab's **Layers and colour changes** page now, with what each one saves in grams and time: a colour that hardly shows but costs a lot goes into a
+  colour beside it, specks too small to print take the colour around them, and the model is laid down another way when that takes clearly fewer changes (it says when that needs support).
+  The colour that costs most for the least is said under the paint summary too.
+- **Clean up specks**, a new way under Auto colour: spots smaller than you choose take the colour around them. Good after a photo or a model's own colours.
+- The Layers page says so when a print needs no AMS: every layer one colour, and at which heights to change the spool by hand.
+
+**Fixed**
+- **Paint on a flat top or underside was not counted.** A flat plate painted in four colours on top was said to need no colour changes; slicers carry the paint through the solid layers under it, so it takes about 15.
+  The changes, the grams, the time and the list of spool changes by hand all count it now.
+- **Small details of a coloured model lost their colour** when it was opened: a figure's mouth could be gone in 0.73.3, and small eyes before that too. Anything big enough to print and clearly unlike the rest gets
+  a filament now, while there is room for it among the number of colours you chose.
+- **The Layers page kept the old count** after a stroke, until you left it and came back.
+
+## 0.73.3
+
+Models that come with their own colours: click what you see.
+
+**Better**
+- **The Part tool sees colours too.** On a model that came with colours (GLB, glTF, OBJ), a stripe on a shirt, a badge or a painted-on eye is a part of its own now, though
+  nothing in the shape shows it: one click lights it up, one paints it, and the brush can stay inside it. Light, shade and the grain of a picture don't count as colours.
+- **Fewer filaments and fewer colour changes when such a model is opened.** The thin line where two colours blend took a filament of its own, and two colours nobody could
+  tell apart took one each. A cream ball with a red patch now opens in 2 filaments instead of 4, with 136 colour changes instead of 312. Projects you saved before paint as they did;
+  choose **The model's own colours** again to get this.
+- **Fewer pointless sizes** behind the − and + of the Part tool, mostly on smooth models.
+
+**Fixed**
+- **A model opened again with another texture kept the old one's colours** when its shape had not changed.
+- **A coloured model could come in without its colours** when it was opened while another object was still being built. Opening a project or a quick start at such a moment waits its turn now too.
+- "Painted on in 1 filaments".
+
 ## 0.73.2
 
 Long paintings are kept whole, and stay quick.

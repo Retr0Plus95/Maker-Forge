@@ -106,6 +106,11 @@ const { makeGLB } = require("./tools-photo-figure.js")(C), TEX = require("./tool
   const opOf = () => MF.state.paint.ops.find(o => o.k === "model");
   const sixColours = async () => { const o = opOf(); o.colours = 6; MF.model.pick(o); MF.paint.repaint(); await settle(); await sleep(200); await settle(); };
 
+  // opened while another object is still being built
+  { const s = document.querySelector("#objectSel"), on = () => document.querySelector("#progress").classList.contains("on"); await settle(); s.value = "nameplate"; s.dispatchEvent(new win.Event("change"));
+    for (let i = 0; i < 1e5 && !on(); i++) await new Promise(r => setImmediate(r)); const was = on();
+    await MF.paint.importModel(file(glbVertex, "early.glb"), []); await settle(); check(was && opOf() && MF.parts[0].paint, "a model opened while another object is being built comes in its colours too"); }
+
   // 1. a GLB with vertex colours
   await MF.paint.importModel(file(glbVertex, "figure.glb"), []); await settle();
   let o = opOf(), part = MF.parts[0];

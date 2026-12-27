@@ -4405,6 +4405,22 @@ Tried merged into `claude/what-to-work-on-nmllfo` (0.74.0) in a scratch copy: on
 **Left from 0.75:** names for the parts found; a painted 3MF's own filaments as colours for the parts (`importPaint` is not used for this yet).
 
 
+## Session 101: when the browser refuses (v0.74.1)
+
+The owner opened forge.retr0plus.se from their website in LibreWolf and got an empty page. Two things, one after the other:
+1. **3D graphics (WebGL).** LibreWolf asks for each website. A question that doesn't come from a click is not shown, only a small sign by the address.
+   `new THREE.WebGLRenderer` threw, and the whole script stopped there without a word.
+2. **Reading a canvas back.** With 3D allowed, `getImageData` still gave random dots: a name plate had 0 or 2 parts, not 3, or "too many function arguments".
+   That has its own sign and its own Allow.
+
+**The card** (`#blocked`, `blockedCard`, `make3D`, `canvasScrambled` in `src/app.html`) says which of the two it is and where to click. `canvasScrambled` paints
+16 × 16 dots in one colour and reads them back; more than 25 of them more than 24 steps off counts as scrambled, so a little noise shows no card.
+Asking for WebGL again from a click was tried and does nothing: LibreWolf keeps the first, hidden question.
+
+**Tested.** New `tools-blocked-test.js` (part of `npm run test:smoke`; `no3D` and `canvasNoise` in `tools-test-env.js`), the quick smoke test, the audit of the name plate (before the card's
+last change). By hand-written script in real LibreWolf 162, with the page built as for the website: both signs, both Allows, then 3 parts. **Not checked:** Firefox, Brave, Safari, a phone; `npm run check:browser` (no Chromium on that computer).
+
+
 ## Next
 
 ### The new direction (Session 81, the owner): a mechanical parts library, then the blooming flower lamp

@@ -42,6 +42,7 @@ python3 build.py && node tools-smoke-test.js index.html && node tools-audit.js i
 
 Plus, depending on what changed:
 
+- the card for a browser that blocks 3D or scrambles pictures (`#blocked`, `blockedCard`, `make3D`, `canvasScrambled`) → `node tools-blocked-test.js index.html`
 - tracer work → `npm run test:tracer`
 - anything touching geometry or export → `npm run test:print`
 - jigsaw work, or `traceField` / `fieldToPolys` → `npm run test:jigsaw`

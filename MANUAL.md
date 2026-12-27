@@ -918,6 +918,10 @@ On a Mac, use Cmd instead of Ctrl.
 
 **"Could not build the model" or "This artwork could not be laid on the model".** The message says what went wrong and where. Undo (Ctrl+Z) takes back the last change; artwork that cannot be laid on the model is left out until you move or remove it on the Art tab. If it keeps happening, a screenshot of the message helps the developers find it.
 
+**"Your browser is blocking 3D".** Maker Forge draws the model with WebGL, and some browsers ask first or have it turned off. **LibreWolf** asks with a small sign to the left of the address: click the sign right next to the address, then **Allow**, and the page opens again by itself. In other browsers, turn on graphics (hardware) acceleration in the settings and start the browser again.
+
+**"Your browser is scrambling pictures".** LibreWolf, and Firefox with its strictest fingerprinting protection, give a website random dots when it reads back what it drew. Maker Forge turns letters and pictures into shapes that way, so they go missing. Click the small sign with a picture on it to the left of the address, choose **Allow**, and press **Try again**. Nothing leaves your computer.
+
 **"Maker Forge could not start".** A website that serves Maker Forge with very strict security settings can block the part of the app that makes the shapes. Download `index.html` from GitHub (or a version from the Releases page) and open that file instead.
 
 **"This model has gaps in its surface, so it can't be cut".** Engraving, inlays and **Cut it flat** need a closed model. Until then the picture is shown raised. Repair the model and open it again: in Bambu Studio or OrcaSlicer, right-click it, choose **Fix model**, and export it as STL or 3MF.

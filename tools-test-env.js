@@ -357,6 +357,13 @@ function boot(file, opts = {}) {
       Object.defineProperty(CP, "width", { get() { return wdesc.get.call(this); }, set(v) { wdesc.set.call(this, v); if (this.__ctx) this.__ctx._reset(); }, configurable: true });
       Object.defineProperty(CP, "height", { get() { return hdesc.get.call(this); }, set(v) { hdesc.set.call(this, v); if (this.__ctx) this.__ctx._reset(); }, configurable: true });
       CP.getContext = function (type) { if (type !== "2d") return null; if (!this.__ctx) { this.__ctx = new Ctx2D(this); this.__ctx._ensure(); } return this.__ctx; };
+      if (opts.canvasNoise) {                                    // a browser that hands back other pixels than were drawn, up to this far off
+        const get = CP.getContext;
+        CP.getContext = function (type) { const c = get.call(this, type);
+          if (c && !c.__noisy) { c.__noisy = true; const read = c.getImageData; let r = 7;
+            c.getImageData = function (...a) { const im = read.apply(this, a); for (let i = 0; i < im.data.length; i++) { r = (r * 1103515245 + 12345) % 2147483648; im.data[i] += Math.round((r / 2147483648 * 2 - 1) * opts.canvasNoise); } return im; }; }
+          return c; };
+      }
       const png = cv => { const c = cv.getContext("2d"); c._ensure(); return encodePNG(c._w || 1, c._h || 1, c._w ? c.data : new Uint8ClampedArray(4)); };
       CP.toDataURL = function () { return "data:image/png;base64," + png(this).toString("base64"); };
       CP.toBlob = function (cb, type) { const b = new win.Blob([png(this)], { type: type || "image/png" }); setTimeout(() => cb(b), 0); };
@@ -382,6 +389,7 @@ function boot(file, opts = {}) {
       win.matchMedia = q => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
       Object.defineProperty(win.document, "fonts", { value: { load: async () => [], check: () => true, ready: Promise.resolve(), addEventListener() {} } });
       win.__StubRenderer = function () {
+        if (opts.no3D) throw new Error("Error creating WebGL context.");   // a browser that refuses 3D graphics
         this.domElement = win.document.createElement("canvas"); this.shadowMap = {}; this.capabilities = {}; this.info = { render: {} };
         this.setSize = (w, h) => { this.domElement.width = Math.max(1, w | 0); this.domElement.height = Math.max(1, h | 0); };
         for (const k of ["setPixelRatio", "render", "setClearColor", "dispose", "setAnimationLoop", "clear"]) this[k] = () => {};

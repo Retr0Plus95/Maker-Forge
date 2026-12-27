@@ -757,6 +757,20 @@ button.pchip.pick[aria-pressed="true"]{border-color:var(--accent);box-shadow:ins
     <div id="startsBody"></div>
   </aside>
 </div>
+<div class="modal" id="blocked" style="z-index:60" hidden><div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="blockedTitle" aria-describedby="blockedText">
+  <header><h2 id="blockedTitle"></h2></header>
+  <div class="manual" id="blockedText">
+    <p data-for="3d">Maker Forge draws your model in 3D, and this browser doesn't let the page do that yet.</p>
+    <ul data-for="3d">
+      <li>LibreWolf asks first, but only with a small sign to the left of the address. Click the sign right next to the address, then Allow. The page opens again by itself.</li>
+      <li>Other browsers: turn on graphics acceleration (also called hardware acceleration) in the settings, and start the browser again.</li>
+    </ul>
+    <p data-for="canvas">Maker Forge draws letters and pictures and turns them into shapes. This browser gives it random dots instead, so letters and pictures go missing or come out wrong.</p>
+    <p data-for="canvas">To the left of the address there is a small sign with a picture on it. Click it, choose Allow, then press Try again. Your pictures stay on your computer.</p>
+  </div>
+  <button class="btn primary wide" id="blockedGo">Try again</button>
+  <button class="btn wide" id="blockedSkip" data-for="canvas" style="margin-top:8px">Go on without letters and pictures</button>
+</div></div>
 <div class="modal" id="modal" hidden><div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <header><h2 id="modalTitle"></h2><button class="rail-icon" id="modalClose" aria-label="Close">✕</button></header>
   <div id="modalBody"></div></div></div>
@@ -11069,7 +11083,33 @@ function boxedRaycast(raycaster, intersects){
 
 /* ---------- 6. scene ---------- */
 const view = $("#view");
-const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true });
+// Two things a careful browser can refuse, and Maker Forge needs both. LibreWolf asks for each website, but shows no question, only
+// a small sign by the address, unless the page first asks from a click; asking again changes nothing while that sign is there.
+// - 3D graphics (WebGL): without them nothing here can run. The page stopped without a word, empty. After Allow it reloads by itself.
+// - Reading back what was drawn (canvas): letters and pictures become shapes that way, and it handed over random dots instead, so
+//   letters went missing (a name plate of 0 or 2 parts, not 3). A few dots a little off, as other browsers do, change nothing.
+function blockedCard(which){
+  const c = $("#blocked"), three = which === "3d";
+  $("#blockedTitle").textContent = three ? "Your browser is blocking 3D" : "Your browser is scrambling pictures";
+  for (const el of c.querySelectorAll("[data-for]")) el.hidden = el.dataset.for !== which;
+  $("#blockedGo").onclick = () => location.reload(); $("#blockedSkip").onclick = () => { c.hidden = true; };
+  c.hidden = false; $("#blockedGo").focus();
+}
+function make3D(){
+  try { return new THREE.WebGLRenderer({ antialias:true, alpha:true, preserveDrawingBuffer:true }); }
+  catch (e) { blockedCard("3d"); throw e; }
+}
+function canvasScrambled(){
+  try {
+    const c = document.createElement("canvas"); c.width = c.height = 16;
+    const x = c.getContext("2d"); x.fillStyle = "#336699"; x.fillRect(0, 0, 16, 16);
+    const d = x.getImageData(0, 0, 16, 16).data; let off = 0;
+    for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - 0x33) > 24 || Math.abs(d[i+1] - 0x66) > 24 || Math.abs(d[i+2] - 0x99) > 24 || d[i+3] < 230) off++;
+    return off > 25;
+  } catch (e) { return false; }
+}
+const renderer = make3D();
+if (canvasScrambled()) blockedCard("canvas");
 renderer.setPixelRatio(Math.min(2, window.devicePixelRatio||1));
 renderer.localClippingEnabled = true;
 view.appendChild(renderer.domElement);

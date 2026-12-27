@@ -3,6 +3,16 @@
 Every release of Maker Forge, newest first. The [README](README.md) describes the app as it is now, and the
 [user manual](MANUAL.md) explains how to use it. Developer notes for each release are in [HANDOFF.md](HANDOFF.md).
 
+## 0.74.1
+
+When your browser blocks something Maker Forge needs, it says so, and where to click.
+
+**Fixed**
+- **An empty page in LibreWolf** and other browsers that ask before a website may draw in 3D, or have it turned off: Maker Forge stopped without a
+  word. Now it tells you what is wrong and where to click.
+- **Missing letters in LibreWolf:** it hands websites random dots instead of the letters and pictures they drew, so a name plate lost its name.
+  Maker Forge now notices, and tells you how to allow it.
+
 ## 0.74.0
 
 A cleaner Maker Forge, sorted by what things are for. And things for the house: hooks, brackets, pots, bins and drawer trays.
